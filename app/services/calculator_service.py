@@ -54,10 +54,11 @@ class PurchaseOptimizer:
             cart_data = json.load(f)
 
         # 建立需求清單：{卡片名稱: 需要數量}
-        needed_cards = {
-            item["card_name_zh"]: item["required_amount"]
-            for item in cart_data["shopping_cart"]
-        }
+        # 同一張卡可能有多筆（舊購物車、手動新增），數量要相加而不是覆蓋
+        needed_cards = {}
+        for item in cart_data["shopping_cart"]:
+            name = item["card_name_zh"]
+            needed_cards[name] = needed_cards.get(name, 0) + item["required_amount"]
 
         settings = cart_data.get("global_settings", {})
         cart_s = cart_data.get("cart_settings", {})

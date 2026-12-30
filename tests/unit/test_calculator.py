@@ -4,6 +4,8 @@ tests/unit/test_calculator.py - PurchaseOptimizer unit tests
 Tests call _solve() directly with in-memory data to avoid external I/O.
 Output files (log + JSON) are written to a tmp_dir fixture.
 """
+import json
+
 import pytest
 
 from app.services.calculator_service import PurchaseOptimizer
@@ -112,3 +114,18 @@ class TestMinPurchaseLimit:
         # 因為最低消費100，seller_A(50元) 不符合 → 選 seller_B
         assert "seller_B" in result["sellers"]
         assert "seller_A" not in result["sellers"]
+
+
+class TestDuplicateCartItems:
+    def test_duplicate_items_are_summed(self, optimizer, tmp_dir):
+        """#34 同一張卡在購物車有多筆時，需求數量要相加"""
+        cart_path = tmp_dir / "cart.json"
+        cart_path.write_text(json.dumps({"shopping_cart": [
+            {"card_name_zh": "青眼白龍", "required_amount": 2},
+            {"card_name_zh": "黑魔術師", "required_amount": 1},
+            {"card_name_zh": "青眼白龍", "required_amount": 1},
+        ]}), encoding="utf-8")
+
+        needed, _, _ = optimizer._load_shopping_cart(str(cart_path))
+
+        assert needed == {"青眼白龍": 3, "黑魔術師": 1}

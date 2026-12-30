@@ -18,7 +18,7 @@
 
 ## 🔧 環境需求
 
-- **Python** 3.9 以上
+- **Python** 3.11 以上
 - **Node.js** 18 以上
 - **pip** 和 **npm**（分別用於安裝 Python 與 Node.js 套件）
 
