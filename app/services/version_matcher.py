@@ -100,6 +100,12 @@ _BUNDLE = re.compile(
     r"[2-9二兩三四五六七八九十]\s*張\s*[一1]?\s*[組套份]|[一1整全]\s*套(?!牌)|套裝|整組"
 )
 _SOLD_SINGLY = re.compile(r"單張|單買|單賣|單售|可拆")
+# 整副預組、整盒或整包的商品。標題常會列出裡面有哪些卡號
+_SEALED = re.compile(r"未拆|未開封|原封|原盒")
+_WHOLE_BOX = re.compile(r"(?<![A-Z0-9])[一1整]\s*[盒箱]")
+_DECK_OR_PACK = re.compile(r"套牌|預組|補充包|單包|散包|(?<!額外)(?<!主要)牌組|STRUCTURE DECK")
+# 「套牌拆出」「單卡」是從裡面拿出來單賣的
+_TAKEN_OUT = re.compile(r"單卡|散卡|(?<![未不])拆(?:出|卡|賣|售|下)")
 _MULTIPLE_COPIES = re.compile(r"(?<![A-Z0-9])[X×*]\s*[2-9](?!\d)")
 _RANDOM = re.compile(r"(?<!卡況)(?<!品相)隨機|各版本|不挑版本|版本不拘|不指定")
 
@@ -187,6 +193,19 @@ def _judge_goods(text: str) -> Judgement | None:
         return Judgement(NO, "同人卡、自製卡或超大卡")
     if _BUNDLE.search(text) and not _SOLD_SINGLY.search(text):
         return Judgement(NO, "整組販售")
+    return None
+
+
+def _judge_sealed_product(text: str) -> Judgement | None:
+    """賣的是整副預組、整盒或整包時回傳判斷，否則回傳 None。"""
+    if _SOLD_SINGLY.search(text) or _TAKEN_OUT.search(text):
+        return None
+    sealed, deck = _SEALED.search(text), _DECK_OR_PACK.search(text)
+    if _WHOLE_BOX.search(text) or sealed and deck:
+        return Judgement(NO, "賣的是整副預組、整盒或整包，不是單張卡")
+    # 有些賣家賣單卡也會寫「套牌」，說明卡片來自預組。寫了罕貴度才像是單卡
+    if (sealed or deck) and not _find_rarities(text):
+        return Judgement(UNCLEAR, "可能賣的是整副預組或整包，不是單張卡")
     return None
 
 
@@ -295,6 +314,11 @@ def judge_listing(
 
     recognizable = target_numbers | set(known)
     option_numbers = _find_numbers(option, recognizable)
+    # 選項自己就說明賣的是什麼時，不看標題
+    option_decides_goods = option_numbers or _WHOLE_BOX.search(option) or _DECK_OR_PACK.search(option)
+    sealed_product = _judge_sealed_product(option if option_decides_goods else text)
+    if sealed_product and sealed_product.verdict == NO:
+        return sealed_product
     numbers = option_numbers or _narrow_by_option(_find_numbers(title, recognizable), option)
     if all("-JP" in number for number in target_numbers):
         if judgement := _judge_language(option, text, bool(option_numbers)):
@@ -313,6 +337,8 @@ def judge_listing(
     wanted = {_is_wanted(version, targets) for version in possible}
     if wanted == {False}:
         return Judgement(NO, "罕貴度或卡號不是目標")
+    if sealed_product:
+        return sealed_product
     if wanted != {True}:
         if len({number for number, _ in possible}) > 1:
             return Judgement(UNCLEAR, "列了好幾個卡號，不確定是哪一個")
