@@ -174,3 +174,54 @@ def test_card_name_is_not_read_as_rarity():
     title = "SR08-JP001 黃金卿 黃金國巫妖 普卡"
     target = ("SR08-JP001", "1")
     assert verdict(title, target, versions=versions, card_name="黃金卿 黃金國巫妖") == "match"
+
+
+@pytest.mark.parametrize("title, option, expected", [
+    # 整副、整盒、整包，標題照樣列出裡面的卡號（寫法取自露天商品）
+    ("SD47 青眼的光臨 套牌 (全新未拆封) SD47-JP015", "", "no"),
+    ("SD47 青眼的光臨 預組 全新未開封 SD47-JP015 普卡", "", "no"),
+    ("SD47 起始牌組 原盒 SD47-JP015", "", "no"),
+    ("SD47-JP015 SD47 一盒", "", "no"),
+    ("全新品 韓紙 公司貨 SD47 套牌 SD47-JP015", "", "unclear"),
+    ("已拆封 注意內缺SD47-JP015 灰流麗 SD47 套牌", "", "unclear"),
+    ("SD47 青眼的光臨 全新未拆封 SD47-JP015", "", "unclear"),
+    # 能確定不是目標時，仍然是不符
+    ("SD47 青眼的光臨 全新未拆封 搜:SD47-JP015", "", "no"),
+    # 從套牌拆出的單卡
+    ("SD47-JP015 灰流麗 韓紙 套牌 普卡", "", "match"),
+    ("SD47-JP015 灰流麗 套牌拆出", "", "match"),
+    ("SD47-JP015 灰流麗 預組單卡 全新", "", "match"),
+    ("SD47-JP015 灰流麗 ＊拆封即入套＊", "", "match"),
+    ("SD47-JP015 灰流麗 額外牌組 備牌", "", "match"),
+    ("SD47-JP015 灰流麗 普卡 補充包 SD47", "", "match"),
+    # 福袋和禮盒，標題也會列出裡面的卡
+    ("福袋 內含 SD47-JP015 灰流麗", "", "unclear"),
+    ("福袋 隨機一張 單卡 SD47-JP015 灰流麗 普卡", "", "unclear"),
+    ("DIMENSION BOX 次元禮盒 (全新公司貨) SD47-JP015", "", "unclear"),
+    ("15周 禮盒 SD47-JP015 灰流麗 普卡", "", "match"),
+    # 宣傳卡的包裝
+    ("SD47-JP015 灰流麗 含紙袋未拆全新", "", "match"),
+    ("SD47-JP015 灰流麗 含書未拆", "", "match"),
+    # 同一個賣場可以選單卡或整盒
+    ("SD47 套牌 全新未拆封 / 單卡", "SD47-JP015 普卡", "match"),
+    ("SD47 青眼的光臨 套牌 全新未拆封", "SD47-JP015", "match"),
+    ("SD47-JP015 灰流麗 普卡", "整盒", "no"),
+    ("SD47-JP015 灰流麗 普卡", "套牌全新未拆", "no"),
+])
+def test_decks_and_boxes_are_not_single_cards(title, option, expected):
+    assert verdict(title, ("SD47-JP015", "1"), option=option) == expected
+
+
+@pytest.mark.parametrize("card_name, title", [
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒"),  # 賣家的俗寫
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒 未拆封 普卡"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒 未拆封 普卡"),
+    ("牌組封鎖", "SR06-JP034 牌組封鎖 全新"),
+])
+def test_card_name_with_deck_in_it(card_name, title):
+    versions = [{"card_number": "SR06-JP034", "rarity_id": "1"}]
+    assert verdict(title, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "match"
+    # 整副預組仍然認得出來
+    deck = f"SR06 闇黑的咒縛 套牌 全新未拆封 {title}"
+    assert verdict(deck, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "no"
