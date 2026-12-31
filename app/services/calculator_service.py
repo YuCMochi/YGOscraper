@@ -15,7 +15,7 @@ import os
 import pandas as pd
 import pulp
 
-from app.services.shipping import STORE_METHODS, describe_methods
+from app.services.shipping import STORE_METHODS, describe_methods, filter_accepted
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -79,11 +79,31 @@ class PurchaseOptimizer:
 
         return needed_cards, shipping_fee, min_purchase_limit
 
-    def _has_shipping_override(self, cart_path: str) -> bool:
-        """專案設定填了運費時，所有賣家都用該金額，不看實際運費。"""
+    def _apply_shipping_settings(self, market_data: list, cart_path: str) -> list:
+        """
+        套用使用者的取貨設定：
+        - 只留可接受的取貨方式，賣家都不支援的商品就不列入（運費未知的商品無法判斷，照樣列入）
+        - 專案設定填了運費時，所有賣家都用該金額，不看實際運費
+        """
         with open(cart_path, "r", encoding="utf-8") as f:
             cart_data = json.load(f)
-        return cart_data.get("cart_settings", {}).get("shipping_cost") is not None
+        cart_s = cart_data.get("cart_settings", {})
+        # 舊購物車沒有這個設定，視為全部接受
+        accepted = cart_s.get("accepted_shipping") or cart_data.get("global_settings", {}).get(
+            "accepted_shipping", ["store", "post", "home"]
+        )
+
+        listings = []
+        for listing in market_data:
+            methods = filter_accepted(listing["shipping_methods"], accepted)
+            if methods or not listing["shipping_methods"]:
+                listings.append({**listing, "shipping_methods": methods})
+        logger.info(f"已排除 {len(market_data) - len(listings)} 筆不支援所選取貨方式的商品。")
+
+        if cart_s.get("shipping_cost") is not None:
+            for listing in listings:
+                listing["shipping_methods"] = {}
+        return listings
 
     def _load_market_data(self, needed_cards: dict, market_data_path: str) -> list:
         """
@@ -499,9 +519,7 @@ class PurchaseOptimizer:
             cart_path
         )
         market_data = self._load_market_data(needed_cards, input_csv)
-        if self._has_shipping_override(cart_path):
-            for listing in market_data:
-                listing["shipping_methods"] = {}
+        market_data = self._apply_shipping_settings(market_data, cart_path)
 
         # 執行計算
         return self._solve(
