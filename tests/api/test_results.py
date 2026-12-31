@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.routers import tasks
 from app.services import storage
@@ -9,6 +10,7 @@ from app.services.calculator_service import PurchaseOptimizer
 from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
 from app.services.ruten_scraper import RutenScraper
 from app.services.version_matcher import MATCH, UNCLEAR
+from server import app
 
 
 @pytest.mark.parametrize("rows, missing, total", [
@@ -69,3 +71,40 @@ async def test_nothing_found_on_ruten_lists_all_cards_as_missing(tmp_dir, monkey
     (card,) = plan["missing_cards"]
     assert (card["missing"], card["has_listing"]) == (2, False)
     assert plan["summary"]["grand_total"] == 0
+
+
+def test_items_with_empty_text_fields_reach_api(tmp_dir, monkeypatch):
+    """商品沒有圖片等文字資料時，結果頁仍要打得開；賣家名稱剛好是 NA 也不能當成空值"""
+    monkeypatch.setattr(storage, "get_project_dir", lambda name: str(tmp_dir))
+    (tmp_dir / "cart.json").write_text(json.dumps(
+        {"shopping_cart": [{"card_name_zh": "A", "required_amount": 1}]}
+    ), encoding="utf-8")
+    (tmp_dir / "m.csv").write_text(
+        "search_card_name,seller_id,price,stock_qty,product_id,product_name,"
+        "shipping_methods,option_name,post_time,image_url,warnings\n"
+        "A,NA,100,1,1,,,,,,\n", encoding="utf-8",
+    )
+    PurchaseOptimizer().optimize(
+        str(tmp_dir / "cart.json"), str(tmp_dir / "m.csv"),
+        str(tmp_dir / "a.log"), str(tmp_dir / "plan.json"),
+    )
+
+    response = TestClient(app).get("/api/projects/test/results")
+
+    assert response.status_code == 200
+    (seller,) = response.json()["plan"]
+    assert seller["seller"] == "NA"
+    assert (seller["items"][0]["name"], seller["items"][0]["image_url"]) == ("", "")
+
+
+def test_old_plan_with_nan_can_still_be_opened(tmp_dir, monkeypatch):
+    monkeypatch.setattr(storage, "get_project_dir", lambda name: str(tmp_dir))
+    (tmp_dir / "plan.json").write_text(
+        '{"sellers": {"s": {"items_subtotal": 5, "shipping_cost": 60, "items": '
+        '[{"product_id": 1, "price": 5, "buy_qty": 1, "image_url": NaN}]}}}', encoding="utf-8",
+    )
+
+    response = TestClient(app).get("/api/projects/test/results")
+
+    assert response.status_code == 200
+    assert response.json()["plan"][0]["items"][0]["image_url"] is None
