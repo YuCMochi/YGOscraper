@@ -5,7 +5,7 @@ import json
 import pytest
 
 from app.services.calculator_service import PurchaseOptimizer
-from app.services.shipping import describe_methods, parse_deliver_way, prefer_store_pickup
+from app.services.shipping import describe_methods, parse_deliver_way
 
 
 def _listing(card, seller, price, methods=None, stock=5):
@@ -33,9 +33,35 @@ def test_parse_skips_pickup_island_and_overseas():
     assert parse_deliver_way({"SELF": 0}) == {}
 
 
-def test_store_pickup_preferred_over_cheaper_post():
-    assert prefer_store_pickup({"POST": 40, "SEVEN": 60}) == {"SEVEN": 60}
-    assert prefer_store_pickup({"POST": 40, "HOUSE": 120}) == {"POST": 40, "HOUSE": 120}
+def test_store_pickup_preferred_over_cheaper_post(solve):
+    result = solve([_listing("A", "s", 10, {"POST": 40, "SEVEN": 60})], {"A": 1})
+    assert result["sellers"]["s"]["shipping_method"] == "7-11"
+    assert result["summary"]["total_shipping_cost"] == 60
+
+
+def test_store_item_joins_post_parcel_when_cheaper(optimize):
+    """B 只能郵寄時，A 可以一起郵寄，不必分成超商和郵寄兩個包裹"""
+    result = optimize(
+        [_listing("A", "s", 10, {"POST": 65, "SEVEN": 60}), _listing("B", "s", 10, {"POST": 80})],
+        {"A": 1, "B": 1},
+    )
+    assert result["sellers"]["s"]["shipping_method"] == "郵寄"
+    assert result["summary"]["total_shipping_cost"] == 80
+
+
+def test_two_parcels_kept_when_combined_post_costs_more(optimize):
+    result = optimize(
+        [_listing("A", "s", 10, {"POST": 200, "SEVEN": 60}), _listing("B", "s", 10, {"POST": 80})],
+        {"A": 1, "B": 1},
+    )
+    assert result["summary"]["total_shipping_cost"] == 140
+
+
+def test_free_methods_are_not_listed_twice(solve):
+    result = solve(
+        [_listing("A", "s", 10, {"SEVEN": 0}), _listing("A", "s", 99, {"FAMI": 0})], {"A": 1}
+    )
+    assert result["sellers"]["s"]["shipping_method"] == "7-11"
 
 
 def test_describe_methods_merges_same_store():
@@ -99,23 +125,39 @@ def test_min_purchase_still_applies(solve):
     assert list(result["sellers"]) == ["s2"]
 
 
+@pytest.fixture
+def optimize(tmp_dir):
+    """從購物車和 CSV 檔案開始，跑完整的計算流程"""
+    def _run(listings, needed, cart_settings=None):
+        cart = tmp_dir / "cart.json"
+        cart.write_text(json.dumps({
+            "shopping_cart": [
+                {"card_name_zh": name, "required_amount": n} for name, n in needed.items()
+            ],
+            "global_settings": {"default_shipping_cost": 60},
+            "cart_settings": cart_settings or {},
+        }), encoding="utf-8")
+        market = tmp_dir / "m.csv"
+        rows = [
+            {**item, "post_time": "", "image_url": "",
+             "shipping_methods": json.dumps(item["shipping_methods"]) if item["shipping_methods"] else ""}
+            for item in listings
+        ]
+        with open(market, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=rows[0])
+            writer.writeheader()
+            writer.writerows(rows)
+        return PurchaseOptimizer().optimize(
+            str(cart), str(market), str(tmp_dir / "o.log"), str(tmp_dir / "o.json")
+        )
+    return _run
+
+
 @pytest.mark.parametrize("override, expected", [(None, 45), (0, 0), (90, 90)])
-def test_optimize_reads_methods_and_project_override(tmp_dir, override, expected):
-    cart = tmp_dir / "cart.json"
-    cart.write_text(json.dumps({
-        "shopping_cart": [{"card_name_zh": "A", "required_amount": 1}],
-        "global_settings": {"default_shipping_cost": 60},
-        "cart_settings": {"shipping_cost": override},
-    }), encoding="utf-8")
-    market = tmp_dir / "m.csv"
-    row = {**_listing("A", "s", 10, json.dumps({"SEVEN": 45, "POST": 30})), "post_time": "", "image_url": ""}
-    unknown = {**row, "seller_id": "s2", "price": 1000, "shipping_methods": ""}
-    with open(market, "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=row)
-        writer.writeheader()
-        writer.writerows([row, unknown])
-    result = PurchaseOptimizer().optimize(
-        str(cart), str(market), str(tmp_dir / "o.log"), str(tmp_dir / "o.json")
+def test_optimize_reads_methods_and_project_override(optimize, override, expected):
+    result = optimize(
+        [_listing("A", "s", 10, {"SEVEN": 45, "POST": 30}), _listing("A", "s2", 1000)],
+        {"A": 1}, {"shipping_cost": override},
     )
     assert result["summary"]["total_shipping_cost"] == expected
 

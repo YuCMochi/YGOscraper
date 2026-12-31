@@ -15,7 +15,7 @@ import os
 import pandas as pd
 import pulp
 
-from app.services.shipping import describe_methods, prefer_store_pickup
+from app.services.shipping import STORE_METHODS, describe_methods
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -129,9 +129,7 @@ class PurchaseOptimizer:
         for listing in card_listings:
             raw_methods = listing.get("shipping_methods")
             listing["shipping_methods"] = (
-                prefer_store_pickup(json.loads(raw_methods))
-                if isinstance(raw_methods, str)
-                else {}
+                json.loads(raw_methods) if isinstance(raw_methods, str) else {}
             )
 
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
@@ -150,8 +148,12 @@ class PurchaseOptimizer:
         露天預設的合併運費是「同一寄送方式中，單品最高的運費」，所以每個方案是
         (寄送方式, 運費上限)，只能裝運費不超過上限的商品。
 
+        有超商取貨的商品優先用超商，所以郵寄、宅配等方案要買了「不能寄超商、但這個方案能寄」
+        的商品才能用；這時同賣家的其他商品可以一起寄，合併成一個包裹。
+
         Returns:
-            list: [{"cost": 運費, "items": 可寄的商品索引, "methods": 寄送方式代碼}]
+            list: [{"cost": 運費, "items": 可寄的商品索引, "methods": 寄送方式代碼,
+                    "requires": 至少要買其中一件才能用這個方案的商品索引，None 代表沒有限制}]
         """
         known_methods = {
             m for i in seller_indices for m in (data[i].get("shipping_methods") or {})
@@ -159,24 +161,33 @@ class PurchaseOptimizer:
         # 運費未知的商品：視為可用該賣家的任何方式寄送，運費用預設值
         unknown = dict.fromkeys(known_methods or {""}, shipping_fee)
         fees = {i: data[i].get("shipping_methods") or unknown for i in seller_indices}
+        no_store_items = {i for i, f in fees.items() if not STORE_METHODS & f.keys()}
 
-        options = {}  # (可寄的商品, 運費) → 寄送方式
+        options = {}  # (可寄的商品, 運費, 是否超商) → 寄送方式
         for method in known_methods or {""}:
             for cost in {f[method] for f in fees.values() if method in f}:
                 items = frozenset(
                     i for i, f in fees.items() if method in f and f[method] <= cost
                 )
-                options.setdefault((items, cost), set()).add(method)
+                key = (items, cost, method in STORE_METHODS)
+                options.setdefault(key, set()).add(method)
 
-        # 去掉「沒有比較便宜，能寄的商品又比較少」的方案，減少計算量
+        # 去掉「沒有比較便宜，能寄的商品又比較少」的方案，減少計算量。
+        # 超商方案沒有使用限制，不能因為有郵寄方案比較便宜就去掉。
         return [
-            {"cost": cost, "items": items, "methods": methods}
-            for (items, cost), methods in options.items()
+            {
+                "cost": cost,
+                "items": items,
+                "methods": methods,
+                "requires": None if is_store else items & no_store_items,
+            }
+            for (items, cost, is_store), methods in options.items()
             if not any(
-                (other_items, other_cost) != (items, cost)
-                and other_items >= items
-                and other_cost <= cost
-                for other_items, other_cost in options
+                other != (items, cost, is_store)
+                and other[0] >= items
+                and other[1] <= cost
+                and other[2] >= is_store
+                for other in options
             )
         ]
 
@@ -277,7 +288,8 @@ class PurchaseOptimizer:
             seller_var = use_seller[s_id]
 
             for i in seller_indices:
-                stock = data[i]["stock_qty"]
+                # 上限用「庫存和需求量較小者」，避免庫存 999 張這種過大的係數
+                stock = min(data[i]["stock_qty"], needed_cards[data[i]["search_card_name"]])
                 # 購買量不能超過庫存（同賣家選了多個寄送方案時，下一條的上限會加倍）
                 prob += buy_qty[i] <= stock, f"Stock_{i}"
                 # 購買量 <= 庫存量 * 是否選了能寄這個商品的方案
@@ -290,8 +302,14 @@ class PurchaseOptimizer:
                     f"Link_Stock_Shipping_{i}",
                 )
 
-            for var in use_shipping[s_id]:
+            for var, option in zip(use_shipping[s_id], shipping_options[s_id]):
                 prob += var <= seller_var, f"Link_{var.name}_Seller"
+                # 郵寄、宅配等方案：要買了不能寄超商的商品才能用
+                if option["requires"] is not None:
+                    prob += (
+                        var <= pulp.lpSum(buy_qty[i] for i in option["requires"]),
+                        f"Require_{var.name}",
+                    )
 
         # 規則 C: 最低消費
         if min_purchase_limit > 0:
@@ -326,30 +344,37 @@ class PurchaseOptimizer:
         logger.info(f"正在記錄計算過程: {log_path}")
         prob.writeLP(log_path)
 
-        # 呼叫求解器（時間限制 300 秒）
-        solver = pulp.PULP_CBC_CMD(timeLimit=300, msg=1, gapRel=0.0)
-        prob.solve(solver)
+        # 呼叫求解器（時間限制 300 秒）。
+        # 不用 PuLP 內建的 CBC：它的前處理偶爾會把較貴的組合當成最佳解。
+        prob.solve(pulp.HiGHS(timeLimit=300, msg=False, gapRel=0.0, gapAbs=0.0))
 
         # --- 7. 輸出結果 ---
-        if pulp.LpStatus[prob.status] != "Optimal":
+        if prob.sol_status == pulp.LpSolutionInfeasible:
             raise RuntimeError(
-                f"無法找到最佳解。狀態: {pulp.LpStatus[prob.status]}。"
-                "可能原因：條件太嚴苛（例如低消太高、庫存不足），或是運算超時。"
+                "沒有符合條件的買法：照目前的最低消費設定買不齊清單，請降低最低消費後再試。"
+            )
+        # 逾時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
+        if prob.sol_status != pulp.LpSolutionOptimal:
+            raise RuntimeError(
+                "計算逾時，還沒確認哪個組合最便宜。請減少卡片種類或目標卡號後再試。"
             )
 
         total_price_with_shipping = pulp.value(prob.objective)
         logger.info(
-            f"計算成功！最佳總金額（含運費）: ${int(total_price_with_shipping)}"
+            f"計算成功！最佳總金額（含運費）: ${round(total_price_with_shipping)}"
         )
 
         # 整理結果轉為 JSON
         final_json_output = {"sellers": {}, "summary": {}}
 
         temp_sellers = {}
+        bought = set()
         for i in range(num_listings):
-            if buy_qty[i].varValue and buy_qty[i].varValue > 0:
+            # 求解器可能回傳 0.9999999，要四捨五入，不能直接取整數
+            quantity = round(buy_qty[i].varValue)
+            if quantity > 0:
+                bought.add(i)
                 listing = data[i]
-                quantity = int(buy_qty[i].varValue)
                 seller_id = listing["seller_id"]
 
                 if seller_id not in temp_sellers:
@@ -377,11 +402,13 @@ class PurchaseOptimizer:
             items = temp_sellers[seller_id]
             seller_items_cost = sum(item["price"] * item["buy_qty"] for item in items)
             all_items_cost += seller_items_cost
-            chosen = [
-                option
-                for var, option in zip(use_shipping[seller_id], shipping_options[seller_id])
-                if var.varValue and var.varValue > 0.5
-            ]
+            # 運費 0 元的方案即使沒裝東西也不影響總價，求解器可能多選，所以只留有用到的
+            chosen = []
+            remaining = bought & set(seller_to_indices[seller_id])
+            for var, option in zip(use_shipping[seller_id], shipping_options[seller_id]):
+                if var.varValue > 0.5 and remaining & option["items"]:
+                    chosen.append(option)
+                    remaining -= option["items"]
             seller_shipping = sum(option["cost"] for option in chosen)
             total_shipping_cost += seller_shipping
             final_json_output["sellers"][seller_id] = {
