@@ -11,7 +11,7 @@ import useRun from '../lib/useRun';
 import { attrNames, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
 
-// 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號約需要 1 到 5 分鐘，露天沒有要求放慢
+// 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號推算約 4 分鐘，露天要求等待時會更久
 const MANY_NUMBERS = 60;
 
 /**

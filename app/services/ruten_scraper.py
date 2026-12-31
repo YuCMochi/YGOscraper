@@ -12,6 +12,8 @@ import logging
 import math
 import os
 import time
+from collections import defaultdict
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Awaitable, Callable, Dict, Iterable, List
@@ -39,9 +41,14 @@ DEFAULT_RETRY_DELAY = 1    # 重試連線前的等待秒數
 MAX_RETRIES = 3            # 最大重試次數
 ITEMS_PER_PAGE = 110       # 每次搜尋抓取的商品數量
 MAX_CONNECTIONS = 3        # 對露天同時最多幾個請求（搜尋和詳情合計）
+# 同一種查詢至少隔幾秒才送下一個。搜尋和商品列表在同一個主機，實測兩者合計 10 秒 21 個時
+# 四次有三次被要求等 3 分鐘，推測上限約是 10 秒 20 個，所以放慢到約 14 個
+SEARCH_INTERVAL = 1.5      # 搜尋和商品列表，各自計算
+DETAIL_INTERVAL = 0.25     # 商品詳情，在另一個主機
 MAX_PAGES = 5              # 每個卡號最多搜尋幾頁，避免抓太久
 THROTTLED_DELAY = 10       # 露天要求放慢時，沒有指定秒數就等這麼久
-MAX_THROTTLED_DELAY = 60   # 要求等更久就直接停止，不讓使用者一直等
+LONG_THROTTLED_DELAY = 60  # 要求等超過這麼久時，只等一次，再被要求就停止
+MAX_THROTTLED_DELAY = 300  # 要求等更久就直接停止，不讓使用者一直等
 MAX_FAILURES_IN_A_ROW = 10 # 連續失敗這麼多次（含重試）就當作露天故障，不再試其他卡
 DETAIL_BATCH_SIZE = 20     # items/v2 每次查詢的商品數量（實測 20 筆可用）
 DEFAULT_USER_AGENT = (
@@ -136,13 +143,59 @@ class RutenScraper:
         self.ua = UserAgent()
         self._connections = asyncio.Semaphore(MAX_CONNECTIONS)
         self._resume_at = 0.0  # 露天要求放慢時，所有請求都等到這個時間（time.monotonic）
+        self._long_wait_since = None  # 什麼時候開始那一次長時間等待
+        # 每種查詢（用網址區分）各自排隊，隔開送出
+        self._queues = defaultdict(asyncio.Lock)
+        self._next_request_at = defaultdict(float)
         self._failures_in_a_row = 0
         self._broken_products = 0
 
     @property
-    def is_throttled(self) -> bool:
-        """露天要求放慢，正在等待。"""
-        return time.monotonic() < self._resume_at
+    def wait_seconds(self) -> int:
+        """露天要求放慢時，還要等幾秒。沒有在等是 0。"""
+        return max(0, math.ceil(self._resume_at - time.monotonic()))
+
+    @asynccontextmanager
+    async def _request_slot(self, url: str):
+        """
+        等到可以送出請求：同時不超過 MAX_CONNECTIONS 個，和同一種查詢的上一個隔開，
+        也不在露天要求等待的期間。
+        """
+        async with self._queues[url]:
+            await self._connections.acquire()
+            try:
+                while (wait := max(self._resume_at, self._next_request_at[url]) - time.monotonic()) > 0:
+                    await asyncio.sleep(wait)
+            except BaseException:
+                self._connections.release()
+                raise
+            is_detail = url.startswith(RUTEN_ITEMS_API_BASE_URL)
+            self._next_request_at[url] = time.monotonic() + (
+                DETAIL_INTERVAL if is_detail else SEARCH_INTERVAL
+            )
+        try:
+            yield
+        finally:
+            self._connections.release()
+
+    def _pause(self, delay: int, sent_at: float) -> None:
+        """
+        露天要求等 delay 秒，讓所有請求都等。sent_at 是被拒絕的請求送出的時間。
+
+        Raises:
+            RutenBlockedError: 要等太久，或已經長時間等過一次
+        """
+        minutes = math.ceil(delay / 60)
+        if delay > MAX_THROTTLED_DELAY:
+            raise RutenBlockedError(f"露天要求等 {minutes} 分鐘才能繼續，請到時候再試。")
+        now = time.monotonic()
+        if delay > LONG_THROTTLED_DELAY:
+            if self._long_wait_since is None:
+                self._long_wait_since = now
+            elif sent_at > self._long_wait_since:  # 不是和第一次同時送出的請求
+                raise RutenBlockedError(f"等過一次之後，露天又要求等 {minutes} 分鐘，請晚一點再試。")
+        self._resume_at = max(self._resume_at, now + delay)
+        logger.warning(f"露天要求放慢，{delay} 秒後再試")
 
     def _get_headers(self):
         """產生偽裝成瀏覽器的標頭資訊（隨機 User-Agent）"""
@@ -166,15 +219,15 @@ class RutenScraper:
 
     async def _get_json(self, session: aiohttp.ClientSession, url: str, params: dict) -> dict | list:
         """
-        [非同步] 查詢露天 API。同時最多 MAX_CONNECTIONS 個請求，失敗時重試。
+        [非同步] 查詢露天 API，失敗時重試。送出的速度由 _request_slot 控制。
 
         Raises:
             RutenBlockedError: 露天拒絕連線（403）、一直要求放慢、要求等太久，或連續多次查詢失敗
             RutenError: 重試後仍然失敗
         """
         for attempt in range(1, MAX_RETRIES + 1):
-            async with self._connections:
-                await asyncio.sleep(max(0, self._resume_at - time.monotonic()))
+            async with self._request_slot(url):
+                sent_at = time.monotonic()
                 try:
                     async with session.get(
                         url, params=params, headers=self._get_headers(), timeout=DEFAULT_TIMEOUT
@@ -197,12 +250,7 @@ class RutenScraper:
                 else:
                     throttled = True
                     delay = int(retry_after) if retry_after.isdigit() else THROTTLED_DELAY * attempt
-                    if delay > MAX_THROTTLED_DELAY:
-                        raise RutenBlockedError(
-                            f"露天要求等 {math.ceil(delay / 60)} 分鐘才能繼續，請到時候再試。"
-                        )
-                    self._resume_at = max(self._resume_at, time.monotonic() + delay)
-                    logger.warning(f"露天要求放慢，{delay} 秒後再試")
+                    self._pause(delay, sent_at)
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(DEFAULT_RETRY_DELAY)
         if throttled:

@@ -168,6 +168,7 @@ async def test_details_are_only_fetched_when_needed(scraper, fake_ruten, tmp_pat
 async def server(monkeypatch):
     """真的會回應的本機伺服器。replies 依序是每次的 (狀態碼, 標頭)，用完後都回 200"""
     monkeypatch.setattr(ruten_scraper, "DEFAULT_RETRY_DELAY", 0)
+    monkeypatch.setattr(ruten_scraper, "SEARCH_INTERVAL", 0)
 
     class State:
         replies = []
@@ -227,11 +228,11 @@ async def test_short_throttling_is_visible(scraper, server):
     server.replies = [(429, {"Retry-After": "1"})]
     async with aiohttp.ClientSession() as session:
         request = asyncio.create_task(scraper._get_json(session, server.url, {}))
-        assert not scraper.is_throttled
+        assert scraper.wait_seconds == 0
         await asyncio.sleep(0.3)
-        assert scraper.is_throttled
+        assert scraper.wait_seconds == 1
         await request
-    assert not scraper.is_throttled
+    assert scraper.wait_seconds == 0
 
 
 async def test_endless_throttling_is_reported_as_blocked(scraper, server):
