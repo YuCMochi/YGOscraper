@@ -1,78 +1,85 @@
 """
-tests/integration/test_scrapers.py - External API smoke tests
+tests/integration/test_scrapers.py - 每日檢查 Konami 和露天
 
-These tests hit real external APIs.
-Run only in the scheduled CI workflow:
-    pytest -m integration
+檢查的是 app 自己解析出來的結果。網站有回應但格式變了，app 可能只會得到空白資料，
+所以不能只看狀態碼或欄位名稱。
 
-Skip during normal development:
-    pytest -m "not integration"
+選用搜尋結果只有幾十件的卡號，一次檢查只對露天送出十幾個請求。
 """
-import httpx
+import json
+
+import pandas as pd
 import pytest
-from bs4 import BeautifulSoup
 
-from app.config import KONAMI_DB_BASE_URL, RUTEN_API_BASE_URL
+from app.config import RUTEN_IMAGE_BASE_URL
+from app.services.calculator_service import PurchaseOptimizer
+from app.services.cleaner_service import DataCleaner
+from app.services.konami_cid_finder import parse_search_results, pick_cid, search_params
 from app.services.konami_scraper import KonamiScraper
+from app.services.konami_scraper_service import KonamiScraperService
+from app.services.ruten_photo import has_photo
+from app.services.ruten_scraper import RutenScraper
+from tests.unit.test_konami_cid_finder import CYBERSE_CODE
+
+CARD = {"name": "幻銃士", "cid": "7384", "card_number": "SD33-JP017"}
 
 
 @pytest.mark.integration
-class TestKonamiScraper:
-    async def test_konami_db_page_parseable(self):
-        """6.1 Konami DB 回傳頁面可解析出卡號資訊
+class TestKonami:
+    def test_card_page_lists_all_versions(self, tmp_path):
+        service = KonamiScraperService(cache_dir=str(tmp_path))
+        versions = service.get_versions(CARD["cid"])
 
-        Uses a known card cid (e.g., 4027 = Blue-Eyes White Dragon).
-        Verifies the HTML structure contains the card number table.
-        """
-        # cid=4027 is Blue-Eyes White Dragon
-        url = f"{KONAMI_DB_BASE_URL}?ope=2&cid=4027&request_locale=ja"
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-            response = await client.get(url)
-
-        assert response.status_code == 200, f"Konami DB returned {response.status_code}"
-
-        soup = BeautifulSoup(response.text, "html.parser")
-        card_number_divs = soup.select("div.card_number")
-        assert len(card_number_divs) > 0, (
-            "No div.card_number found — Konami DB page structure may have changed"
+        assert CARD["card_number"] in {v["card_number"] for v in versions}, (
+            f"Konami 卡片頁讀不到 {CARD['card_number']}，只讀到 {versions}"
         )
+        incomplete = [v for v in versions if not (v["rarity_id"] and v["pack_name"])]
+        assert not incomplete, f"Konami 卡片頁有版本缺罕貴度或卡包：{incomplete}"
 
-        # 用 app 實際使用的解析程式再驗一次，只檢查 div 存在會漏掉解析失敗
-        versions = KonamiScraper().parse_html(response.text)
-        assert len(versions) == len(card_number_divs), (
-            f"KonamiScraper parsed {len(versions)} of {len(card_number_divs)} versions"
-        )
-        assert any(v["card_number"] and v["rarity_name"] for v in versions)
+    def test_search_page_finds_card_without_cid(self):
+        html = KonamiScraper().search(search_params(CYBERSE_CODE))
+        cid = pick_cid(CYBERSE_CODE, parse_search_results(html), set())
+        assert cid == "22706", "用 Konami 搜尋頁找不到電子界代碼魔術師的編號"
 
 
 @pytest.mark.integration
-class TestRutenScraper:
-    async def test_ruten_search_api_parseable(self):
-        """6.2 Ruten 搜尋 API 可解析出商品列表
+class TestRuten:
+    async def test_cart_to_purchase_plan(self, tmp_path):
+        """從購物車走到購買方案，和使用者按下計算時執行的步驟相同"""
+        cart, raw, clean = (str(tmp_path / n) for n in ("cart.json", "raw.csv", "clean.csv"))
+        with open(cart, "w", encoding="utf-8") as f:
+            json.dump({
+                "shopping_cart": [{
+                    "card_name_zh": CARD["name"],
+                    "required_amount": 1,
+                    "target_card_numbers": [{"card_number": CARD["card_number"]}],
+                    "cid": int(CARD["cid"]),
+                }],
+                "global_settings": {},
+                "cart_settings": {},
+            }, f)
 
-        Uses the Ruten search endpoint to search for a known YGO card.
-        Verifies the response contains product_id, price fields.
-        """
-        # Use the same endpoint the scraper actually calls
-        search_url = f"{RUTEN_API_BASE_URL}/search/v3/index.php/core/prod"
-        params = {
-            "q": "青眼白龍",
-            "type": "direct",
-            "sort": "rnk/dc",
-            "limit": 10,
-            "offset": 1,
-        }
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-            response = await client.get(search_url, params=params)
+        await RutenScraper().run(cart, raw)
+        try:
+            listings = pd.read_csv(raw, dtype=str, keep_default_na=False)
+        except pd.errors.EmptyDataError:
+            pytest.fail(f"露天搜尋 {CARD['card_number']} 沒有任何商品，搜尋壞了或格式變了")
 
-        assert response.status_code == 200, f"Ruten API returned {response.status_code}"
+        for column in ("product_id", "product_name", "seller_id", "image_url"):
+            assert (listings[column] != "").mean() > 0.9, f"露天商品大多缺少 {column}"
+        assert (listings["price"].astype(int) > 0).mean() > 0.9, "露天商品大多讀不到價格"
+        assert (listings["stock_qty"].astype(int) > 0).any(), "露天商品全部讀成沒有庫存"
+        # 查不到詳情時 app 會改用預設運費，不會報錯，所以要另外檢查。
+        # 剛下架的商品本來就查不到，因此容許少數
+        assert (listings["shipping_methods"] != "").mean() > 0.9, "露天商品大多讀不到運費"
 
-        data = response.json()
-        assert "Rows" in data, (
-            f"Ruten API response missing 'Rows' key — schema may have changed. "
-            f"Got keys: {list(data.keys()) if isinstance(data, dict) else type(data)}"
-        )
-        assert "TotalRows" in data, (
-            f"Ruten API response missing 'TotalRows' key — schema may have changed. "
-            f"Got keys: {list(data.keys())}"
+        DataCleaner().clean(raw, clean, cart)
+        plan = PurchaseOptimizer().optimize(cart, clean)
+        assert plan["missing_cards"] == [], f"{len(listings)} 件商品裡沒有一件判斷為可買"
+        assert plan["summary"]["total_items_cost"] > 0
+
+        # 有些商品本來就沒有圖，商品順序每次也不同，所以不能只看一件
+        assert any(has_photo(url) for url in listings["image_url"][:10]), "露天商品圖都讀不到"
+        assert not has_photo(f"{RUTEN_IMAGE_BASE_URL}/no-such-image.jpg"), (
+            "露天沒有圖的商品，現在分辨不出來"
         )
