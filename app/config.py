@@ -57,6 +57,11 @@ def ruten_store_url(seller_account: str) -> str:
     return f"{RUTEN_BASE_URL}/store/{seller_account}/" if seller_account else ""
 
 
+def ruten_item_url(product_id: str) -> str:
+    """露天商品頁的網址。選項商品的 ID 是 "{商品 ID}_{選項 ID}"，網址只需要商品 ID。"""
+    return f"{RUTEN_BASE_URL}/item/show?{product_id.split('_')[0]}" if product_id else ""
+
+
 # 露天拍賣 items API Base URL（商品詳細選項查詢用）
 RUTEN_ITEMS_API_BASE_URL = "https://rapi.ruten.com.tw/api"
 

@@ -92,6 +92,18 @@ class GlobalSettings(BaseModel):
 # 專案級設定 Schema
 # ============================================================
 
+class ConfirmedListing(BaseModel):
+    """
+    使用者看過後確認「就是這張卡」的商品。
+
+    賣家改了標題，或使用者改了目標卡號時，之前的確認就不算數，所以要一起記下來。
+    """
+    product_id: str
+    card_name_zh: str
+    product_name: str
+    target_card_numbers: List[Union[CardNumberInfo, str]]
+
+
 class CartSettings(BaseModel):
     """
     專案級設定，疊加在 global_settings 之上。
@@ -107,6 +119,8 @@ class CartSettings(BaseModel):
     exclude_seller: List[str] = Field(default_factory=list)                # 專案額外封鎖賣家（疊加）
     choice_sellers_only: Optional[bool] = None                             # None = 繼承全域 choice_sellers_only
     seller_names: Dict[str, str] = Field(default_factory=dict)             # 封鎖賣家的店名，只用來顯示
+    exclude_products: List[str] = Field(default_factory=list)              # 不要的商品 ID
+    confirmed_listings: List[ConfirmedListing] = Field(default_factory=list)  # 確認過可以買的商品
 
 
 # ============================================================

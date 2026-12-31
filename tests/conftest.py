@@ -16,6 +16,14 @@ os.environ["YGOSCRAPER_HOME"] = tempfile.mkdtemp(prefix="ygoscraper-test-")
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def forget_photos():
+    """商品圖的檢查結果會記住，不能帶到下一個測試。"""
+    from app.services import ruten_photo
+
+    ruten_photo._is_missing.cache_clear()
+
+
 @pytest.fixture
 def tmp_dir():
     """提供一個臨時目錄，測試結束後自動清除。"""

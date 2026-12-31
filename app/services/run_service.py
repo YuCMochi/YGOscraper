@@ -6,6 +6,8 @@ app/services/run_service.py - 在背景執行「爬蟲 → 清洗 → 計算」
 同時只執行一個專案：露天的連線數是每次執行各自限制的，一起跑會讓請求加倍。
 
 全部的檔案先寫在暫存資料夾，成功後才搬進專案。中途失敗或取消時，上一次的結果不變。
+重新計算（recalculate）用上一次爬到的商品，只做「清洗 → 計算」，不連露天搜尋。
+
 執行狀態只放在記憶體，關掉程式就沒了，不會留下永遠「執行中」的專案。
 """
 import asyncio
@@ -14,7 +16,8 @@ import logging
 import os
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 
 from app.services import storage
 from app.services.calculator_service import PurchaseOptimizer
@@ -28,9 +31,13 @@ COMPLETED = "completed"
 FAILED = "failed"
 CANCELLED = "cancelled"
 
+# 那次搜尋了哪些卡號、什麼時候搜尋、有哪些沒查到，重新計算時要用
+SEARCH_FILENAME = "search.json"
+
 # plan.json 放最後：結果頁讀的是它，其他檔案要先就位
 OUTPUT_FILES = (
-    "ruten_data.csv", "cleaned_ruten_data.csv", JUDGED_FILENAME, "caculate.log", "plan.json",
+    SEARCH_FILENAME, "ruten_data.csv", "cleaned_ruten_data.csv", JUDGED_FILENAME,
+    "caculate.log", "plan.json",
 )
 
 
@@ -43,6 +50,7 @@ class Run:
     """一次執行的狀態。step 是 search、details、filter、solve 其中之一。"""
 
     project_name: str
+    recalculate: bool = False
     status: str = RUNNING
     step: str = "search"
     done: int = 0
@@ -72,9 +80,10 @@ def get(project_name: str) -> Run | None:
     return None
 
 
-def start(project_name: str) -> Run:
+def start(project_name: str, recalculate: bool = False) -> Run:
     """
-    開始執行。這個專案已經在執行時，直接回傳執行中的那一次。
+    開始執行。recalculate 代表用上一次爬到的商品重新計算。
+    這個專案已經在執行時，直接回傳執行中的那一次。
 
     Raises:
         AnotherRunningError: 別的專案正在執行
@@ -86,7 +95,7 @@ def start(project_name: str) -> Run:
                 f"專案 {_last_run.project_name} 正在執行，請等它完成或取消後再試。"
             )
         return _last_run
-    _last_run = run = Run(project_name)
+    _last_run = run = Run(project_name, recalculate)
     run.task = asyncio.create_task(_execute(run))
     return run
 
@@ -120,8 +129,45 @@ async def _execute(run: Run) -> None:
         run.status = FAILED
 
 
-def _add_problems(plan_path: str, report: SearchReport, version_failures: dict[str, str]) -> None:
-    """把沒查到的資料寫進結果，使用者才不會以為是真的缺貨或已經是最便宜。"""
+def _get_numbers(cart_path: str) -> list[list[str]]:
+    """購物車裡全部的 [卡名, 卡號]。舊購物車的卡號是純字串。"""
+    with open(cart_path, encoding="utf-8") as f:
+        items = json.load(f).get("shopping_cart", [])
+    return [
+        [item["card_name_zh"], number["card_number"] if isinstance(number, dict) else number]
+        for item in items
+        for number in item["target_card_numbers"]
+    ]
+
+
+def _load_search(project_dir: str, cart_path: str) -> dict:
+    """
+    讀取上一次搜尋的紀錄，並確認現在購物車的每個卡號都搜尋過。
+
+    Raises:
+        RuntimeError: 沒有紀錄，或有卡號沒搜尋過（直接計算會被當成缺貨）
+    """
+    try:
+        with open(os.path.join(project_dir, SEARCH_FILENAME), encoding="utf-8") as f:
+            search = json.load(f)
+    except FileNotFoundError:
+        raise RuntimeError("沒有上次的搜尋紀錄，請回專案按「執行爬蟲」。")
+    missing = {name: None for name, number in _get_numbers(cart_path)
+               if [name, number] not in search["numbers"]}
+    if missing:
+        raise RuntimeError(
+            f"{'、'.join(missing)}有還沒搜尋過的卡號，請回專案按「執行爬蟲」。"
+        )
+    return search
+
+
+def _add_search_info(plan_path: str, search: dict, version_failures: dict[str, str]) -> None:
+    """
+    把搜尋時間和沒查到的資料寫進結果。
+
+    沒查到的要說明，使用者才不會以為是真的缺貨或已經是最便宜。
+    """
+    report = SearchReport(**search["report"])
     problems = []
     if report.failed_numbers:
         cards = "、".join(
@@ -142,10 +188,9 @@ def _add_problems(plan_path: str, report: SearchReport, version_failures: dict[s
             f"{reasons}。查不到這些卡出過哪些版本，只能用商品標題判斷，"
             f"下單前請確認罕貴度和圖案：{'、'.join(version_failures)}。"
         )
-    if not problems:
-        return
     with open(plan_path, encoding="utf-8") as f:
         plan = json.load(f)
+    plan["searched_at"] = search["searched_at"]
     plan["problems"] = problems
     for card in plan["missing_cards"]:
         card["search_failed"] = card["card_name_zh"] in report.failed_numbers
@@ -155,17 +200,28 @@ def _add_problems(plan_path: str, report: SearchReport, version_failures: dict[s
 
 async def _run_steps(run: Run, work_dir: str) -> None:
     project_dir = storage.get_project_dir(run.project_name)
-    raw, clean, _, log, plan = (os.path.join(work_dir, name) for name in OUTPUT_FILES)
+    search_path, raw, clean, _, log, plan = (os.path.join(work_dir, name) for name in OUTPUT_FILES)
     # 用開始時的購物車，執行中存檔不會讓前後步驟的設定不一致
     cart = shutil.copy(os.path.join(project_dir, "cart.json"), work_dir)
 
-    report = await run.scraper.run(cart, raw, run.set_progress)
+    if run.recalculate:
+        search = _load_search(project_dir, cart)
+        raw = os.path.join(project_dir, os.path.basename(raw))
+    else:
+        report = await run.scraper.run(cart, raw, run.set_progress)
+        search = {
+            "searched_at": datetime.now(timezone.utc).isoformat(),
+            "numbers": _get_numbers(cart),
+            "report": asdict(report),
+        }
+        with open(search_path, "w", encoding="utf-8") as f:
+            json.dump(search, f, ensure_ascii=False, indent=4)
     # 清洗和計算會佔住 CPU 或等網路，放到執行緒才不會讓其他 API 停住
     run.set_progress("filter")
     version_failures = await asyncio.to_thread(DataCleaner().clean, raw, clean, cart)
     run.set_progress("solve")
     await asyncio.to_thread(PurchaseOptimizer().optimize, cart, clean, log, plan)
-    _add_problems(plan, report, version_failures)
+    _add_search_info(plan, search, version_failures)
 
     if not os.path.isdir(project_dir):
         raise RuntimeError("專案在執行途中被刪除了。")
