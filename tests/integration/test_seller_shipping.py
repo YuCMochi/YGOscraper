@@ -11,7 +11,7 @@ from app.services.calculator_service import PurchaseOptimizer
 from app.services.ruten_scraper import RutenScraper
 
 SELLERS = 30
-KEYWORD = "SD33-JP017"  # 增殖的G，賣家夠多
+KEYWORD = "SD33-JP017"  # 幻銃士，賣家夠多
 STORE_PREFIXES = ("SEVEN", "FAMI", "HILIFE", "SELF_SEVEN", "SELF_FAMI", "SELF_HILIFE")
 
 
