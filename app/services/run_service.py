@@ -9,6 +9,7 @@ app/services/run_service.py - 在背景執行「爬蟲 → 清洗 → 計算」
 執行狀態只放在記憶體，關掉程式就沒了，不會留下永遠「執行中」的專案。
 """
 import asyncio
+import json
 import logging
 import os
 import shutil
@@ -18,7 +19,7 @@ from dataclasses import dataclass, field
 from app.services import storage
 from app.services.calculator_service import PurchaseOptimizer
 from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
-from app.services.ruten_scraper import RutenScraper
+from app.services.ruten_scraper import RutenScraper, SearchReport
 
 logger = logging.getLogger(__name__)
 
@@ -119,18 +120,50 @@ async def _execute(run: Run) -> None:
         run.status = FAILED
 
 
+def _add_problems(plan_path: str, report: SearchReport, version_failures: dict[str, str]) -> None:
+    """把沒查到的資料寫進結果，使用者才不會以為是真的缺貨或已經是最便宜。"""
+    problems = []
+    if report.failed_numbers:
+        cards = "、".join(
+            f"{name}（{'、'.join(numbers)}）" for name, numbers in report.failed_numbers.items()
+        )
+        problems.append(
+            f"{'；'.join(report.reasons)}。這些卡號沒有查完，可能有更便宜的商品沒算到：{cards}。"
+        )
+    if report.details_failed:
+        problems.append(
+            f"有 {report.details_failed} 件商品在露天查不到庫存和運費，用估計值計算，下單前請確認。"
+        )
+    if version_failures:
+        reasons = "；".join(dict.fromkeys(version_failures.values()))
+        problems.append(
+            f"{reasons}。查不到這些卡出過哪些版本，只能用商品標題判斷，"
+            f"下單前請確認罕貴度和圖案：{'、'.join(version_failures)}。"
+        )
+    if not problems:
+        return
+    with open(plan_path, encoding="utf-8") as f:
+        plan = json.load(f)
+    plan["problems"] = problems
+    for card in plan["missing_cards"]:
+        card["search_failed"] = card["card_name_zh"] in report.failed_numbers
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump(plan, f, ensure_ascii=False, indent=4)
+
+
 async def _run_steps(run: Run, work_dir: str) -> None:
     project_dir = storage.get_project_dir(run.project_name)
     raw, clean, _, log, plan = (os.path.join(work_dir, name) for name in OUTPUT_FILES)
     # 用開始時的購物車，執行中存檔不會讓前後步驟的設定不一致
     cart = shutil.copy(os.path.join(project_dir, "cart.json"), work_dir)
 
-    await run.scraper.run(cart, raw, run.set_progress)
+    report = await run.scraper.run(cart, raw, run.set_progress)
     # 清洗和計算會佔住 CPU 或等網路，放到執行緒才不會讓其他 API 停住
     run.set_progress("filter")
-    await asyncio.to_thread(DataCleaner().clean, raw, clean, cart)
+    version_failures = await asyncio.to_thread(DataCleaner().clean, raw, clean, cart)
     run.set_progress("solve")
     await asyncio.to_thread(PurchaseOptimizer().optimize, cart, clean, log, plan)
+    _add_problems(plan, report, version_failures)
 
     if not os.path.isdir(project_dir):
         raise RuntimeError("專案在執行途中被刪除了。")

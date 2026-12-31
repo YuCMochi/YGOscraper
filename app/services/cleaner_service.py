@@ -70,15 +70,21 @@ class DataCleaner:
         self._check_photos = check_photos
         self._get_versions = get_versions or KonamiScraperService().get_versions
 
-    def _load_versions(self, cids: set[int]) -> list[dict]:
-        """查出卡片的所有版本。查不到時回傳空列表，改用標題寫的罕貴度比對。"""
+    def _load_versions(self, cids: set[int]) -> tuple[list[dict], str]:
+        """
+        查出卡片的所有版本。
+
+        回傳（版本, 查詢失敗的原因）。失敗時少了版本，改用標題寫的罕貴度比對。
+        """
         versions = []
+        failure = ""
         for cid in sorted(cids):
             try:
                 versions.extend(self._get_versions(cid))
             except Exception as e:
                 logger.warning(f"查詢 Konami 編號 {cid} 的版本失敗: {e}")
-        return versions
+                failure = str(e)
+        return versions, failure
 
     def _find_exclusion(
         self, row: dict, exclude_sellers: list[str], exclude_keywords: list[str]
@@ -162,7 +168,7 @@ class DataCleaner:
                 if price * PRICE_OUTLIER_RATIO < median or price > median * PRICE_OUTLIER_RATIO:
                     self._add_warning(row, f"價格和同版本的中位數 {median:g} 元差很多")
 
-    def clean(self, input_csv: str, output_csv: str, cart_path: str) -> None:
+    def clean(self, input_csv: str, output_csv: str, cart_path: str) -> dict[str, str]:
         """
         清理爬蟲抓下來的原始 CSV 資料。
 
@@ -171,6 +177,9 @@ class DataCleaner:
             output_csv: 「符合」商品的 CSV 輸出路徑。全部商品的判斷結果會寫到
                 同一個資料夾的 judged_ruten_data.csv
             cart_path: 購物車設定檔路徑（用來讀取黑名單與目標卡號）
+
+        Returns:
+            {卡名: 原因}，在 Konami 查不到版本、判斷可能比較不準的卡
 
         Raises:
             FileNotFoundError: 找不到輸入檔案或設定檔
@@ -239,6 +248,7 @@ class DataCleaner:
         need_photo_rows = []  # 標題沒寫圖案、要有商品圖才算符合的商品
         seen = set()
         versions_by_name: dict[str, list[dict]] = {}
+        version_failures: dict[str, str] = {}
 
         try:
             # 使用 utf-8-sig 以處理可能的 BOM (Byte Order Mark)
@@ -268,7 +278,11 @@ class DataCleaner:
                         judgement = Judgement(UNCLEAR, "購物車沒有指定這張卡的卡號")
                     else:
                         if name not in versions_by_name:
-                            versions_by_name[name] = self._load_versions(cids_by_name[name])
+                            versions_by_name[name], failure = self._load_versions(
+                                cids_by_name[name]
+                            )
+                            if failure:
+                                version_failures[name] = failure
                         judgement = judge_listing(
                             title, option, name, targets, versions_by_name[name]
                         )
@@ -317,3 +331,4 @@ class DataCleaner:
             f"共 {len(judged_rows)} 件商品：{len(matched_rows)} 件符合、"
             f"{unclear_count} 件無法判斷。結果已儲存至: {output_csv}、{judged_csv}"
         )
+        return version_failures

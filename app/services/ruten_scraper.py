@@ -12,6 +12,7 @@ import logging
 import math
 import os
 import time
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Awaitable, Callable, Dict, Iterable, List
 
@@ -41,6 +42,7 @@ MAX_CONNECTIONS = 3        # 對露天同時最多幾個請求（搜尋和詳情
 MAX_PAGES = 5              # 每個卡號最多搜尋幾頁，避免抓太久
 THROTTLED_DELAY = 10       # 露天要求放慢時，沒有指定秒數就等這麼久
 MAX_THROTTLED_DELAY = 60   # 要求等更久就直接停止，不讓使用者一直等
+MAX_FAILURES_IN_A_ROW = 10 # 連續失敗這麼多次（含重試）就當作露天故障，不再試其他卡
 DETAIL_BATCH_SIZE = 20     # items/v2 每次查詢的商品數量（實測 20 筆可用）
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -53,8 +55,48 @@ DEFAULT_USER_AGENT = (
 ProgressCallback = Callable[[str, int, int], None]
 
 
-class RutenBlockedError(RuntimeError):
-    """露天拒絕了我們的請求。不能重試，要停下來告訴使用者。"""
+class RutenError(RuntimeError):
+    """一次查詢失敗。訊息會直接顯示給使用者。"""
+
+
+class RutenBlockedError(RutenError):
+    """露天拒絕了我們的請求或整個故障。不能重試，要停下來告訴使用者。"""
+
+
+def _describe_failure(error: Exception) -> str:
+    if isinstance(error, asyncio.TimeoutError):
+        return "露天太久沒有回應"
+    if isinstance(error, (aiohttp.ContentTypeError, ValueError)):
+        return "露天回傳的不是商品資料，可能正在維護或改了格式"
+    if isinstance(error, aiohttp.ClientResponseError):
+        return f"露天的伺服器發生錯誤（{error.status}）"
+    return "連不上露天，請確認網路是否正常"
+
+
+def _check_fields(records, fields: tuple[str, ...]) -> list[dict]:
+    """
+    確認露天回傳的每筆資料都有需要的欄位。
+
+    少了欄位時如果照用，價格或庫存會變成 0，算出錯的結果。
+
+    Raises:
+        RutenError: 格式改變
+    """
+    if not isinstance(records, list) or not all(
+        isinstance(record, dict) and all(field in record for field in fields)
+        for record in records
+    ):
+        raise RutenError("露天回傳的資料格式變了，需要更新程式")
+    return records
+
+
+@dataclass
+class SearchReport:
+    """這次查詢有哪些沒查到。"""
+
+    failed_numbers: Dict[str, List[str]] = field(default_factory=dict)  # 卡名 → 沒查完的卡號
+    reasons: List[str] = field(default_factory=list)
+    details_failed: int = 0  # 查不到庫存和運費的商品件數
 
 
 async def _gather(coroutines: Iterable[Awaitable]) -> list:
@@ -84,6 +126,7 @@ class RutenScraper:
         self.ua = UserAgent()
         self._connections = asyncio.Semaphore(MAX_CONNECTIONS)
         self._resume_at = 0.0  # 露天要求放慢時，所有請求都等到這個時間（time.monotonic）
+        self._failures_in_a_row = 0
 
     @property
     def is_throttled(self) -> bool:
@@ -115,8 +158,8 @@ class RutenScraper:
         [非同步] 查詢露天 API。同時最多 MAX_CONNECTIONS 個請求，失敗時重試。
 
         Raises:
-            RutenBlockedError: 露天拒絕連線（403）、一直要求放慢，或要求等太久
-            RuntimeError: 重試後仍然失敗
+            RutenBlockedError: 露天拒絕連線（403）、一直要求放慢、要求等太久，或連續多次查詢失敗
+            RutenError: 重試後仍然失敗
         """
         for attempt in range(1, MAX_RETRIES + 1):
             async with self._connections:
@@ -129,11 +172,17 @@ class RutenScraper:
                             raise RutenBlockedError("露天拒絕了連線，請過一段時間再試。")
                         if response.status not in (429, 503):
                             response.raise_for_status()
-                            return await response.json()
+                            result = await response.json()
+                            self._failures_in_a_row = 0
+                            return result
                         retry_after = response.headers.get("Retry-After", "")
                 except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
                     logger.warning(f"露天查詢失敗（第 {attempt}/{MAX_RETRIES} 次）: {e!r}")
                     throttled = False
+                    reason = _describe_failure(e)
+                    self._failures_in_a_row += 1
+                    if self._failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
+                        raise RutenBlockedError(f"{reason}。") from e
                 else:
                     throttled = True
                     delay = int(retry_after) if retry_after.isdigit() else THROTTLED_DELAY * attempt
@@ -147,7 +196,7 @@ class RutenScraper:
                 await asyncio.sleep(DEFAULT_RETRY_DELAY)
         if throttled:
             raise RutenBlockedError("露天一直要求放慢速度，請過一段時間再試。")
-        raise RuntimeError(f"露天連續 {MAX_RETRIES} 次查詢失敗")
+        raise RutenError(reason)
 
     def _extract_product_data(self, product: Dict) -> Dict:
         """從原始資料中提取我們需要的欄位"""
@@ -198,31 +247,50 @@ class RutenScraper:
         session: aiohttp.ClientSession,
         products: Dict[str, bool],
         on_progress: ProgressCallback,
-    ) -> Dict[str, dict]:
+    ) -> tuple[Dict[str, dict], int]:
         """
         [非同步] 分批取得 items/v2 的資料（運費、剩餘庫存、各選項）。
 
         products 是 {商品 ID: 有沒有選項}。各選項只在 level=detail 才有，資料量大也比較慢，
         所以沒有選項的商品用 level=simple，庫存和運費是一樣的。
 
-        回傳 {商品 ID: 詳情}。查詢失敗的商品不會出現在結果中。
+        回傳（{商品 ID: 詳情}, 查詢失敗的件數）。查詢失敗的商品不會出現在詳情中。
+
+        Raises:
+            RutenError: 全部都查詢失敗
         """
         details = {}
-        done = 0
+        done = failed = 0
+        reason = ""
 
         async def fetch_batch(batch: List[str], level: str) -> None:
-            nonlocal done
+            nonlocal done, failed, reason
             try:
                 result = await self._get_json(
                     session,
                     f"{RUTEN_ITEMS_API_BASE_URL}/items/v2/list",
                     {"gno": ",".join(batch), "level": level},
                 )
-                details.update({str(item["id"]): item for item in result.get("data") or []})
+                items = _check_fields(
+                    result.get("data") if isinstance(result, dict) else None,
+                    ("id", "num", "available", "deliver_way")
+                    + (("spec_info",) if level == "detail" else ()),
+                )
+                for item in items:
+                    # 沒有選項的商品，spec_info 會是空的 list
+                    if item.get("spec_info"):
+                        specs = _check_fields([item["spec_info"]], ("specs",))[0]["specs"]
+                        _check_fields(
+                            list(specs.values()) if isinstance(specs, dict) else None,
+                            ("parent_id", "spec_name", "spec_num", "spec_price", "spec_status", "childs"),
+                        )
+                details.update({str(item["id"]): item for item in items})
             except RutenBlockedError:
                 raise
-            except Exception as e:
+            except RutenError as e:
                 logger.error(f"取得 {len(batch)} 筆商品詳情失敗: {e}")
+                failed += len(batch)
+                reason = str(e)
             done += len(batch)
             on_progress("details", done, len(products))
 
@@ -235,7 +303,9 @@ class RutenScraper:
                 for start in range(0, len(ids), DETAIL_BATCH_SIZE)
             ]
         await _gather(batches)
-        return details
+        if products and failed == len(products):
+            raise RutenError(f"查不到商品的庫存和運費：{reason}。")
+        return details, failed
 
     def _apply_item_detail(self, product: Dict, detail: dict) -> None:
         """用 items/v2 的資料覆蓋庫存與運費"""
@@ -290,8 +360,15 @@ class RutenScraper:
             variants.append(variant)
         return variants
 
-    async def _search(self, session: aiohttp.ClientSession, keyword: str) -> List[dict]:
-        """[非同步] 搜尋一個卡號，回傳商品列表 API 的原始資料（還沒有選項和各寄送方式的運費）。"""
+    async def _search(
+        self, session: aiohttp.ClientSession, keyword: str
+    ) -> tuple[List[dict], str]:
+        """
+        [非同步] 搜尋一個卡號。
+
+        回傳（商品列表 API 的原始資料, 沒有查完的原因）。原始資料還沒有選項和各寄送方式的運費。
+        全部查完時原因是空字串；中途失敗時，前面幾頁的商品仍然會回傳。
+        """
         products = []
         for page in range(MAX_PAGES):
             try:
@@ -306,21 +383,26 @@ class RutenScraper:
                         "offset": page * ITEMS_PER_PAGE + 1,
                     },
                 )
-                ids = [row["Id"] for row in result.get("Rows") or []]
+                rows = result.get("Rows") if isinstance(result, dict) else None
+                ids = [row["Id"] for row in _check_fields(rows, ("Id",))]
                 if not ids:
                     break
-                products.extend(await self._get_json(
+                found = await self._get_json(
                     session, f"{BASE_URL}/prod/v2/index.php/prod", {"id": ",".join(ids)}
+                )
+                products.extend(_check_fields(
+                    found,
+                    ("ProdId", "ProdName", "SellerId", "PriceRange", "StockQty", "SpecActive"),
                 ))
                 # 如果這頁不滿，代表沒有下一頁了
                 if len(ids) < ITEMS_PER_PAGE:
                     break
             except RutenBlockedError:
                 raise
-            except Exception as e:
+            except RutenError as e:
                 logger.error(f"搜尋 '{keyword}' 的第 {page + 1} 頁時發生錯誤: {e}")
-                break
-        return products
+                return products, str(e)
+        return products, ""
 
     def _add_detail(self, raw_product: dict, detail: dict | None) -> List[Dict]:
         """補上真正的剩餘庫存與各寄送方式運費，並展開有複數選項的商品（含各選項同價的）。"""
@@ -364,7 +446,7 @@ class RutenScraper:
         cart_path: str,
         output_path: str,
         on_progress: ProgressCallback = lambda step, done, total: None,
-    ) -> None:
+    ) -> SearchReport:
         """
         執行完整的露天拍賣爬蟲流程。
 
@@ -378,6 +460,9 @@ class RutenScraper:
             cart_path: 購物車 JSON 路徑
             output_path: 輸出 CSV 路徑
             on_progress: 進度更新時呼叫 (步驟, 完成數, 總數)，步驟是 "search" 或 "details"
+
+        Returns:
+            哪些卡號或商品沒有查到。全部都查不到時不會回傳，而是拋出 RutenError
 
         Raises:
             FileNotFoundError: 找不到購物車設定檔
@@ -410,13 +495,18 @@ class RutenScraper:
         async with aiohttp.ClientSession() as session:
             # 3. 搜尋所有卡號
             found: Dict[str, List[dict]] = {}
+            failures: Dict[str, str] = {}  # 沒有查完的卡號 → 原因
 
             async def search(number: str) -> None:
-                found[number] = await self._search(session, number)
+                found[number], reason = await self._search(session, number)
+                if reason:
+                    failures[number] = reason
                 on_progress("search", len(found), len(numbers))
 
             on_progress("search", 0, len(numbers))
             await _gather(search(number) for number in numbers)
+            if failures and len(failures) == len(numbers) and not any(found.values()):
+                raise RutenError(f"{next(iter(failures.values()))}。")
 
             # 4. 查詳情。這一步最花時間，所以重複的商品只查一次，標題就能確定不符的不查。
             # 有選項的商品可能只在選項寫卡號，一定要查
@@ -428,7 +518,9 @@ class RutenScraper:
                 if product.get("SpecActive") != "N"
                 or not is_ruled_out_by_title(product.get("ProdName", ""), targets)
             }
-            details = await self._fetch_item_details(session, need_detail, on_progress)
+            details, details_failed = await self._fetch_item_details(
+                session, need_detail, on_progress
+            )
             logger.info(f"共查詢 {len(need_detail)} 件商品的詳情，{sum(need_detail.values())} 件有選項")
 
         all_products_list = [
@@ -449,3 +541,13 @@ class RutenScraper:
             # 即使沒結果也建立空 CSV，讓後續流程不會因找不到檔案而失敗
             logger.warning("爬蟲完成，但沒有找到任何商品。建立空白 CSV。")
             pd.DataFrame().to_csv(output_path, index=False, encoding="utf-8-sig")
+
+        return SearchReport(
+            failed_numbers={
+                card_name: failed
+                for card_name, targets in targets_by_card.items()
+                if (failed := [t.card_number for t in targets if t.card_number in failures])
+            },
+            reasons=list(dict.fromkeys(failures.values())),
+            details_failed=details_failed,
+        )

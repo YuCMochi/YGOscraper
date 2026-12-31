@@ -81,7 +81,8 @@ def fake_ruten(scraper, monkeypatch):
             return [products[i] for i in ids]
         ids = params["gno"].split(",")
         fake.requests.append((params["level"], ids))
-        return {"data": [{"id": i, "num": 7, "available": True, "deliver_way": {"SEVEN": 60}}
+        return {"data": [{"id": i, "num": 7, "available": True, "deliver_way": {"SEVEN": 60},
+                          "spec_info": []}
                          for i in ids]}
 
     monkeypatch.setattr(scraper, "_get_json", get_json)

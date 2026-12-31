@@ -13,7 +13,11 @@ from typing import Optional
 from app.paths import KONAMI_CACHE_DIR, write_atomic
 from app.services import konami_cid_finder
 from app.services.card_db import CardDatabaseService
-from app.services.konami_scraper import KonamiError, KonamiScraper
+from app.services.konami_scraper import (
+    KonamiError,
+    KonamiScraper,
+    KonamiUnreachableError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +34,7 @@ class KonamiScraperService:
         self._cache_dir = cache_dir
         # 同時加入很多張卡時一次只查一張，避免對 Konami 送出大量請求
         self._lock = threading.Lock()
+        self._unreachable: Optional[KonamiUnreachableError] = None
 
     def get_card_numbers(self, card: dict, card_db: CardDatabaseService) -> dict:
         """
@@ -70,6 +75,7 @@ class KonamiScraperService:
         取得一張卡的所有版本，有快取就不連線。
 
         使用者加入卡片時已經查過並存下快取，計算時不需要每張卡再查一次。
+        連不上一次之後就不再連線，否則每張卡都要等到逾時。
 
         Raises:
             KonamiError: 沒有快取，Konami 也連不上
@@ -77,7 +83,13 @@ class KonamiScraperService:
         cached = self._read_cache(str(cid))
         if cached:
             return cached["card_numbers"]
-        card_numbers = self._fetch_versions(str(cid))
+        if self._unreachable:
+            raise self._unreachable
+        try:
+            card_numbers = self._fetch_versions(str(cid))
+        except KonamiUnreachableError as e:
+            self._unreachable = e
+            raise
         self._write_cache(str(cid), card_numbers)
         return card_numbers
 

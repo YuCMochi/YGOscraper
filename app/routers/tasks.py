@@ -71,7 +71,11 @@ async def get_results(project_name: str):
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
           "plan": [{ "seller": "ID", "subtotal": N, "shipping_cost": N,
                      "items": [{ "name", "url", "card_name_zh", "price", "buy_count", "card_number" }] }],
-          "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數） }
+          "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數）。
+              search_failed 代表是露天查詢失敗，不一定真的缺貨,
+          "problems": 這次計算時沒查到的資料，逐項說明,
+          "calculated_at": 算出這份結果的時間（ISO 8601）,
+          "last_run_error": 之後又執行過但失敗時的原因，代表這是上一次的結果 }
 
     若結果檔案不存在（尚未執行爬蟲/計算），回傳 404。
     """
@@ -139,10 +143,14 @@ async def get_results(project_name: str):
             "items": items,
         })
 
+    run = run_service.get(project_name)
     return {
         "total_cost": summary.get("grand_total", 0),
         "total_item_cost": summary.get("total_items_cost", 0),
         "total_shipping_cost": summary.get("total_shipping_cost", 0),
         "plan": plan,
         "missing_cards": raw.get("missing_cards", []),
+        "problems": raw.get("problems", []),
+        "calculated_at": storage.get_plan_time(project_name),
+        "last_run_error": run.error if run and run.status == run_service.FAILED else None,
     }

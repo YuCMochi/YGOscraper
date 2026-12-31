@@ -52,7 +52,7 @@ async def test_nothing_found_on_ruten_lists_all_cards_as_missing(tmp_dir, monkey
     scraper = RutenScraper()
 
     async def no_products(session, keyword):
-        return []
+        return [], ""
 
     monkeypatch.setattr(scraper, "_search", no_products)
     cart, raw, clean = (str(tmp_dir / name) for name in ("cart.json", "raw.csv", "clean.csv"))

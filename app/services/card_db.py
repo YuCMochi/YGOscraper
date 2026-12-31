@@ -23,6 +23,7 @@ import requests
 
 from app.config import CARD_IMAGE_BASE_URL, CARDS_CDB_URL, CID_TABLE_URL
 from app.paths import CARD_DB_DIR, write_atomic
+from app.services.site_errors import describe_request_error
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ FOUND_CIDS_FILE = "found_cids.json"
 
 # 筆數低於這個值就當作檔案壞掉（2026-12-31 時兩個檔案都超過 13,000 筆）
 MIN_ROWS = 10000
+TIMEOUT = (10, 60)  # 連線、讀取的等待秒數
 
 _CARD_COLUMNS = """
     SELECT t.id, t.name, d.type, d.atk, d.def,
@@ -127,7 +129,7 @@ class CardDatabaseService:
                     self._errors.pop(name, None)
                 except requests.RequestException as e:
                     logger.warning(f"下載 {name} 失敗: {e}")
-                    self._errors[name] = "連不上 GitHub"
+                    self._errors[name] = describe_request_error("GitHub", e)
                 except ValueError as e:
                     logger.warning(f"下載的 {name} 無法使用: {e}")
                     self._errors[name] = "下載到的檔案格式不對"
@@ -142,7 +144,7 @@ class CardDatabaseService:
         headers = {}
         if name in self._loaded and self._meta.get(name, {}).get("etag"):
             headers["If-None-Match"] = self._meta[name]["etag"]
-        response = requests.get(resource["url"], headers=headers, timeout=(10, 60))
+        response = requests.get(resource["url"], headers=headers, timeout=TIMEOUT)
         if response.status_code == 304:
             return
         response.raise_for_status()
