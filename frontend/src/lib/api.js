@@ -12,7 +12,7 @@ const api = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 300000, // 5 分鐘（爬蟲可能跑很久）
+    timeout: 300000, // 5 分鐘（查卡片的所有版本可能很久）
 });
 
 // ============================================================

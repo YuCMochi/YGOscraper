@@ -49,13 +49,12 @@ async def test_missing_cards_reach_api(tmp_dir, monkeypatch, rows, missing, tota
 
 async def test_nothing_found_on_ruten_lists_all_cards_as_missing(tmp_dir, monkeypatch):
     """露天完全搜不到時，從爬蟲寫的空檔案一路跑到計算，仍要列出缺卡"""
-    monkeypatch.chdir(tmp_dir)
     scraper = RutenScraper()
 
-    async def no_products(keyword, max_pages):
+    async def no_products(session, keyword):
         return []
 
-    monkeypatch.setattr(scraper, "_process_products_async", no_products)
+    monkeypatch.setattr(scraper, "_search", no_products)
     cart, raw, clean = (str(tmp_dir / name) for name in ("cart.json", "raw.csv", "clean.csv"))
     with open(cart, "w", encoding="utf-8") as f:
         json.dump({"shopping_cart": [

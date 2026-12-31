@@ -192,8 +192,10 @@ YGOscraper/
 | GET | `/api/cards/{passcode}/card-numbers` | 查詢一張卡的所有卡號 |
 | GET | `/api/cards/status` | 卡庫日期與更新狀態 |
 | POST | `/api/cards/update` | 重新檢查卡庫更新 |
-| POST | `/api/tasks/{project}/scrape` | 執行爬蟲 |
-| GET | `/api/tasks/{project}/results` | 讀取計算結果 |
+| POST | `/api/projects/{project}/run` | 在背景執行爬蟲和計算 |
+| GET | `/api/projects/{project}/run` | 查詢執行進度 |
+| DELETE | `/api/projects/{project}/run` | 取消執行 |
+| GET | `/api/projects/{project}/results` | 讀取計算結果 |
 | GET | `/api/settings` | 讀取全域設定 |
 | PUT | `/api/settings` | 更新全域設定 |
 | GET | `/api/health/dependencies` | 檢查外部服務狀態 |
