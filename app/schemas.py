@@ -4,7 +4,7 @@ app/schemas.py - 統一的 Pydantic 資料模型定義
 這個檔案是後端資料的「守門員」。
 所有進出 API 的資料格式都在這裡統一定義，確保格式正確。
 """
-from typing import List, Optional, Union
+from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -67,6 +67,10 @@ class CartItemFull(BaseModel):
         populate_by_name = True
 
 
+# 使用者可接受的取貨方式：超商、郵寄、宅配。至少要選一種，否則什麼都買不到
+AcceptedShipping = Annotated[List[Literal["store", "post", "home"]], Field(min_length=1)]
+
+
 # ============================================================
 # 全域設定 Schema
 # ============================================================
@@ -77,6 +81,7 @@ class GlobalSettings(BaseModel):
     min_purchase_limit: int = Field(default=0)                 # 賣家最低消費門檻（0 = 不設限）
     global_exclude_keywords: List[str] = Field(default_factory=list)  # 排除的關鍵字（如：卡套）
     global_exclude_seller: List[str] = Field(default_factory=list)    # 封鎖的賣家 ID 列表
+    accepted_shipping: AcceptedShipping = Field(default=["store", "post", "home"])  # 可接受的取貨方式
 
 
 # ============================================================
@@ -88,11 +93,12 @@ class CartSettings(BaseModel):
     專案級設定，疊加在 global_settings 之上。
 
     設計原則（方案 A：兩層設定架構，2026-03-25 決議）：
-    - 數值型（shipping_cost, min_purchase）：None = 繼承全域，有值 = 覆蓋
+    - 覆寫型（shipping_cost, min_purchase, accepted_shipping）：None = 繼承全域，有值 = 覆蓋
     - 列表型（exclude_keywords, exclude_seller）：與全域設定聯集合併
     """
     shipping_cost: Optional[int] = None                                    # None = 繼承全域 default_shipping_cost
     min_purchase: Optional[int] = None                                     # None = 繼承全域 min_purchase_limit
+    accepted_shipping: Optional[AcceptedShipping] = None                   # None = 繼承全域 accepted_shipping
     exclude_keywords: List[str] = Field(default_factory=list)              # 專案額外排除關鍵字（疊加）
     exclude_seller: List[str] = Field(default_factory=list)                # 專案額外封鎖賣家（疊加）
 

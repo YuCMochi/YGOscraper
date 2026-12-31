@@ -29,6 +29,16 @@ METHOD_LABELS = {
 STORE_METHODS = {m for m in METHOD_LABELS if m.removeprefix("SELF_").startswith(("SEVEN", "FAMI", "HILIFE"))}
 
 
+def filter_accepted(methods: dict[str, int], accepted: Iterable[str]) -> dict[str, int]:
+    """只留下使用者可接受的取貨方式：store（超商）、post（郵寄）、home（宅配和其他送到府的方式）。"""
+    def group(method: str) -> str:
+        if method in STORE_METHODS:
+            return "store"
+        return "post" if method == "POST" else "home"
+
+    return {method: fee for method, fee in methods.items() if group(method) in accepted}
+
+
 def parse_deliver_way(deliver_way: object) -> dict[str, int]:
     """
     取出可寄到台灣本島的寄送方式與運費，例如 {"SEVEN": 60, "POST": 40}。

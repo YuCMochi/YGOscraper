@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Save, RotateCcw, Plus, X } from 'lucide-react';
 import api from '../lib/api';
 import ApiErrorBanner from './ApiErrorBanner';
+import ShippingMethodPicker from './ShippingMethodPicker';
 
 /**
  * GlobalSettingsModal - 全域設定 Modal
  * ======================================
- * 從右上角齒輪按鈕開啟，管理 4 項全域設定：
+ * 從右上角齒輪按鈕開啟，管理 5 項全域設定：
  * 1. 預設運費 (default_shipping_cost)
  * 2. 每家最低消費 (min_purchase_limit)
  * 3. 排除關鍵字 (global_exclude_keywords)
  * 4. 封鎖賣家 ID (global_exclude_seller)
+ * 5. 可接受的取貨方式 (accepted_shipping)
  *
  * v0.3.0: 從側邊欄嵌入改為獨立 Modal，解決空間不足的問題。
  */
@@ -20,6 +22,7 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
         min_purchase_limit: 0,
         global_exclude_keywords: [],
         global_exclude_seller: [],
+        accepted_shipping: ['store', 'post', 'home'],
     });
 
     const [loading, setLoading] = useState(false);
@@ -104,6 +107,7 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
             min_purchase_limit: 0,
             global_exclude_keywords: [],
             global_exclude_seller: [],
+            accepted_shipping: ['store', 'post', 'home'],
         });
         setShippingStr('60');
         setMinPurchaseStr('0');
@@ -230,6 +234,17 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                                     strValue={shippingStr}
                                     setStrValue={setShippingStr}
                                     onUpdate={(v) => setSettings(p => ({ ...p, default_shipping_cost: v }))}
+                                />
+                            </div>
+
+                            {/* 可接受的取貨方式 */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-muted mb-2">
+                                    📦 可接受的取貨方式（有超商時優先用超商）
+                                </label>
+                                <ShippingMethodPicker
+                                    value={settings.accepted_shipping}
+                                    onChange={(v) => setSettings(p => ({ ...p, accepted_shipping: v }))}
                                 />
                             </div>
 
