@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Search, Loader2, ShoppingCart, Check, Database } from 'lucide-react';
+import { ArrowLeft, Search, Loader2, ShoppingCart, Check, Database, FileUp } from 'lucide-react';
 import api from '../lib/api';
 import ApiErrorBanner from './ApiErrorBanner';
 
@@ -11,6 +11,33 @@ import {
     getTypeString, getStatString,
 } from '../constants/cardTypes';
 
+
+/** 將後端回傳的卡片轉換為這一頁使用的格式。只有匯入的牌組有 amount（張數） */
+const toResult = (card) => ({
+    id: card.passcode,
+    cid: card.cid,
+    is_alt_art: card.is_alt_art,
+    tw_name: card.name,
+    jp_name: null,
+    type: card.type,
+    atk: card.atk,
+    def: card.def,
+    level: card.level,
+    race: card.race,
+    attribute: card.attribute,
+    desc: card.desc,
+    image_url: card.image_url,
+    amount: card.amount,
+});
+
+// 匯入牌組時，每張卡預設只帶入最新的幾個卡號。有些卡有幾十個卡號，全部搜尋露天會要求放慢
+const DECK_NUMBER_LIMIT = 3;
+
+/** 只留前面幾個不同的卡號（Konami 把新的排前面），同卡號的各種罕貴度都保留 */
+const keepNewest = (cardNumbers) => {
+    const kept = [...new Set(cardNumbers.map((n) => n.card_number))].slice(0, DECK_NUMBER_LIMIT);
+    return cardNumbers.filter((n) => kept.includes(n.card_number));
+};
 
 // ============================================================
 // 主元件
@@ -27,6 +54,16 @@ const CardSearchPage = () => {
     const [searchResults, setSearchResults] = useState([]);
     const [searching, setSearching] = useState(false);
     const [searchError, setSearchError] = useState(null);
+
+    // 匯入的牌組：{ name, unknown }，卡片放在 searchResults
+    const [deck, setDeck] = useState(null);
+    const [allNumbers, setAllNumbers] = useState(false);
+    const [addingAll, setAddingAll] = useState(false);
+    const isMounted = useRef(true);
+    useEffect(() => {
+        isMounted.current = true;
+        return () => { isMounted.current = false; };
+    }, []);
 
     // 加入購物車狀態（追蹤哪些卡正在處理 / 已加入）
     const [addingCards, setAddingCards] = useState({}); // { passcode: 'loading' | 'done' | 'error' }
@@ -69,28 +106,14 @@ const CardSearchPage = () => {
         if (!searchQuery.trim() || !dbReady) return;
         setSearching(true);
         setSearchError(null);
+        setDeck(null);
 
         try {
             const query = searchQuery.trim();
             // 後端將返回 [{passcode, name, cid, type, atk, def, level, race, attribute, desc, image_url}]
             const response = await api.get(`/cards/search?q=${encodeURIComponent(query)}`);
 
-            // 將後端回傳資料轉換為原件預期的格式
-            const mappedResults = (response.data || []).map(card => ({
-                id: card.passcode,
-                cid: card.cid,
-                is_alt_art: card.is_alt_art,
-                tw_name: card.name,
-                jp_name: null,
-                type: card.type,
-                atk: card.atk,
-                def: card.def,
-                level: card.level,
-                race: card.race,
-                attribute: card.attribute,
-                desc: card.desc,
-                image_url: card.image_url
-            }));
+            const mappedResults = (response.data || []).map(toResult);
 
             // 精確匹配排在前面
             mappedResults.sort((a, b) => {
@@ -137,7 +160,7 @@ const CardSearchPage = () => {
         attribute: card.attribute,
         image_url: card.image_url,
         target_card_numbers: cardNumbers,
-        required_amount: 1,
+        required_amount: card.amount ?? 1,
     });
 
     /**
@@ -209,7 +232,7 @@ const CardSearchPage = () => {
         let notice = null;
         try {
             const { data } = await api.get(`/cards/${card.id}/card-numbers`);
-            cardNumbers = data.card_numbers;
+            cardNumbers = card.amount && !allNumbers ? keepNewest(data.card_numbers) : data.card_numbers;
             cid = data.cid;
             if (!cid) {
                 notice = 'Konami 官網查不到這張卡，請到購物車手動輸入卡號。';
@@ -226,11 +249,46 @@ const CardSearchPage = () => {
         }
         setCardNotices(prev => ({ ...prev, [card.id]: notice }));
 
+        // 匯入牌組途中離開這一頁，使用者可能正在編輯購物車，就不寫入
+        if (card.amount && !isMounted.current) return;
+
         // Stage 2: 排入寫入佇列
         const cartItem = buildCartItem({ ...card, cid }, cardNumbers);
         writeQueue.current.push({ card, cartItem });
         processWriteQueue();  // 嘗試啟動佇列處理（若已在處理中則由互斥鎖跳過）
     };
+
+    // ============================================================
+    // 匯入 .ydk 牌組
+    // ============================================================
+    const handleDeckFile = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = ''; // 同一個檔案才能再選一次
+        if (!file) return;
+        setSearchError(null);
+        try {
+            const { data } = await api.post('/cards/deck', { content: await file.text() });
+            setSearchQuery('');
+            setSearchResults(data.cards.map(toResult));
+            setAddingCards({});
+            setCardNotices({});
+            setDeck({ name: file.name, unknown: data.unknown });
+        } catch (err) {
+            setSearchError(err);
+        }
+    };
+
+    // 一張一張加入，離開這一頁就停止，才不會改到使用者正在編輯的購物車
+    const handleAddDeck = async () => {
+        setAddingAll(true);
+        for (const card of searchResults) {
+            if (!isMounted.current) return;
+            const state = addingCards[card.id];
+            if (state !== 'done' && state !== 'loading') await handleAddToCart(card);
+        }
+        setAddingAll(false);
+    };
+    const addedCount = searchResults.filter((card) => addingCards[card.id] === 'done').length;
 
     // ============================================================
     // 卡圖 URL
@@ -308,10 +366,48 @@ const CardSearchPage = () => {
                     {searching ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
                     搜尋
                 </button>
+                <label className={`px-4 py-3 rounded-xl border border-slate-600 flex items-center gap-2 whitespace-nowrap ${dbReady && !addingAll ? 'cursor-pointer hover:bg-slate-700' : 'opacity-50'}`}>
+                    <FileUp size={20} />
+                    匯入牌組（.ydk）
+                    <input type="file" accept=".ydk" className="hidden" disabled={!dbReady || addingAll} onChange={handleDeckFile} />
+                </label>
             </div>
 
+            {/* 匯入的牌組 */}
+            {deck && (
+                <div className="bg-surface border border-slate-600 rounded-xl p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-4">
+                        <span className="min-w-0 break-words">
+                            {deck.name}：{searchResults.length} 種卡，共 {searchResults.reduce((sum, card) => sum + card.amount, 0)} 張（含額外和副牌組）
+                        </span>
+                        <button
+                            onClick={handleAddDeck}
+                            disabled={addingAll || addedCount === searchResults.length}
+                            className="flex-shrink-0 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg font-bold disabled:opacity-50 flex items-center gap-2"
+                        >
+                            {addingAll && <Loader2 className="animate-spin" size={16} />}
+                            {addingAll || addedCount === searchResults.length
+                                ? `已加入 ${addedCount} / ${searchResults.length}`
+                                : addedCount > 0 ? `加入其餘 ${searchResults.length - addedCount} 種` : '全部加入購物車'}
+                        </button>
+                    </div>
+                    <label className="flex items-center gap-2 text-sm text-text-muted">
+                        <input type="checkbox" checked={allNumbers} disabled={addingAll} onChange={(e) => setAllNumbers(e.target.checked)} />
+                        帶入每張卡的全部卡號（搜尋會久很多）。不勾選時只帶入最新的 {DECK_NUMBER_LIMIT} 個，可能錯過更便宜的舊版本
+                    </label>
+                    {addingAll && (
+                        <p className="text-sm text-text-muted">正在逐張查詢卡號，每張要幾秒。完成前請留在這一頁，離開就會停止。</p>
+                    )}
+                    {deck.unknown.length > 0 && (
+                        <p className="text-sm text-amber-400">
+                            卡庫裡沒有這些卡，沒有匯入，需要的話請自己加入：{deck.unknown.join('、')}
+                        </p>
+                    )}
+                </div>
+            )}
+
             {/* 搜尋結果計數 */}
-            {searchResults.length > 0 && (
+            {!deck && searchResults.length > 0 && (
                 <div className="text-text-muted text-sm">
                     共找到 <span className="text-white font-bold">{searchResults.length}</span> 張卡片
                 </div>
@@ -335,7 +431,7 @@ const CardSearchPage = () => {
                 </div>
             )}
 
-            {dbReady && searchResults.length === 0 && !searchQuery && (
+            {dbReady && searchResults.length === 0 && !searchQuery && !deck && (
                 <div className="text-center py-16 text-text-muted">
                     <Search size={48} className="mx-auto mb-4 opacity-30" />
                     <p className="text-lg">輸入卡片名稱開始搜尋</p>
@@ -376,7 +472,7 @@ const CardSearchPage = () => {
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <h3 className="font-bold text-lg text-white truncate">{card.tw_name}</h3>
+                                        <h3 className="font-bold text-lg text-white truncate">{card.tw_name}{card.amount && ` × ${card.amount}`}</h3>
                                         {card.jp_name && (
                                             <p className="text-text-muted text-sm truncate">{card.jp_name}</p>
                                         )}
