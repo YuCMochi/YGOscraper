@@ -6,7 +6,8 @@ import pytest
 from app.routers import tasks
 from app.services import storage
 from app.services.calculator_service import PurchaseOptimizer
-from app.services.cleaner_service import JUDGED_FILENAME
+from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
+from app.services.ruten_scraper import RutenScraper
 from app.services.version_matcher import MATCH, UNCLEAR
 
 
@@ -42,3 +43,29 @@ async def test_missing_cards_reach_api(tmp_dir, monkeypatch, rows, missing, tota
     assert [card["card_name_zh"] for card in result["missing_cards"]] == missing
     assert [card["unclear_listings"] for card in result["missing_cards"]] == [1, 0][:len(missing)]
     assert result["total_cost"] == total
+
+
+async def test_nothing_found_on_ruten_lists_all_cards_as_missing(tmp_dir, monkeypatch):
+    """露天完全搜不到時，從爬蟲寫的空檔案一路跑到計算，仍要列出缺卡"""
+    monkeypatch.chdir(tmp_dir)
+    scraper = RutenScraper()
+
+    async def no_products(keyword, max_pages):
+        return []
+
+    monkeypatch.setattr(scraper, "_process_products_async", no_products)
+    cart, raw, clean = (str(tmp_dir / name) for name in ("cart.json", "raw.csv", "clean.csv"))
+    with open(cart, "w", encoding="utf-8") as f:
+        json.dump({"shopping_cart": [
+            {"card_name_zh": "虛構卡", "required_amount": 2, "target_card_numbers": ["ZZQX-JP998"]},
+        ]}, f)
+
+    await scraper.run(cart, raw)
+    DataCleaner(get_versions=lambda cid: []).clean(raw, clean, cart)
+    plan = PurchaseOptimizer().optimize(
+        cart, clean, str(tmp_dir / "a.log"), str(tmp_dir / "plan.json")
+    )
+
+    (card,) = plan["missing_cards"]
+    assert (card["missing"], card["has_listing"]) == (2, False)
+    assert plan["summary"]["grand_total"] == 0

@@ -128,6 +128,9 @@ class PurchaseOptimizer:
 
         # 讀取 CSV，確保賣家 ID 是文字格式（避免變成科學記號）
         df = pd.read_csv(market_data_path, dtype={"seller_id": str})
+        # 露天完全搜不到時，爬蟲寫的是沒有商品欄位的空檔案
+        if df.empty:
+            return []
 
         # 只保留我們需要的卡片資料
         market_data = df[df["search_card_name"].isin(needed_cards.keys())].copy()
@@ -167,6 +170,8 @@ class PurchaseOptimizer:
         if not os.path.exists(path):
             return {}
         df = pd.read_csv(path)
+        if df.empty:
+            return {}
         unclear = df[(df["verdict"] == UNCLEAR) & (df["stock_qty"] > 0)]
         return {card: int(n) for card, n in unclear["search_card_name"].value_counts().items()}
 
@@ -419,13 +424,15 @@ class PurchaseOptimizer:
         final_json_output = {"sellers": {}, "missing_cards": [], "summary": {}}
         for card, required in needed_cards.items():
             blocked = round(unmet[card].varValue)
-            missing = required - available[card] + blocked
-            if missing:
+            out_of_stock = required - available[card]
+            if out_of_stock or blocked:
                 final_json_output["missing_cards"].append({
                     "card_name_zh": card,
                     "required": required,
-                    "missing": missing,
-                    "reason": "min_purchase" if blocked else "stock",
+                    "missing": out_of_stock + blocked,
+                    "out_of_stock": out_of_stock,
+                    "below_min_purchase": blocked,
+                    "has_listing": available[card] > 0,
                     "unclear_listings": (unclear_counts or {}).get(card, 0),
                 })
 

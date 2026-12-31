@@ -99,8 +99,8 @@ class TestMissingCards:
         result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 3, "黑魔術師": 1})
 
         assert result["missing_cards"] == [
-            {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "reason": "stock",
-             "unclear_listings": 0}
+            {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "out_of_stock": 2,
+             "below_min_purchase": 0, "has_listing": True, "unclear_listings": 0}
         ]
         assert result["summary"]["grand_total"] == 200 + 60 + 100 + 60
 
@@ -108,7 +108,8 @@ class TestMissingCards:
         data = [_make_listing(0, "黑魔術師", "seller_B", 100, 1)]
         result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 1, "黑魔術師": 1})
 
-        assert [(c["card_name_zh"], c["missing"]) for c in result["missing_cards"]] == [("青眼白龍", 1)]
+        (card,) = result["missing_cards"]
+        assert (card["card_name_zh"], card["missing"], card["has_listing"]) == ("青眼白龍", 1, False)
         assert result["summary"]["grand_total"] == 160
 
     def test_min_purchase_blocks_only_one_card(self, optimizer, tmp_dir):
@@ -122,9 +123,21 @@ class TestMissingCards:
         )
 
         assert result["missing_cards"] == [
-            {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "reason": "min_purchase",
-             "unclear_listings": 0}
+            {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "out_of_stock": 0,
+             "below_min_purchase": 1, "has_listing": True, "unclear_listings": 0}
         ]
+        assert result["summary"]["grand_total"] == 210
+
+    def test_both_reasons_are_counted_separately(self, optimizer, tmp_dir):
+        """需要 3 張、市場只有 2 張，其中 1 張的賣家湊不到低消"""
+        data = [
+            _make_listing(0, "青眼白龍", "seller_A", 150, 1),
+            _make_listing(1, "青眼白龍", "seller_B", 50, 1),
+        ]
+        result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 3}, min_purchase=100)
+
+        (card,) = result["missing_cards"]
+        assert (card["missing"], card["out_of_stock"], card["below_min_purchase"]) == (2, 1, 1)
         assert result["summary"]["grand_total"] == 210
 
     def test_nothing_available(self, optimizer, tmp_dir):
