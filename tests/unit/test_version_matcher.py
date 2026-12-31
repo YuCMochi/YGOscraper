@@ -77,6 +77,21 @@ def test_option_overrides_title(option, target, expected):
     assert verdict(title, target, option=option) == expected
 
 
+@pytest.mark.parametrize("title_words, option, target, expected", [
+    # 標題寫半鑽，但選到的是金亮
+    ("半鑽", "金亮", "5", "no"),
+    ("半鑽", "金亮", "4", "match"),
+    # 標題列出所有罕貴度，由選項決定是哪一種
+    ("金亮 半鑽", "金亮", "4", "match"),
+    ("金亮 半鑽", "金亮", "5", "no"),
+    ("金亮 半鑽", "半鑽", "5", "match"),
+    ("金亮 半鑽", "半鑽", "4", "no"),
+])
+def test_option_rarity_overrides_title(title_words, option, target, expected):
+    title = f"RC04-JP009 灰流麗 {title_words}"
+    assert verdict(title, ("RC04-JP009", target), option=option) == expected
+
+
 @pytest.mark.parametrize("words, rarity_id", [
     ("普卡", "1"), ("普鑽", "9"), ("普卡碎鑽", "9"), ("半鑽", "5"), ("紅字半鑽", "50"),
 ])
