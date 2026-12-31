@@ -134,6 +134,8 @@ def _add_problems(plan_path: str, report: SearchReport, version_failures: dict[s
         problems.append(
             f"有 {report.details_failed} 件商品在露天查不到庫存和運費，用估計值計算，下單前請確認。"
         )
+    if report.broken_products:
+        problems.append(f"有 {report.broken_products} 件商品的露天資料不完整，沒有列入計算。")
     if version_failures:
         reasons = "；".join(dict.fromkeys(version_failures.values()))
         problems.append(

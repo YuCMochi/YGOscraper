@@ -244,5 +244,5 @@ async def test_block_during_search_stops_the_run(scraper, tmp_path, monkeypatch)
 
 def test_image_url_is_complete(scraper):
     """畫面直接用這個網址顯示商品圖"""
-    row = scraper._extract_product_data({"ProdId": "1", "Image": "/s6/6f6/1_m.jpg"})
+    row = scraper._extract_product_data(_prod(Image="/s6/6f6/1_m.jpg"))
     assert row["image_url"] == "https://a.rimg.com.tw/s6/6f6/1_m.jpg"

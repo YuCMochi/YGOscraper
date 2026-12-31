@@ -73,21 +73,30 @@ def _describe_failure(error: Exception) -> str:
     return "連不上露天，請確認網路是否正常"
 
 
-def _check_fields(records, fields: tuple[str, ...]) -> list[dict]:
+def _parse_most(records, parse: Callable[[dict], object], expected: int) -> tuple[list, int]:
     """
-    確認露天回傳的每筆資料都有需要的欄位。
+    逐筆解析露天回傳的資料，略過少數壞掉的。
 
-    少了欄位時如果照用，價格或庫存會變成 0，算出錯的結果。
+    少了欄位時不能照用，價格或庫存會變成 0，算出錯的結果。
 
+    Args:
+        parse: 解析一筆資料，資料有問題時拋出例外
+        expected: 向露天要了幾筆
+    Returns:
+        （解析結果, 壞掉的筆數）
     Raises:
-        RutenError: 格式改變
+        RutenError: 能用的不到一半，當作格式改變
     """
-    if not isinstance(records, list) or not all(
-        isinstance(record, dict) and all(field in record for field in fields)
-        for record in records
-    ):
-        raise RutenError("露天回傳的資料格式變了，需要更新程式")
-    return records
+    parsed, broken = [], 0
+    for record in records if isinstance(records, list) else []:
+        try:
+            parsed.append(parse(record))
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError) as e:
+            logger.warning(f"略過一筆壞掉的露天資料: {e!r}")
+            broken += 1
+    if len(parsed) * 2 < expected:
+        raise RutenError("露天回傳的資料不完整，可能改了格式")
+    return parsed, broken
 
 
 @dataclass
@@ -97,6 +106,7 @@ class SearchReport:
     failed_numbers: Dict[str, List[str]] = field(default_factory=dict)  # 卡名 → 沒查完的卡號
     reasons: List[str] = field(default_factory=list)
     details_failed: int = 0  # 查不到庫存和運費的商品件數
+    broken_products: int = 0  # 資料不完整、沒有列入的商品件數
 
 
 async def _gather(coroutines: Iterable[Awaitable]) -> list:
@@ -127,6 +137,7 @@ class RutenScraper:
         self._connections = asyncio.Semaphore(MAX_CONNECTIONS)
         self._resume_at = 0.0  # 露天要求放慢時，所有請求都等到這個時間（time.monotonic）
         self._failures_in_a_row = 0
+        self._broken_products = 0
 
     @property
     def is_throttled(self) -> bool:
@@ -199,48 +210,34 @@ class RutenScraper:
         raise RutenError(reason)
 
     def _extract_product_data(self, product: Dict) -> Dict:
-        """從原始資料中提取我們需要的欄位"""
-        try:
-            # 只在 items/v2 查詢失敗時使用；正常情況會由 _apply_item_detail 覆蓋。
-            # 有選項的商品（SpecActive=R），StockQty 已經是剩餘數量，不能再扣 SoldQty。
-            remaining_stock = product.get("StockQty", 0)
-            if product.get("SpecActive") != "R":
-                remaining_stock -= product.get("SoldQty", 0)
+        """從原始資料中提取我們需要的欄位。缺少必要欄位時拋出例外。"""
+        if not (product["ProdId"] and product["ProdName"] and product["SellerId"]):
+            raise ValueError("商品編號、名稱或賣家是空的")
 
-            price_range = product.get("PriceRange", [0])
-            price = (
-                int(price_range[0])
-                if price_range and price_range[0] is not None
-                else 0
-            )
+        # 只在 items/v2 查詢失敗時使用；正常情況會由 _apply_item_detail 覆蓋。
+        # 有選項的商品（SpecActive=R），StockQty 已經是剩餘數量，不能再扣 SoldQty。
+        remaining_stock = int(product["StockQty"])
+        if product["SpecActive"] != "R":
+            remaining_stock -= product.get("SoldQty") or 0
 
-            alt_price = (
-                bool(price_range)
-                and len(price_range) > 1
-                and price_range[0] != price_range[-1]
-            )
+        price_range = product["PriceRange"]
+        price = int(price_range[0])
+        if price <= 0:
+            raise ValueError("價格不能是 0")
 
-            shipping_cost = product.get("ShippingCost")
-            shipping_cost = int(shipping_cost) if shipping_cost is not None else 0
-
-            image_url = photo_url(product.get("Image") or "")
-
-            return {
-                "product_id": product.get("ProdId", ""),
-                "product_name": product.get("ProdName", ""),
-                "seller_id": product.get("SellerId", ""),
-                "price": price,
-                "alt_price": alt_price,
-                "stock_qty": remaining_stock,
-                "shipping_cost": shipping_cost,
-                "shipping_methods": "",  # 空字串 = 未知，計算時改用預設運費
-                "option_name": "",
-                "post_time": product.get("PostTime", ""),
-                "image_url": image_url,
-            }
-        except Exception as e:
-            logger.error(f"處理商品資料時發生錯誤：{e}")
-            return None
+        return {
+            "product_id": product["ProdId"],
+            "product_name": product["ProdName"],
+            "seller_id": product["SellerId"],
+            "price": price,
+            "alt_price": price_range[0] != price_range[-1],
+            "stock_qty": remaining_stock,
+            "shipping_cost": int(product.get("ShippingCost") or 0),
+            "shipping_methods": "",  # 空字串 = 未知，計算時改用預設運費
+            "option_name": "",
+            "post_time": product.get("PostTime", ""),
+            "image_url": photo_url(product.get("Image") or ""),
+        }
 
     async def _fetch_item_details(
         self,
@@ -271,19 +268,12 @@ class RutenScraper:
                     f"{RUTEN_ITEMS_API_BASE_URL}/items/v2/list",
                     {"gno": ",".join(batch), "level": level},
                 )
-                items = _check_fields(
+                items, broken = _parse_most(
                     result.get("data") if isinstance(result, dict) else None,
-                    ("id", "num", "available", "deliver_way")
-                    + (("spec_info",) if level == "detail" else ()),
+                    lambda item: self._check_item_detail(item, level),
+                    len(batch),
                 )
-                for item in items:
-                    # 沒有選項的商品，spec_info 會是空的 list
-                    if item.get("spec_info"):
-                        specs = _check_fields([item["spec_info"]], ("specs",))[0]["specs"]
-                        _check_fields(
-                            list(specs.values()) if isinstance(specs, dict) else None,
-                            ("parent_id", "spec_name", "spec_num", "spec_price", "spec_status", "childs"),
-                        )
+                failed += broken
                 details.update({str(item["id"]): item for item in items})
             except RutenBlockedError:
                 raise
@@ -307,12 +297,26 @@ class RutenScraper:
             raise RutenError(f"查不到商品的庫存和運費：{reason}。")
         return details, failed
 
+    def _check_item_detail(self, detail: dict, level: str) -> dict:
+        """試著套用一次，欄位不完整時會拋出例外。"""
+        if not isinstance(detail["deliver_way"], (dict, list)):  # 少數商品是空的 list
+            raise TypeError("deliver_way 不是寄送方式")
+        product = dict.fromkeys(
+            ("product_id", "product_name", "seller_id", "shipping_cost", "post_time", "image_url")
+        )
+        self._apply_item_detail(product, detail)
+        if level == "detail":
+            detail["spec_info"]  # 只有 level=detail 才有
+            self._expand_variants(product, detail)
+        return detail
+
     def _apply_item_detail(self, product: Dict, detail: dict) -> None:
         """用 items/v2 的資料覆蓋庫存與運費"""
         # num 是露天計算好的剩餘數量，不需要再扣已售出
-        product["stock_qty"] = int(detail.get("num") or 0) if detail.get("available", True) else 0
+        product["stock_qty"] = int(detail["num"]) if detail["available"] else 0
 
-        if isinstance(detail.get("deliver_way"), dict):
+        # 只能面交的商品也會有 SELF，所以空的代表露天沒有給資料，當作運費不明
+        if detail.get("deliver_way"):
             methods = parse_deliver_way(detail["deliver_way"])
             product["shipping_methods"] = json.dumps(methods)
             if methods:
@@ -327,28 +331,28 @@ class RutenScraper:
         """
         spec_info = item_detail.get("spec_info")
         # 沒有選項的商品，spec_info 會是空的 list
-        specs = spec_info.get("specs") if isinstance(spec_info, dict) else None
+        specs = spec_info["specs"] if isinstance(spec_info, dict) else None
         if not specs:
             return []
 
         variants = []
         for spec_id, spec in specs.items():
-            if spec.get("spec_status") != "Y":
+            if spec["spec_status"] != "Y":
                 continue
             # 兩層選項：上層只是分類，真正可買的是下層
-            if spec.get("childs"):
+            if spec["childs"]:
                 continue
             option_name = spec["spec_name"]
-            spec_parent = specs.get(spec.get("parent_id"))
+            spec_parent = specs.get(spec["parent_id"])
             if spec_parent:
                 option_name = f"{spec_parent['spec_name']} {option_name}"
             variant = {
                 "product_id": f"{parent['product_id']}_{spec_id}",
                 "product_name": f"{parent['product_name']} [{option_name}]",
                 "seller_id": parent["seller_id"],
-                "price": int(spec.get("spec_price", 0)),
+                "price": int(spec["spec_price"]),
                 "alt_price": False,
-                "stock_qty": int(spec.get("spec_num", 0)),
+                "stock_qty": int(spec["spec_num"]),
                 "shipping_cost": parent["shipping_cost"],
                 "shipping_methods": parent.get("shipping_methods", ""),
                 "option_name": option_name,
@@ -384,16 +388,23 @@ class RutenScraper:
                     },
                 )
                 rows = result.get("Rows") if isinstance(result, dict) else None
-                ids = [row["Id"] for row in _check_fields(rows, ("Id",))]
+                # 後面還有商品卻沒有回傳，不能當成查完
+                try:
+                    left = int(result["TotalRows"]) - page * ITEMS_PER_PAGE
+                    expected = len(rows) or max(0, left)
+                except (KeyError, TypeError, ValueError):
+                    expected = 1
+                ids, _ = _parse_most(rows, lambda row: row["Id"], expected)
                 if not ids:
                     break
                 found = await self._get_json(
                     session, f"{BASE_URL}/prod/v2/index.php/prod", {"id": ",".join(ids)}
                 )
-                products.extend(_check_fields(
-                    found,
-                    ("ProdId", "ProdName", "SellerId", "PriceRange", "StockQty", "SpecActive"),
-                ))
+                valid, broken = _parse_most(
+                    found, lambda product: (self._extract_product_data(product), product)[1], len(ids)
+                )
+                products.extend(valid)
+                self._broken_products += broken
                 # 如果這頁不滿，代表沒有下一頁了
                 if len(ids) < ITEMS_PER_PAGE:
                     break
@@ -407,8 +418,6 @@ class RutenScraper:
     def _add_detail(self, raw_product: dict, detail: dict | None) -> List[Dict]:
         """補上真正的剩餘庫存與各寄送方式運費，並展開有複數選項的商品（含各選項同價的）。"""
         product = self._extract_product_data(raw_product)
-        if not product:
-            return []
         if detail:
             self._apply_item_detail(product, detail)
             if variants := self._expand_variants(product, detail):
@@ -494,6 +503,7 @@ class RutenScraper:
 
         async with aiohttp.ClientSession() as session:
             # 3. 搜尋所有卡號
+            self._broken_products = 0
             found: Dict[str, List[dict]] = {}
             failures: Dict[str, str] = {}  # 沒有查完的卡號 → 原因
 
@@ -550,4 +560,5 @@ class RutenScraper:
             },
             reasons=list(dict.fromkeys(failures.values())),
             details_failed=details_failed,
+            broken_products=self._broken_products,
         )

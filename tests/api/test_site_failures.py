@@ -142,6 +142,15 @@ def _without(field):
     return rename
 
 
+def _every(field, value):
+    """每筆資料的這個欄位都變成同一個值"""
+    def change(data):
+        for record in data if isinstance(data, list) else data["data"]:
+            record[field] = value
+        return data
+    return change
+
+
 async def test_healthy_sites_have_no_problems(client):
     assert (await _run(client))["status"] == "completed"
     results = await _results(client)
@@ -155,14 +164,24 @@ async def test_healthy_sites_have_no_problems(client):
     ("/search/", "html", "不是商品資料"),
     ("/search/", 429, "放慢"),
     ("/search/", 403, "拒絕"),
-    ("/search/", _without("Rows"), "格式變了"),
-    ("/search/", _without("Id"), "格式變了"),
+    ("/search/", _without("Rows"), "改了格式"),
+    ("/search/", _without("Id"), "改了格式"),
     ("/prod/", 500, "伺服器發生錯誤（500）"),
-    ("/prod/", _without("PriceRange"), "格式變了"),
-    ("/prod/", _without("ProdName"), "格式變了"),
+    ("/prod/", _without("PriceRange"), "改了格式"),
+    ("/prod/", _without("ProdName"), "改了格式"),
+    ("/search/", lambda data: {"TotalRows": 50, "Rows": []}, "改了格式"),
+    ("/search/", lambda data: {"TotalRows": 0, "Rows": None}, "改了格式"),
+    ("/prod/", lambda data: [], "改了格式"),
+    ("/prod/", _every("StockQty", None), "改了格式"),
+    ("/prod/", _every("PriceRange", None), "改了格式"),
+    ("/prod/", _every("PriceRange", []), "改了格式"),
+    ("/prod/", _every("PriceRange", [0]), "改了格式"),
+    ("/items/", lambda data: {"data": []}, "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _every("num", None), "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _every("deliver_way", None), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", 500, "庫存和運費：露天的伺服器發生錯誤（500）"),
-    ("/items/", _without("num"), "庫存和運費：露天回傳的資料格式變了"),
-    ("/items/", _without("deliver_way"), "庫存和運費：露天回傳的資料格式變了"),
+    ("/items/", _without("num"), "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _without("deliver_way"), "庫存和運費：露天回傳的資料不完整"),
 ])
 async def test_ruten_down_fails_and_keeps_previous_results(client, sites, path, failure, message):
     """不能把全部的卡當成缺貨，也不能蓋掉或冒充上一次的結果"""
@@ -194,6 +213,59 @@ async def test_one_failed_card_is_not_reported_as_out_of_stock(client, sites):
     assert missing["card_name_zh"] == "幻銃士" and missing["search_failed"]
     [problem] = results["problems"]
     assert "幻銃士（SD33-JP017）" in problem and "500" in problem and "三眼怪" not in problem
+
+
+@pytest.fixture
+def three_listings(sites):
+    """每個卡號搜到 3 件商品，最便宜的是 pA"""
+    original = sites.body
+
+    def body(url):
+        data = original(url)
+        if "/search/" in url:
+            number = data["Rows"][0]["Id"][1:]
+            return {"TotalRows": 3, "Rows": [{"Id": f"{i}{number}"} for i in "ABC"]}
+        if "/prod/" in url:
+            for product in data:
+                product["PriceRange"] = [{"A": 10, "B": 20, "C": 30}[product["ProdId"][0]]] * 2
+        return data
+
+    sites.body = body
+
+
+async def test_one_broken_product_is_skipped_not_free(client, sites, three_listings):
+    def break_cheapest(data):
+        data[0]["PriceRange"] = []
+        return data
+
+    sites.failures = [("/prod/", break_cheapest)]
+    assert (await _run(client))["status"] == "completed"
+    results = await _results(client)
+    assert results["total_item_cost"] == 40  # 兩張卡都改買 20 元的
+    assert results["problems"] == ["有 2 件商品的露天資料不完整，沒有列入計算。"]
+
+
+async def test_one_broken_detail_is_reported_and_others_still_used(client, sites, three_listings):
+    def break_first(data):
+        del data["data"][0]["num"]
+        return data
+
+    sites.failures = [("/items/", break_first)]
+    assert (await _run(client))["status"] == "completed"
+    results = await _results(client)
+    assert results["missing_cards"] == []
+    [problem] = results["problems"]
+    assert "有 1 件商品" in problem and "估計值" in problem
+
+
+@pytest.mark.parametrize("empty", [[], {}])
+async def test_missing_shipping_fee_is_an_estimate_not_a_shortage(client, sites, empty):
+    """真的有商品的 deliver_way 是空的 list（2026-12-31 實測）"""
+    sites.failures = [("/items/", _every("deliver_way", empty))]
+    assert (await _run(client))["status"] == "completed"
+    results = await _results(client)
+    assert results["missing_cards"] == []
+    assert all(seller["shipping_estimated"] for seller in results["plan"])
 
 
 async def test_real_shortage_is_not_blamed_on_ruten(client, sites):
@@ -236,6 +308,19 @@ async def test_konami_failure_is_explained(client, sites, failure, message):
     assert results["total_cost"] == 80  # 改用標題判斷，照樣能算
     [problem] = results["problems"]
     assert message in problem and "三眼怪、幻銃士" in problem
+
+
+@pytest.mark.parametrize("field", ["rid_", "card_number", "t_row"])
+async def test_changed_konami_page_is_explained_and_not_cached(
+    client, sites, tmp_dir, monkeypatch, field
+):
+    monkeypatch.setitem(globals(), "KONAMI_PAGE", KONAMI_PAGE.replace(field, "changed"))
+    await _run(client)
+    results = await _results(client)
+    assert results["total_cost"] == 80
+    [problem] = results["problems"]
+    assert "Konami 卡片頁的格式變了" in problem
+    assert not (tmp_dir / "cache").exists()
 
 
 async def test_unreachable_konami_is_not_retried_for_every_card(client, sites, tmp_dir):

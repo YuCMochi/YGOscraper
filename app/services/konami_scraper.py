@@ -120,6 +120,11 @@ class KonamiScraper:
         """
         html = self._get({"ope": 2, "cid": cid, "request_locale": "ja"})
         versions = self.parse_html(html)
+        # 少數版本可能沒有卡號或罕貴度，但不會全部都沒有
+        if versions and not (
+            any(v["card_number"] for v in versions) and any(v["rarity_id"] for v in versions)
+        ):
+            raise KonamiError("Konami 卡片頁的格式變了")
         # 沒有任何版本時，要分辨是真的沒收錄，還是網頁改版讀不到
         if not versions and ('class="card_number"' in html or 'id="update_list"' not in html):
             raise KonamiError("Konami 卡片頁的格式變了")
