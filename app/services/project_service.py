@@ -28,10 +28,9 @@ class ProjectService:
     def __init__(self, base_dir: str = DATA_DIR):
         """
         Args:
-            base_dir: 專案資料夾的根目錄，預設為 'data'
+            base_dir: 專案資料夾的根目錄，預設為使用者資料夾
         """
         self.base_dir = base_dir
-        os.makedirs(self.base_dir, exist_ok=True)
 
     def create_project(self) -> str:
         """
@@ -48,7 +47,15 @@ class ProjectService:
         # 以時間戳作為專案 ID（例如：20231220_120000）
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         project_path = os.path.join(self.base_dir, timestamp)
-        os.makedirs(project_path, exist_ok=True)
+        # 同一秒已經建過專案時加上流水號，例如 20231220_120000_2
+        n = 2
+        while True:
+            try:
+                os.makedirs(project_path)
+                break
+            except FileExistsError:
+                project_path = os.path.join(self.base_dir, f"{timestamp}_{n}")
+                n += 1
         print(f"已建立專案資料夾: {project_path}")
 
         target_cart_path = os.path.join(project_path, "cart.json")

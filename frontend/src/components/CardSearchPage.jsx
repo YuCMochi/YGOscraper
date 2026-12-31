@@ -19,10 +19,8 @@ const CardSearchPage = () => {
     const { projectId } = useParams();
 
     // 資料庫狀態
-    const [dbReady, setDbReady] = useState(false);
-    const [dbLoading, setDbLoading] = useState(true);
-    const [dbError] = useState(null);
-    const [loadProgress] = useState('正在初始化...');
+    const [dbStatus, setDbStatus] = useState(null); // GET /api/cards/status 的回傳內容
+    const [dbStatusError, setDbStatusError] = useState(null);
 
     // 搜尋狀態
     const [searchQuery, setSearchQuery] = useState('');
@@ -31,15 +29,38 @@ const CardSearchPage = () => {
     const [searchError, setSearchError] = useState(null);
 
     // 加入購物車狀態（追蹤哪些卡正在處理 / 已加入）
-    const [addingCards, setAddingCards] = useState({}); // { cid: 'loading' | 'done' }
+    const [addingCards, setAddingCards] = useState({}); // { passcode: 'loading' | 'done' | 'error' }
+    const [cardNotices, setCardNotices] = useState({}); // { passcode: 查不到卡號時的說明 }
 
     // ============================================================
-    // 初始化設定
+    // 卡庫狀態：更新期間每秒查一次，完成後停止
     // ============================================================
-    useEffect(() => {
-        setDbReady(true);
-        setDbLoading(false);
+    const dbReady = dbStatus?.ready ?? false;
+    const dbUpdating = dbStatus?.updating ?? false;
+
+    const refreshDbStatus = useCallback(async (request) => {
+        try {
+            const response = await request;
+            setDbStatus(response.data);
+            setDbStatusError(null);
+        } catch (err) {
+            setDbStatusError(err);
+        }
     }, []);
+
+    useEffect(() => {
+        refreshDbStatus(api.get('/cards/status'));
+    }, [refreshDbStatus]);
+
+    useEffect(() => {
+        if (!dbUpdating) return;
+        const timer = setInterval(() => refreshDbStatus(api.get('/cards/status')), 1000);
+        return () => clearInterval(timer);
+    }, [dbUpdating, refreshDbStatus]);
+
+    const dbDate = dbStatus?.data_date
+        ? new Date(dbStatus.data_date).toLocaleDateString('zh-TW')
+        : null;
 
     // ============================================================
     // 搜尋邏輯
@@ -58,6 +79,7 @@ const CardSearchPage = () => {
             const mappedResults = (response.data || []).map(card => ({
                 id: card.passcode,
                 cid: card.cid,
+                is_alt_art: card.is_alt_art,
                 tw_name: card.name,
                 jp_name: null,
                 type: card.type,
@@ -183,20 +205,29 @@ const CardSearchPage = () => {
 
         // Stage 1: 爬取卡號（並行，不阻塞其他卡片的爬取）
         let cardNumbers = [];
+        let cid = card.cid;
+        let notice = null;
         try {
-            if (card.cid) {
-                const cidsRes = await api.get(`/cards/cid/${card.cid}/card-numbers`);
-                cardNumbers = cidsRes.data.card_numbers || [];
-                console.log(`卡片「${card.tw_name}」爬取到 ${cardNumbers.length} 個卡號`);
-            } else {
-                console.warn(`卡片「${card.tw_name}」缺少 CID，無法自動爬取卡號。`);
+            const { data } = await api.get(`/cards/${card.id}/card-numbers`);
+            cardNumbers = data.card_numbers;
+            cid = data.cid;
+            if (!cid) {
+                notice = 'Konami 官網查不到這張卡，請到購物車手動輸入卡號。';
+            } else if (cardNumbers.length === 0) {
+                notice = 'Konami 官網還沒有這張卡的卡號，請到購物車手動輸入。';
+            } else if (data.cached_at) {
+                const date = new Date(data.cached_at).toLocaleDateString('zh-TW');
+                notice = `Konami 官網目前無法查詢，使用 ${date} 存下的卡號。`;
             }
         } catch (err) {
-            console.error(`爬取卡號失敗（${card.tw_name}），將以無卡號版本加入:`, err);
+            console.error(`查詢卡號失敗（${card.tw_name}）:`, err);
+            const reason = err.response?.data?.detail || '連不上本機伺服器';
+            notice = `查不到卡號（${reason}），請到購物車手動輸入。`;
         }
+        setCardNotices(prev => ({ ...prev, [card.id]: notice }));
 
         // Stage 2: 排入寫入佇列
-        const cartItem = buildCartItem(card, cardNumbers);
+        const cartItem = buildCartItem({ ...card, cid }, cardNumbers);
         writeQueue.current.push({ card, cartItem });
         processWriteQueue();  // 嘗試啟動佇列處理（若已在處理中則由互斥鎖跳過）
     };
@@ -228,17 +259,28 @@ const CardSearchPage = () => {
                 <div className="flex items-center gap-2 text-sm">
                     <Database size={16} className={dbReady ? 'text-success' : 'text-text-muted'} />
                     <span className={dbReady ? 'text-success' : 'text-text-muted'}>
-                        {dbLoading ? loadProgress : dbReady ? '資料庫已就緒' : '載入失敗'}
+                        {dbDate ? `卡庫日期 ${dbDate}` : '卡庫尚未下載'}
+                        {dbUpdating && '（檢查更新中）'}
                     </span>
                 </div>
             </div>
 
-            {/* 載入錯誤提示 */}
-            {dbError && (
-                <div className="bg-danger/10 border border-danger/30 rounded-lg p-4 text-danger">
-                    {dbError}
+            {/* 卡庫更新失敗提示 */}
+            {dbStatus?.error && !dbUpdating && (
+                <div className="bg-danger/10 border border-danger/30 rounded-lg p-4 text-danger flex items-center justify-between gap-4">
+                    <span>
+                        {dbStatus.error}。
+                        {dbReady ? `目前使用 ${dbDate} 的卡庫，可能查不到最新的卡。` : '卡庫還不能使用，請確認網路後重試。'}
+                    </span>
+                    <button
+                        onClick={() => refreshDbStatus(api.post('/cards/update'))}
+                        className="flex-shrink-0 underline hover:text-white"
+                    >
+                        重試
+                    </button>
                 </div>
             )}
+            <ApiErrorBanner error={dbStatusError} onDismiss={() => setDbStatusError(null)} />
 
             {/* 搜尋 API 錯誤提示 */}
             <ApiErrorBanner error={searchError} onDismiss={() => setSearchError(null)} />
@@ -276,11 +318,11 @@ const CardSearchPage = () => {
             )}
 
             {/* 載入中骨架畫面 */}
-            {dbLoading && (
+            {!dbReady && dbUpdating && (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
                     <Loader2 className="animate-spin text-primary" size={48} />
-                    <p className="text-text-muted text-lg">{loadProgress}</p>
-                    <p className="text-text-muted text-sm">首次載入約需 5-10 秒，資料會快取在瀏覽器中</p>
+                    <p className="text-text-muted text-lg">正在下載卡庫...</p>
+                    <p className="text-text-muted text-sm">只有第一次需要等待，之後會存在這台電腦</p>
                 </div>
             )}
 
@@ -372,10 +414,16 @@ const CardSearchPage = () => {
                                     {statStr && (
                                         <span className="text-xs text-text-muted">{statStr}</span>
                                     )}
+                                    {card.is_alt_art && (
+                                        <span className="text-xs px-2 py-0.5 rounded font-medium bg-primary/20 text-primary">異圖版</span>
+                                    )}
                                     {card.cid && (
                                         <span className="text-xs text-text-muted font-mono">CID: {card.cid}</span>
                                     )}
                                 </div>
+                                {cardNotices[card.id] && (
+                                    <p className="text-sm text-amber-400 mt-2">{cardNotices[card.id]}</p>
+                                )}
                             </div>
                         </div>
                     );
