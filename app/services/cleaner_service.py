@@ -277,6 +277,8 @@ class DataCleaner:
                     if judgement.verdict != NO:
                         others = [other for other in targets_by_name if other != name]
                         warnings = self._find_name_warnings(f"{title} {option}", name, others)
+                    if judgement.warning:
+                        warnings.insert(0, judgement.warning)
                     judged_row = {
                         **row,
                         "verdict": judgement.verdict,

@@ -96,6 +96,15 @@ def test_name_and_price_warnings(judge):
     assert "增殖的G" in judged["two_cards"]["warnings"]
 
 
+def test_uncertain_number_warning_goes_with_the_plan(judge):
+    """推薦進方案的商品要帶著「卡號不一定」的提醒"""
+    versions = [*VERSIONS, {"card_number": "PAC1-JP016", "rarity_id": "5"}]
+    cleaned, _ = judge(
+        [_row("several", "RC04-JP009 PAC1-JP016 灰流麗 半鑽")], get_versions=lambda cid: versions
+    )
+    assert [r["warnings"] for r in cleaned] == ["卡號不一定，標題列了 PAC1-JP016、RC04-JP009"]
+
+
 PHOTO, NO_PHOTO = "/a/photo_m.jpg", "/a/lost_m.jpg"
 
 
