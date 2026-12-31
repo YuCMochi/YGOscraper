@@ -121,15 +121,17 @@ jobs:
         if: always()
         shell: pwsh
         run: Get-Content "$env:LOCALAPPDATA\YGOscraper\logs\app.log" -Encoding utf8
-      - name: TMP debug
-        if: always()
+      - name: TMP webview2 missing
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          $b = New-Object Drawing.Bitmap 1024,768
-          [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size)
-          $b.Save("$pwd/desk.jpg",[Drawing.Imaging.ImageFormat]::Jpeg)
-          foreach ($f in @(Get-Item desk.jpg) + @(Get-ChildItem e2e-screenshots/*.png)) { "IMGBEGIN $($f.Name)"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) -split "(.{4000})" | Where-Object { $_ } ; "IMGEND" }
+          $key = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          Get-ItemProperty $key | Select-Object pv
+          Remove-ItemProperty $key -Name pv
+          $p = Start-Process setup/YGOscraper-0.4.3-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/LOG=wv.log" -Wait -PassThru
+          "exit $($p.ExitCode)"
+          Select-String wv.log -Pattern "Bootstrap|WebView2Setup|exit code|-- Run" | ForEach-Object Line
+          Get-ItemProperty $key | Select-Object pv
+          Get-ItemProperty "HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue | Select-Object pv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
