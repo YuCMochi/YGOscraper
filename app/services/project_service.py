@@ -10,10 +10,13 @@ app/services/project_service.py - 專案建立服務
 import copy
 import datetime
 import json
+import logging
 import os
 import shutil
 
 from app.services.storage import _DEFAULT_CART, DATA_DIR, get_global_settings
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectService:
@@ -56,7 +59,7 @@ class ProjectService:
             except FileExistsError:
                 project_path = os.path.join(self.base_dir, f"{timestamp}_{n}")
                 n += 1
-        print(f"已建立專案資料夾: {project_path}")
+        logger.info(f"已建立專案資料夾: {project_path}")
 
         target_cart_path = os.path.join(project_path, "cart.json")
         template_cart_path = os.path.join(self.base_dir, "cart.json")
@@ -64,13 +67,13 @@ class ProjectService:
         if os.path.exists(template_cart_path):
             # 若有模板購物車，直接複製
             shutil.copy(template_cart_path, target_cart_path)
-            print(f"已從模板複製購物車到: {target_cart_path}")
+            logger.info(f"已從模板複製購物車到: {target_cart_path}")
         else:
             # 建立空白購物車，但使用全域設定檔的值作為 global_settings
             cart = copy.deepcopy(_DEFAULT_CART)
             cart["global_settings"] = get_global_settings()
             with open(target_cart_path, "w", encoding="utf-8") as f:
                 json.dump(cart, f, ensure_ascii=False, indent=4)
-            print(f"已建立空白購物車（套用全域設定）: {target_cart_path}")
+            logger.info(f"已建立空白購物車（套用全域設定）: {target_cart_path}")
 
         return os.path.abspath(project_path)

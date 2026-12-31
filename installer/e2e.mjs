@@ -156,6 +156,12 @@ async function assertLegacyData(app) {
 }
 
 fs.mkdirSync(SHOTS, { recursive: true });
+let app;
+process.on('uncaughtException', async (error) => {
+    console.error(error);
+    await app?.page?.screenshot({ path: path.join(SHOTS, 'failure.png') }).catch(() => {});
+    process.exit(1);
+});
 for (const command of ['python', 'python3', 'py']) {
     assert.notEqual(spawnSync('where', [command]).status, 0, `這台電腦還有 ${command}`);
 }
@@ -175,7 +181,7 @@ fs.writeFileSync(path.join(legacyDir, 'global_settings.json'), JSON.stringify(LE
 const legacyCart = path.join(legacyDir, LEGACY_PROJECT, 'cart.json');
 fs.writeFileSync(legacyCart, JSON.stringify(LEGACY_CART));
 fs.chmodSync(legacyCart, 0o444);
-let app = await launch(INSTALL_DIR);
+app = await launch(INSTALL_DIR);
 await assertLegacyData(app);
 fs.accessSync(path.join(DATA_HOME, 'data', LEGACY_PROJECT, 'cart.json'), fs.constants.W_OK);
 
