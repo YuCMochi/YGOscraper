@@ -86,3 +86,28 @@ def test_name_and_price_warnings(judge):
     assert "中位數 100 元" in judged["cheap"]["warnings"]
     assert "沒有出現卡名" in judged["wrong_name"]["warnings"]
     assert "增殖的G" in judged["two_cards"]["warnings"]
+
+
+PHOTO, NO_PHOTO = "/a/photo_m.jpg", "/a/lost_m.jpg"
+
+
+@pytest.mark.parametrize("title, art, image_url, expected", [
+    ("PAC1-JP016 灰流麗 半鑽", "原圖", NO_PHOTO, "unclear"),
+    ("PAC1-JP016 灰流麗 半鑽", "原圖", PHOTO, "match"),
+    ("PAC1-JP016 灰流麗 半鑽 原圖", "原圖", NO_PHOTO, "match"),
+    ("PAC1-JP016 灰流麗 半鑽 異圖", "異圖", NO_PHOTO, "match"),
+    ("PAC1-JP016 灰流麗 半鑽", "", NO_PHOTO, "match"),  # 不限圖案
+    ("PAC1-JP016 灰流麗 亮面", "原圖", NO_PHOTO, "match"),  # 亮面只有一種圖案
+])
+def test_unmarked_art_needs_a_photo(tmp_dir, title, art, image_url, expected):
+    versions = [{"card_number": "PAC1-JP016", "rarity_id": r} for r in ("3", "5", "5")]
+    _write_cart(str(tmp_dir / "cart.json"), {**BASE_CART, "shopping_cart": [
+        {"card_name_zh": "灰流麗", "cid": 12950, "target_card_numbers": [
+            {"card_number": "PAC1-JP016", "rarity_id": r, "art": art} for r in ("3", "5")]},
+    ]})
+    _write_csv(str(tmp_dir / "raw.csv"), [{**_row("x", title), "image_url": image_url}], FIELDNAMES)
+    DataCleaner(lambda cid: versions, has_photo=lambda url: url == PHOTO).clean(
+        str(tmp_dir / "raw.csv"), str(tmp_dir / "cleaned.csv"), str(tmp_dir / "cart.json")
+    )
+    [judged] = _read_output(str(tmp_dir / JUDGED_FILENAME))
+    assert judged["verdict"] == expected

@@ -22,6 +22,7 @@ from collections import defaultdict
 from typing import Callable
 
 from app.services.konami_scraper_service import KonamiScraperService
+from app.services.ruten_photo import has_photo
 from app.services.version_matcher import (
     MATCH,
     NO,
@@ -56,11 +57,17 @@ class DataCleaner:
         )
     """
 
-    def __init__(self, get_versions: Callable[[int], list[dict]] | None = None):
+    def __init__(
+        self,
+        get_versions: Callable[[int], list[dict]] | None = None,
+        has_photo: Callable[[str], bool] = has_photo,
+    ):
         """
         Args:
             get_versions: 用 Konami 編號查卡片所有版本的函式，預設用本機快取，沒有才連線
+            has_photo: 用圖片網址檢查商品有沒有自己的圖，預設向露天查詢
         """
+        self._has_photo = has_photo
         self._get_versions = get_versions or KonamiScraperService().get_versions
 
     def _load_versions(self, cids: set[int]) -> list[dict]:
@@ -245,6 +252,12 @@ class DataCleaner:
                         judgement = judge_listing(
                             title, option, name, targets, versions_by_name[name]
                         )
+                        if judgement.assumes_original_art and not self._has_photo(
+                            row.get("image_url") or ""
+                        ):
+                            judgement = Judgement(
+                                UNCLEAR, "沒有寫是不是異圖，也沒有商品圖可以確認"
+                            )
 
                     warnings = []
                     if judgement.verdict != NO:

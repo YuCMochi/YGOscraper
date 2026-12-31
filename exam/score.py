@@ -18,7 +18,7 @@ from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
 
 DEFAULT_EXAM = Path(__file__).parent / "listings.json"
 # 每張卡出過的（卡號, rarity_id），2026-12-31 用 app 的 Konami 爬蟲抓的。
-# 存成檔案，評分時就不用連線，每次成績也相同
+# 存成檔案，評分時就不用再查 Konami
 VERSIONS = json.loads((Path(__file__).parent / "versions.json").read_text(encoding="utf-8"))
 PRECISION_MIN = 0.98
 WRONGLY_REMOVED_MAX = 0.05

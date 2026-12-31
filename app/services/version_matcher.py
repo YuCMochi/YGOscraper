@@ -127,6 +127,8 @@ class Judgement:
     reason: str
     card_number: str = ""  # 確定是哪個版本時才有值
     rarity_id: str = ""
+    # 標題沒寫是哪種圖案，依賣家習慣當成原圖。使用者要能看圖確認，沒有商品圖就不能算符合
+    assumes_original_art: bool = False
 
 
 def normalize(text: str) -> str:
@@ -322,6 +324,7 @@ def judge_listing(
         return Judgement(UNCLEAR, "可能一次賣好幾張")
 
     art_text = option if _ALTERNATE_ART.search(option) or _ORIGINAL_ART.search(option) else title
+    assumes_original_art = False
     for number, rarity_id in sorted(possible):
         arts = {
             t.art
@@ -332,8 +335,13 @@ def judge_listing(
         if "" not in arts and not only_one_art:
             if judgement := _judge_art(arts, art_text):
                 return judgement
+            # 原圖和異圖都接受時，是哪一種都沒關係
+            if arts == {"原圖"} and not _ORIGINAL_ART.search(art_text):
+                assumes_original_art = True
 
     if len(possible) > 1:
-        return Judgement(MATCH, "可能的版本都是目標")
+        return Judgement(
+            MATCH, "可能的版本都是目標", assumes_original_art=assumes_original_art
+        )
     [(number, rarity_id)] = possible
-    return Judgement(MATCH, "卡號和罕貴度都符合", number, rarity_id)
+    return Judgement(MATCH, "卡號和罕貴度都符合", number, rarity_id, assumes_original_art)
