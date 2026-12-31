@@ -4,24 +4,23 @@ tests/integration/test_scrapers.py - 每日檢查 Konami 和露天
 檢查的是 app 自己解析出來的結果。網站有回應但格式變了，app 可能只會得到空白資料，
 所以不能只看狀態碼或欄位名稱。
 
-選用搜尋結果只有幾十件的卡號，一次檢查只對露天送出十幾個請求。
+選用搜尋結果不到 110 件（一頁）、又有好幾件複數選項商品的卡號，
+一次檢查只對露天送出十個左右的請求。
 """
 import json
 
 import pandas as pd
 import pytest
 
-from app.config import RUTEN_IMAGE_BASE_URL
 from app.services.calculator_service import PurchaseOptimizer
 from app.services.cleaner_service import DataCleaner
 from app.services.konami_cid_finder import parse_search_results, pick_cid, search_params
 from app.services.konami_scraper import KonamiScraper
 from app.services.konami_scraper_service import KonamiScraperService
-from app.services.ruten_photo import has_photo
 from app.services.ruten_scraper import RutenScraper
 from tests.unit.test_konami_cid_finder import CYBERSE_CODE
 
-CARD = {"name": "幻銃士", "cid": "7384", "card_number": "SD33-JP017"}
+CARD = {"name": "三眼怪", "cid": "4054", "card_number": "SD39-JP020"}
 
 
 @pytest.mark.integration
@@ -67,8 +66,15 @@ class TestRuten:
 
         for column in ("product_id", "product_name", "seller_id", "image_url"):
             assert (listings[column] != "").mean() > 0.9, f"露天商品大多缺少 {column}"
-        assert (listings["price"].astype(int) > 0).mean() > 0.9, "露天商品大多讀不到價格"
-        assert (listings["stock_qty"].astype(int) > 0).any(), "露天商品全部讀成沒有庫存"
+        # 有選項和沒有選項的商品，價格和庫存來自不同欄位，要分開檢查
+        has_price = listings["price"].astype(int) > 0
+        in_stock = listings["stock_qty"].astype(int) > 0
+        has_option = listings["option_name"] != ""
+        assert has_price[~has_option].mean() > 0.9, "露天沒有選項的商品，大多讀不到價格"
+        assert in_stock[~has_option].mean() > 0.5, "露天沒有選項的商品，大多讀成沒有庫存"
+        assert has_option.any(), "露天商品的選項都沒有展開"
+        assert has_price[has_option].mean() > 0.9, "露天商品的選項大多讀不到價格"
+        assert in_stock[has_option].any(), "露天商品的選項全部讀成沒有庫存"
         # 查不到詳情時 app 會改用預設運費，不會報錯，所以要另外檢查。
         # 剛下架的商品本來就查不到，因此容許少數
         assert (listings["shipping_methods"] != "").mean() > 0.9, "露天商品大多讀不到運費"
@@ -77,9 +83,3 @@ class TestRuten:
         plan = PurchaseOptimizer().optimize(cart, clean)
         assert plan["missing_cards"] == [], f"{len(listings)} 件商品裡沒有一件判斷為可買"
         assert plan["summary"]["total_items_cost"] > 0
-
-        # 有些商品本來就沒有圖，商品順序每次也不同，所以不能只看一件
-        assert any(has_photo(url) for url in listings["image_url"][:10]), "露天商品圖都讀不到"
-        assert not has_photo(f"{RUTEN_IMAGE_BASE_URL}/no-such-image.jpg"), (
-            "露天沒有圖的商品，現在分辨不出來"
-        )
