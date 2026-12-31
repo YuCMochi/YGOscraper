@@ -4,7 +4,7 @@ app/schemas.py - 統一的 Pydantic 資料模型定義
 這個檔案是後端資料的「守門員」。
 所有進出 API 的資料格式都在這裡統一定義，確保格式正確。
 """
-from typing import Annotated, List, Literal, Optional, Union
+from typing import Annotated, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -46,6 +46,8 @@ class CartItemFull(BaseModel):
     passcode: Optional[str] = None                                       # YGOPro 的 Passcode (8位數ID)
     cid: Optional[int] = None                                           # Konami 官方資料庫 ID (用於爬卡號)
 
+    cid_guessed: bool = False                                           # cid 是比對出來的，可能配錯
+
     # 卡片屬性（從 cards.cdb 取得）
     type: Optional[int] = None                                          # 卡片類型 (以位元旗標儲存)
     atk: Optional[int] = None                                          # 攻擊力
@@ -82,6 +84,8 @@ class GlobalSettings(BaseModel):
     global_exclude_keywords: List[str] = Field(default_factory=list)  # 排除的關鍵字（如：卡套）
     global_exclude_seller: List[str] = Field(default_factory=list)    # 封鎖的賣家 ID 列表
     accepted_shipping: AcceptedShipping = Field(default=["store", "post", "home"])  # 可接受的取貨方式
+    choice_sellers_only: bool = False                          # 只買露天心選賣家的商品
+    seller_names: Dict[str, str] = Field(default_factory=dict)  # 封鎖賣家的店名 {賣家 ID: 店名}，只用來顯示
 
 
 # ============================================================
@@ -93,7 +97,7 @@ class CartSettings(BaseModel):
     專案級設定，疊加在 global_settings 之上。
 
     設計原則（方案 A：兩層設定架構，2026-03-25 決議）：
-    - 覆寫型（shipping_cost, min_purchase, accepted_shipping）：None = 繼承全域，有值 = 覆蓋
+    - 覆寫型（shipping_cost, min_purchase, accepted_shipping, choice_sellers_only）：None = 繼承全域，有值 = 覆蓋
     - 列表型（exclude_keywords, exclude_seller）：與全域設定聯集合併
     """
     shipping_cost: Optional[int] = None                                    # None = 繼承全域 default_shipping_cost
@@ -101,6 +105,8 @@ class CartSettings(BaseModel):
     accepted_shipping: Optional[AcceptedShipping] = None                   # None = 繼承全域 accepted_shipping
     exclude_keywords: List[str] = Field(default_factory=list)              # 專案額外排除關鍵字（疊加）
     exclude_seller: List[str] = Field(default_factory=list)                # 專案額外封鎖賣家（疊加）
+    choice_sellers_only: Optional[bool] = None                             # None = 繼承全域 choice_sellers_only
+    seller_names: Dict[str, str] = Field(default_factory=dict)             # 封鎖賣家的店名，只用來顯示
 
 
 # ============================================================

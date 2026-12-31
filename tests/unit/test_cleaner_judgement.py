@@ -96,6 +96,15 @@ def test_name_and_price_warnings(judge):
     assert "增殖的G" in judged["two_cards"]["warnings"]
 
 
+def test_uncertain_number_warning_goes_with_the_plan(judge):
+    """推薦進方案的商品要帶著「卡號不一定」的提醒"""
+    versions = [*VERSIONS, {"card_number": "PAC1-JP016", "rarity_id": "5"}]
+    cleaned, _ = judge(
+        [_row("several", "RC04-JP009 PAC1-JP016 灰流麗 半鑽")], get_versions=lambda cid: versions
+    )
+    assert [r["warnings"] for r in cleaned] == ["卡號不一定，標題列了 PAC1-JP016、RC04-JP009"]
+
+
 PHOTO, NO_PHOTO = "/a/photo_m.jpg", "/a/lost_m.jpg"
 
 
@@ -158,3 +167,31 @@ def test_warning_reaches_the_results_page(tmp_dir, monkeypatch, get, expected):
     monkeypatch.setattr(tasks.storage, "get_cart", lambda name: {})
     [seller] = asyncio.run(tasks.get_results("x"))["plan"]
     assert [item["warnings"] for item in seller["items"]] == [expected]
+
+
+@pytest.mark.parametrize("global_setting, cart_setting, applied", [
+    (True, None, True), (False, True, True), (True, False, False), (False, None, False),
+])
+def test_choice_sellers_only(tmp_dir, global_setting, cart_setting, applied):
+    """只看露天心選：不是心選的不列入，查不到的留給使用者確認。專案設定優先於全域設定"""
+    cart = {**BASE_CART, "shopping_cart": [
+        {"card_name_zh": "增殖的G", "target_card_numbers": ["RC04-JP005"]}]}
+    cart["global_settings"] = {**BASE_CART["global_settings"], "choice_sellers_only": global_setting}
+    cart["cart_settings"] = {**BASE_CART["cart_settings"], "choice_sellers_only": cart_setting}
+    _write_cart(str(tmp_dir / "cart.json"), cart)
+    _write_csv(str(tmp_dir / "raw.csv"), [
+        {**_row(value or "unknown", title, card="增殖的G"), "is_choice_seller": value}
+        for value, title in (
+            ("True", "RC04-JP005 增殖的G"), ("False", "RC04-JP005 增殖的G"), ("", "RC04-JP005 增殖的G"),
+        )
+    ] + [{**_row("wrong", "RC04-JP999 別張卡", card="增殖的G"), "is_choice_seller": ""}],
+        FIELDNAMES + ["is_choice_seller"])
+
+    DataCleaner(lambda cid: []).clean(
+        str(tmp_dir / "raw.csv"), str(tmp_dir / "cleaned.csv"), str(tmp_dir / "cart.json"))
+
+    verdicts = {r["product_id"]: r["verdict"] for r in _read_output(str(tmp_dir / JUDGED_FILENAME))}
+    assert verdicts == {
+        "True": "match", "False": "no" if applied else "match",
+        "unknown": "unclear" if applied else "match", "wrong": "no",
+    }

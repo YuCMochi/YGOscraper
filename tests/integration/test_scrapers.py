@@ -5,19 +5,22 @@ tests/integration/test_scrapers.py - 每日檢查 Konami 和露天
 所以不能只看狀態碼或欄位名稱。
 
 選用搜尋結果不到 110 件（一頁）、又有好幾件複數選項商品的卡號，
-一次檢查只對露天送出十個左右的請求。
+一次檢查只對露天送出二十個左右的請求。
 """
 import json
 
 import pandas as pd
 import pytest
 
+from app.config import RUTEN_IMAGE_BASE_URL
 from app.services.calculator_service import PurchaseOptimizer
-from app.services.cleaner_service import DataCleaner
+from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
 from app.services.konami_cid_finder import parse_search_results, pick_cid, search_params
 from app.services.konami_scraper import KonamiScraper
 from app.services.konami_scraper_service import KonamiScraperService
+from app.services.ruten_photo import check_photos
 from app.services.ruten_scraper import RutenScraper
+from app.services.version_matcher import NO
 from tests.unit.test_konami_cid_finder import CYBERSE_CODE
 
 CARD = {"name": "三眼怪", "cid": "4054", "card_number": "SD39-JP020"}
@@ -75,11 +78,21 @@ class TestRuten:
         assert has_option.any(), "露天商品的選項都沒有展開"
         assert has_price[has_option].mean() > 0.9, "露天商品的選項大多讀不到價格"
         assert in_stock[has_option].any(), "露天商品的選項全部讀成沒有庫存"
-        # 查不到詳情時 app 會改用預設運費，不會報錯，所以要另外檢查。
-        # 剛下架的商品本來就查不到，因此容許少數
-        assert (listings["shipping_methods"] != "").mean() > 0.9, "露天商品大多讀不到運費"
 
         DataCleaner().clean(raw, clean, cart)
+        judged = pd.read_csv(tmp_path / JUDGED_FILENAME, dtype=str, keep_default_na=False)
+        # 查不到詳情時 app 會改用預設運費，不會報錯，所以要另外檢查。
+        # 剛下架的商品本來就查不到，因此容許少數；確定不符的商品不會查運費，不列入
+        usable = judged[judged["verdict"] != NO]
+        assert (usable["shipping_methods"] != "").mean() > 0.9, "露天商品大多讀不到運費"
+
         plan = PurchaseOptimizer().optimize(cart, clean)
         assert plan["missing_cards"] == [], f"{len(listings)} 件商品裡沒有一件判斷為可買"
         assert plan["summary"]["total_items_cost"] > 0
+
+        photos = set(listings["image_url"][:10])
+        no_such_photo = f"{RUTEN_IMAGE_BASE_URL}/no-such-image.jpg"
+        missing, unknown = check_photos(photos | {no_such_photo})
+        # 少數幾張逾時沒關係，伺服器斷線時才會全部讀不到
+        assert photos - missing - unknown, "露天商品圖全部讀不到"
+        assert no_such_photo in missing, "露天沒有圖的商品，現在分辨不出來"

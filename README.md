@@ -129,6 +129,7 @@ http://localhost:5173
 - 在搜尋框輸入中文卡名（例如：`青眼白龍`、`增殖的G`）
 - 按下 Enter 或點擊搜尋按鈕
 - 搜尋結果會即時顯示卡片圖片、類型、攻守數值等資訊
+- 同一頁也可以匯入 `.ydk` 牌組檔，一次加入整副牌
 
 ### 3. 加入購物車
 - 在搜尋結果中找到你要的卡片，點擊「**加入購物車**」
@@ -145,7 +146,7 @@ http://localhost:5173
 
 ### 6. 管理全域設定（v0.3.0 新功能）
 - 點左側欄的「**全域設定**」展開設定面板
-- 可調整：預設運費、每家最低消費、排除關鍵字、封鎖賣家 ID
+- 可調整：預設運費、每家最低消費、排除關鍵字、封鎖賣家（可貼賣場網址）、只看露天心選賣家
 - 這些設定會套用到**之後新建的所有專案**
 
 ---
@@ -207,8 +208,10 @@ YGOscraper/
 | GET | `/api/cards/{passcode}/card-numbers` | 查詢一張卡的所有卡號 |
 | GET | `/api/cards/status` | 卡庫日期與更新狀態 |
 | POST | `/api/cards/update` | 重新檢查卡庫更新 |
-| POST | `/api/tasks/{project}/scrape` | 執行爬蟲 |
-| GET | `/api/tasks/{project}/results` | 讀取計算結果 |
+| POST | `/api/projects/{project}/run` | 在背景執行爬蟲和計算 |
+| GET | `/api/projects/{project}/run` | 查詢執行進度 |
+| DELETE | `/api/projects/{project}/run` | 取消執行 |
+| GET | `/api/projects/{project}/results` | 讀取計算結果 |
 | GET | `/api/settings` | 讀取全域設定 |
 | PUT | `/api/settings` | 更新全域設定 |
 | GET | `/api/health/dependencies` | 檢查外部服務狀態 |

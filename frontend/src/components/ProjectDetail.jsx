@@ -3,9 +3,36 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
+import SellerBlockList from './SellerBlockList';
 import ShippingMethodPicker from './ShippingMethodPicker';
 import { attrNames, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
+
+const RUN_STEPS = {
+    search: '正在搜尋露天（1/4）',
+    details: '正在查詢庫存與運費（2/4）',
+    filter: '正在確認是不是目標卡片（3/4）',
+    solve: '正在計算最便宜的組合（4/4）',
+};
+
+// 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號約需要 1 到 5 分鐘，露天沒有要求放慢
+const MANY_NUMBERS = 60;
+
+/**
+ * 把目標卡號整理成畫面上的標籤。同卡號同罕貴度列了兩次，代表它有原圖和異圖兩種圖案，
+ * 合成一個標籤並讓使用者選圖案。indexes 是在 target_card_numbers 裡的位置。
+ */
+const groupTargets = (targets) => {
+    const groups = new Map();
+    targets.forEach((target, index) => {
+        // 舊資料的卡號是純字串，沒有罕貴度
+        const info = typeof target === 'string' ? { card_number: target } : target;
+        const key = `${info.card_number}/${info.rarity_id ?? ''}`;
+        if (groups.has(key)) groups.get(key).indexes.push(index);
+        else groups.set(key, { ...info, isManual: typeof target === 'string', indexes: [index] });
+    });
+    return [...groups.values()];
+};
 
 const ProjectDetail = () => {
     const { projectId } = useParams();
@@ -14,6 +41,7 @@ const ProjectDetail = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [running, setRunning] = useState(false);
+    const [progress, setProgress] = useState(null);
     const [error, setError] = useState(null);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [hasResults, setHasResults] = useState(false);
@@ -26,7 +54,6 @@ const ProjectDetail = () => {
 
     // 專案設定 tag 輸入暫存
     const [kwInput, setKwInput] = useState('');
-    const [sellerInput, setSellerInput] = useState('');
 
     // 取得購物車資料
     useEffect(() => {
@@ -54,7 +81,42 @@ const ProjectDetail = () => {
         api.get(`/projects/${projectId}/results`)
             .then(() => setHasResults(true))
             .catch(() => setHasResults(false));
+        // 離開頁面後再回來，執行中的專案要接著顯示進度
+        api.get(`/projects/${projectId}/run`)
+            .then(({ data }) => setRunning(data.status === 'running'))
+            .catch(() => { /* 查不到就當作沒有在執行 */ });
     }, [projectId]);
+
+    // 執行中每秒查一次進度，完成後跳到結果頁
+    useEffect(() => {
+        if (!running) return;
+        let timer;
+        let active = true;
+        const poll = async () => {
+            try {
+                const { data } = await api.get(`/projects/${projectId}/run`);
+                if (!active) return;
+                if (data.status === 'running') {
+                    setProgress(data);
+                    timer = setTimeout(poll, 1000);
+                    return;
+                }
+                if (data.status === 'completed') navigate(`/project/${projectId}/results`);
+                if (data.status === 'failed') setError(data.error || '執行失敗');
+                if (data.status === 'idle') setError('程式重新啟動過，請再執行一次。');
+            } catch (err) {
+                if (!active) return;
+                setError(err);
+            }
+            setRunning(false);
+            setProgress(null);
+        };
+        poll();
+        return () => {
+            active = false;
+            clearTimeout(timer);
+        };
+    }, [running, projectId, navigate]);
 
     // 儲存購物車
     const handleSave = async () => {
@@ -74,20 +136,25 @@ const ProjectDetail = () => {
 
     // 執行爬蟲流程
     const handleRun = async () => {
-        setRunning(true);
+        setSaving(true);
         setError(null);
         try {
             // 先儲存
             await api.post(`/projects/${projectId}/cart`, cart);
-            // 執行流程
+            // 在背景執行，進度由上面的 effect 查詢
             await api.post(`/projects/${projectId}/run`);
-            // 跳轉至結果頁
-            navigate(`/project/${projectId}/results`);
+            setRunning(true);
         } catch (err) {
             console.error('執行失敗:', err);
             setError(err);
-            setRunning(false);
+        } finally {
+            setSaving(false);
         }
+    };
+
+    // 取消執行。畫面由查詢進度的 effect 更新
+    const handleCancel = () => {
+        api.delete(`/projects/${projectId}/run`).catch(setError);
     };
 
     // 更新購物車項目
@@ -117,21 +184,46 @@ const ProjectDetail = () => {
     // 新增卡號
     const addCardId = (index, id) => {
         if (!id) return;
+        const number = id.toUpperCase();
         const newCart = [...cart.shopping_cart];
-        if (!newCart[index].target_card_numbers.includes(id)) {
-            newCart[index].target_card_numbers.push(id.toUpperCase());
+        if (!newCart[index].target_card_numbers.includes(number)) {
+            newCart[index].target_card_numbers.push(number);
         }
         setCart({ ...cart, shopping_cart: newCart });
     };
 
     // 移除卡號
-    const removeCardId = (itemIndex, idIndex) => {
+    const removeCardId = (itemIndex, group) => updateItem(
+        itemIndex,
+        'target_card_numbers',
+        cart.shopping_cart[itemIndex].target_card_numbers.filter((_, i) => !group.indexes.includes(i)),
+    );
+
+    // 指定原圖或異圖，空字串代表都可以
+    const setArt = (itemIndex, group, art) => updateItem(
+        itemIndex,
+        'target_card_numbers',
+        cart.shopping_cart[itemIndex].target_card_numbers.map(
+            (target, i) => (group.indexes.includes(i) ? { ...target, art } : target)
+        ),
+    );
+
+    // Konami 編號配到別張卡：清掉編號和查到的卡號，讓使用者自己輸入
+    const clearWrongCid = (itemIndex) => {
         const newCart = [...cart.shopping_cart];
-        newCart[itemIndex].target_card_numbers.splice(idIndex, 1);
+        newCart[itemIndex] = {
+            ...newCart[itemIndex], cid: null, cid_guessed: false, target_card_numbers: [],
+        };
         setCart({ ...cart, shopping_cart: newCart });
+        setNumberInputIndex(itemIndex);
     };
 
     if (loading) return <div className="p-8 text-center text-text-muted">正在載入專案...</div>;
+
+    // 同卡號的不同罕貴度只搜尋一次
+    const numberCount = new Set(cart.shopping_cart.flatMap(
+        (item) => item.target_card_numbers.map((n) => (typeof n === 'string' ? n : n.card_number))
+    )).size;
 
     return (
         <div className="space-y-6 max-w-5xl mx-auto">
@@ -145,6 +237,20 @@ const ProjectDetail = () => {
                 </div>
             )}
 
+            {running && (
+                <div className="flex items-center gap-3 p-3 rounded-xl border bg-surface border-slate-600 text-sm" role="status">
+                    <Loader2 className="animate-spin text-primary" size={18} />
+                    <span className="flex-1">
+                        {RUN_STEPS[progress?.step] ?? '正在開始'}
+                        {progress?.total > 0 && `：${progress.done} / ${progress.total}`}
+                        {progress?.throttled && '（露天要求放慢，等待中）'}
+                    </span>
+                    <button onClick={handleCancel} className="px-3 py-1 rounded border border-slate-600 hover:bg-slate-700">
+                        取消執行
+                    </button>
+                </div>
+            )}
+
             {/* 頂部導覽列 */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -153,7 +259,10 @@ const ProjectDetail = () => {
                     </Link>
                     <div>
                         <h1 className="text-2xl font-bold">{projectId}</h1>
-                        <p className="text-text-muted text-sm">共 {cart.shopping_cart.length} 張目標卡片</p>
+                        <p className="text-text-muted text-sm">共 {cart.shopping_cart.length} 種目標卡片，要搜尋 {numberCount} 個卡號</p>
+                        {numberCount > MANY_NUMBERS && (
+                            <p className="text-amber-400 text-sm">卡號很多，會搜尋很久，露天也可能要求等幾分鐘。可以先刪掉不需要的卡號</p>
+                        )}
                     </div>
                 </div>
                 <div className="flex gap-3">
@@ -200,7 +309,7 @@ const ProjectDetail = () => {
                                 onClick={() => navigate(`/project/${projectId}/search`)}
                                 className="text-sm flex items-center gap-1 text-accent hover:underline bg-accent/10 px-3 py-1 rounded"
                             >
-                                <Search size={16} /> 搜尋卡片
+                                <Search size={16} /> 搜尋卡片／匯入牌組
                             </button>
                             <button onClick={addItem} className="text-sm flex items-center gap-1 text-primary hover:underline bg-primary/10 px-3 py-1 rounded">
                                 <Plus size={16} /> 手動新增
@@ -301,41 +410,62 @@ const ProjectDetail = () => {
 
                                     {/* 下半部：目標卡號與稀有度標籤 */}
                                     <div className="mt-auto pt-2">
+                                        {item.cid_guessed && (
+                                            <p className="text-sm text-amber-400 mb-2">
+                                                這張新卡的卡號是用效果文字比對出來的，可能配到別張卡。請
+                                                <a
+                                                    href={`https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=${item.cid}&request_locale=ja`}
+                                                    target="_blank" rel="noopener noreferrer" className="underline mx-1"
+                                                >看 Konami 官網的這張卡</a>
+                                                確認。
+                                                <button onClick={() => updateItem(idx, 'cid_guessed', false)} className="underline mx-1">沒有錯</button>
+                                                <button onClick={() => clearWrongCid(idx)} className="underline mx-1">不對，我自己輸入卡號</button>
+                                            </p>
+                                        )}
                                         <div className="flex flex-wrap gap-1.5 items-center">
                                             <span className="text-xs text-text-muted font-medium mr-1">目標版本:</span>
                                             {item.target_card_numbers.length === 0 ? (
                                                 <span className="text-xs text-danger/80 bg-danger/10 px-2 py-0.5 rounded italic">未指定卡號，爬蟲將跳過此卡</span>
                                             ) : (
-                                                item.target_card_numbers.map((cardObj, idIdx) => {
-                                                    // 舊資料相容：如果是字串，轉為物件形式
-                                                    const isString = typeof cardObj === 'string';
-                                                    const displayNum = isString ? cardObj : cardObj.card_number;
-                                                    const rarityId = isString ? null : cardObj.rarity_id;
+                                                groupTargets(item.target_card_numbers).map((group) => {
+                                                    const rarityId = group.rarity_id;
 
                                                     // 用 rid 查表取得稀有度樣式
                                                     const rarityStyle = getRarityStyle(rarityId);
                                                     const rarityInfo = getRarityInfo(rarityId);
                                                     // tooltip 三行內容
-                                                    const tooltipLines = isString
+                                                    const tooltipLines = group.isManual
                                                         ? ['手動指定卡號']
                                                         : [
                                                             rarityInfo.zh,
                                                             rarityInfo.full,
-                                                            cardObj.pack_name,
+                                                            group.pack_name,
                                                           ];
 
                                                     return (
                                                         <div
-                                                            key={idIdx}
+                                                            key={group.indexes[0]}
                                                             className="relative group/tag flex items-center text-xs px-2 py-1 rounded border transition-colors cursor-default"
                                                             style={rarityStyle}
                                                         >
-                                                            <span className="font-mono">{displayNum}</span>
+                                                            <span className="font-mono">{group.card_number}</span>
                                                             {rarityId && (
                                                                 <span className="ml-1.5 opacity-75 font-medium">{rarityInfo.short}</span>
                                                             )}
+                                                            {!group.isManual && group.indexes.length > 1 && (
+                                                                <select
+                                                                    value={group.art ?? ''}
+                                                                    onChange={(e) => setArt(idx, group, e.target.value)}
+                                                                    className="ml-1.5 bg-slate-900 text-white rounded px-1"
+                                                                    title="這個版本有兩種圖案"
+                                                                >
+                                                                    <option value="">原圖異圖都可</option>
+                                                                    <option value="原圖">只要原圖</option>
+                                                                    <option value="異圖">只要異圖</option>
+                                                                </select>
+                                                            )}
                                                             <button
-                                                                onClick={(e) => { e.stopPropagation(); removeCardId(idx, idIdx); }}
+                                                                onClick={(e) => { e.stopPropagation(); removeCardId(idx, group); }}
                                                                 className="ml-1.5 -mr-0.5 opacity-50 hover:opacity-100 hover:text-danger focus:outline-none transition-opacity"
                                                             >×</button>
                                                             {/* 自訂 tooltip */}
@@ -477,6 +607,19 @@ const ProjectDetail = () => {
                                 />
                             </div>
 
+                            {/* ⭐ 露天心選 */}
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={cart.cart_settings?.choice_sellers_only ?? cart.global_settings?.choice_sellers_only ?? false}
+                                    onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setCart(prev => ({ ...prev, cart_settings: { ...prev.cart_settings, choice_sellers_only: checked } }));
+                                    }}
+                                />
+                                ⭐ 只看露天心選賣家
+                            </label>
+
                             {/* 💰 最低消費 */}
                             <div>
                                 <label className="text-sm block mb-1">💰 最低消費覆寫</label>
@@ -602,68 +745,25 @@ const ProjectDetail = () => {
                                 <p className="text-xs text-slate-500 mb-2">
                                     與全域設定合併使用（聯集）
                                 </p>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={sellerInput}
-                                        onChange={(e) => setSellerInput(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                const val = sellerInput.trim();
-                                                if (!val) return;
-                                                const existing = cart.cart_settings?.exclude_seller || [];
-                                                if (existing.includes(val)) { setSellerInput(''); return; }
-                                                setCart(prev => ({
-                                                    ...prev,
-                                                    cart_settings: {
-                                                        ...prev.cart_settings,
-                                                        exclude_seller: [...(prev.cart_settings?.exclude_seller || []), val],
-                                                    },
-                                                }));
-                                                setSellerInput('');
-                                            }
-                                        }}
-                                        placeholder="輸入賣家 ID"
-                                        className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-text
-                                                placeholder:text-slate-500 focus:outline-none focus:border-primary
-                                                focus:ring-1 focus:ring-primary/50 transition-colors font-mono"
-                                    />
-                                    <button
-                                        onClick={() => {
-                                            const val = sellerInput.trim();
-                                            if (!val) return;
-                                            const existing = cart.cart_settings?.exclude_seller || [];
-                                            if (existing.includes(val)) { setSellerInput(''); return; }
-                                            setCart(prev => ({
-                                                ...prev,
-                                                cart_settings: {
-                                                    ...prev.cart_settings,
-                                                    exclude_seller: [...(prev.cart_settings?.exclude_seller || []), val],
-                                                },
-                                            }));
-                                            setSellerInput('');
-                                        }}
-                                        className="px-3 py-2 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors text-sm"
-                                    >+</button>
-                                </div>
-                                <div className="flex flex-wrap gap-1.5 mt-2">
-                                    {(cart.cart_settings?.exclude_seller || []).map((id, i) => (
-                                        <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded-full border border-amber-500/30 font-mono font-medium">
-                                            {id}
-                                            <button
-                                                onClick={() => setCart(prev => ({
-                                                    ...prev,
-                                                    cart_settings: {
-                                                        ...prev.cart_settings,
-                                                        exclude_seller: (prev.cart_settings?.exclude_seller || []).filter((_, idx) => idx !== i),
-                                                    },
-                                                }))}
-                                                className="hover:text-white transition-colors"
-                                            >×</button>
-                                        </span>
-                                    ))}
-                                </div>
+                                <SellerBlockList
+                                    sellers={cart.cart_settings?.exclude_seller || []}
+                                    names={cart.cart_settings?.seller_names || {}}
+                                    onAdd={({ seller_id, store_name }) => setCart(prev => ({
+                                        ...prev,
+                                        cart_settings: {
+                                            ...prev.cart_settings,
+                                            exclude_seller: [...(prev.cart_settings?.exclude_seller || []), seller_id],
+                                            seller_names: { ...prev.cart_settings?.seller_names, [seller_id]: store_name },
+                                        },
+                                    }))}
+                                    onRemove={(id) => setCart(prev => ({
+                                        ...prev,
+                                        cart_settings: {
+                                            ...prev.cart_settings,
+                                            exclude_seller: prev.cart_settings.exclude_seller.filter((s) => s !== id),
+                                        },
+                                    }))}
+                                />
                             </div>
                         </div>
                     </div>

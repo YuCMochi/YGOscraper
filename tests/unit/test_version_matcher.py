@@ -55,13 +55,74 @@ def test_rarity(title, target, expected):
     # 罕貴度能區分是哪一個卡號
     ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("SD47-JP015", "1"), "match"),
     ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("RC04-JP009", "5"), "no"),
-    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", ("SD47-JP015", "1"), "unclear"),
-    ("TT01-JPA09/B11 灰流麗 普卡", ("TT01-JPA09", "1"), "unclear"),
     # 別張卡的卡號，可能是一起賣或寫錯
     ("SD47-JP015 SD47-JP016 灰流麗 增殖的G 普卡", ("SD47-JP015", "1"), "unclear"),
 ])
 def test_several_numbers_in_title(title, target, expected):
     assert verdict(title, target) == expected
+
+
+@pytest.mark.parametrize("title, option, target, expected", [
+    # 都是灰流麗的普卡，只是卡號不一定
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "", ("SD47-JP015", "1"), "match"),
+    ("TT01-JPA09/B11 灰流麗 普卡", "", ("TT01-JPA09", "1"), "match"),
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "98分", ("SD47-JP015", "1"), "match"),
+    # 混了別張卡，就算標題只寫灰流麗
+    ("SD47-JP015 SD47-JP016 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    ("TT01-JPA09 SD47-JP015 SD47-JP016 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    ("TT01-JPA09 SD47-JP015 LB-12 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    # 罕貴度不同，或其中一個卡號沒出過寫的罕貴度
+    ("SD47-JP015 RC04-JP009 灰流麗", "", ("SD47-JP015", "1"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 金亮/半鑽", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 SD47-JP015 灰流麗 半鑽", "", ("RC04-JP009", "5"), "unclear"),
+    # 選項指定了卡號
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "TT01-JPA09", ("SD47-JP015", "1"), "no"),
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "TT01", ("SD47-JP015", "1"), "no"),
+    ("灰流麗 普卡", "TT01-JPA09 SD47-JP015", ("SD47-JP015", "1"), "unclear"),
+    # 目標卡號只在「搜」後面
+    ("TT01-JPA09 TT01-JPB11 灰流麗 普卡 搜:SD47-JP015", "", ("SD47-JP015", "1"), "no"),
+    # 圖案：RC04 沒有異圖，寫異圖就是在說 PAC1
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("RC04-JP009", "5", "原圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("PAC1-JP016", "5", "原圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("PAC1-JP016", "5", "異圖"), "match"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽", "", ("PAC1-JP016", "5", "異圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽", "", ("PAC1-JP016", "5", "原圖"), "match"),
+    # 其他不確定的事仍然優先
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡 隨機出貨", "", ("SD47-JP015", "1"), "unclear"),
+])
+def test_same_card_with_uncertain_number(title, option, target, expected):
+    judgement = judge_listing(title, option, "灰流麗", [Target(*target)], VERSIONS)
+    assert judgement.verdict == expected
+    assert ("卡號不一定" in judgement.warning) == (expected == "match")
+
+
+@pytest.mark.parametrize("negation", [
+    "非TT01-JPA09", "非:TT01-JPA09", "非：TT01-JPA09", "（非正刻 TT01-JPA09）", "非副刻:TT01-JPA09",
+    "不是TT01-JPA09",
+])
+def test_negated_number_is_not_what_is_sold(negation):
+    title = f"SD47-JP015 灰流麗 普卡 {negation}"
+    assert verdict(title, ("TT01-JPA09", "1")) == "no"
+    # 前面的卡號才是商品，而且很確定，不用提醒
+    judgement = judge_listing(title, "", "灰流麗", [Target("SD47-JP015", "1")], VERSIONS)
+    assert (judgement.verdict, judgement.warning) == ("match", "")
+
+
+def test_negated_language_is_not_a_negated_number():
+    assert verdict("灰流麗 普卡 非亞英 SD47-JP015", ("SD47-JP015", "1")) == "match"
+
+
+def test_uncertain_number_needs_card_data():
+    """查不到版本資料時，沒辦法確認是不是同一張卡"""
+    title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
+    assert verdict(title, ("SD47-JP015", "1"), versions=[]) == "unclear"
+
+
+def test_uncertain_number_without_art_wording_needs_a_photo():
+    title = "RC04-JP009 PAC1-JP016 灰流麗 半鑽"
+    target = Target("PAC1-JP016", "5", "原圖")
+    assert judge_listing(title, "", "灰流麗", [target], VERSIONS).assumes_original_art
 
 
 @pytest.mark.parametrize("option, target, expected", [
@@ -106,7 +167,10 @@ def test_number_with_similar_rarity_names(words, rarity_id):
 
 def test_any_accepted_version_is_enough():
     title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
-    assert verdict(title, ("TT01-JPA09", "1"), ("SD47-JP015", "1")) == "match"
+    targets = [Target("TT01-JPA09", "1"), Target("SD47-JP015", "1")]
+    judgement = judge_listing(title, "", "灰流麗", targets, VERSIONS)
+    # 兩個卡號都可以，就不用提醒
+    assert (judgement.verdict, judgement.warning) == ("match", "")
 
 
 @pytest.mark.parametrize("title, art, expected", [
@@ -174,3 +238,54 @@ def test_card_name_is_not_read_as_rarity():
     title = "SR08-JP001 黃金卿 黃金國巫妖 普卡"
     target = ("SR08-JP001", "1")
     assert verdict(title, target, versions=versions, card_name="黃金卿 黃金國巫妖") == "match"
+
+
+@pytest.mark.parametrize("title, option, expected", [
+    # 整副、整盒、整包，標題照樣列出裡面的卡號（寫法取自露天商品）
+    ("SD47 青眼的光臨 套牌 (全新未拆封) SD47-JP015", "", "no"),
+    ("SD47 青眼的光臨 預組 全新未開封 SD47-JP015 普卡", "", "no"),
+    ("SD47 起始牌組 原盒 SD47-JP015", "", "no"),
+    ("SD47-JP015 SD47 一盒", "", "no"),
+    ("全新品 韓紙 公司貨 SD47 套牌 SD47-JP015", "", "unclear"),
+    ("已拆封 注意內缺SD47-JP015 灰流麗 SD47 套牌", "", "unclear"),
+    ("SD47 青眼的光臨 全新未拆封 SD47-JP015", "", "unclear"),
+    # 能確定不是目標時，仍然是不符
+    ("SD47 青眼的光臨 全新未拆封 搜:SD47-JP015", "", "no"),
+    # 從套牌拆出的單卡
+    ("SD47-JP015 灰流麗 韓紙 套牌 普卡", "", "match"),
+    ("SD47-JP015 灰流麗 套牌拆出", "", "match"),
+    ("SD47-JP015 灰流麗 預組單卡 全新", "", "match"),
+    ("SD47-JP015 灰流麗 ＊拆封即入套＊", "", "match"),
+    ("SD47-JP015 灰流麗 額外牌組 備牌", "", "match"),
+    ("SD47-JP015 灰流麗 普卡 補充包 SD47", "", "match"),
+    # 福袋和禮盒，標題也會列出裡面的卡
+    ("福袋 內含 SD47-JP015 灰流麗", "", "unclear"),
+    ("福袋 隨機一張 單卡 SD47-JP015 灰流麗 普卡", "", "unclear"),
+    ("DIMENSION BOX 次元禮盒 (全新公司貨) SD47-JP015", "", "unclear"),
+    ("15周 禮盒 SD47-JP015 灰流麗 普卡", "", "match"),
+    # 宣傳卡的包裝
+    ("SD47-JP015 灰流麗 含紙袋未拆全新", "", "match"),
+    ("SD47-JP015 灰流麗 含書未拆", "", "match"),
+    # 同一個賣場可以選單卡或整盒
+    ("SD47 套牌 全新未拆封 / 單卡", "SD47-JP015 普卡", "match"),
+    ("SD47 青眼的光臨 套牌 全新未拆封", "SD47-JP015", "match"),
+    ("SD47-JP015 灰流麗 普卡", "整盒", "no"),
+    ("SD47-JP015 灰流麗 普卡", "套牌全新未拆", "no"),
+])
+def test_decks_and_boxes_are_not_single_cards(title, option, expected):
+    assert verdict(title, ("SD47-JP015", "1"), option=option) == expected
+
+
+@pytest.mark.parametrize("card_name, title", [
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒"),  # 賣家的俗寫
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒 未拆封 普卡"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒 未拆封 普卡"),
+    ("牌組封鎖", "SR06-JP034 牌組封鎖 全新"),
+])
+def test_card_name_with_deck_in_it(card_name, title):
+    versions = [{"card_number": "SR06-JP034", "rarity_id": "1"}]
+    assert verdict(title, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "match"
+    # 整副預組仍然認得出來
+    deck = f"SR06 闇黑的咒縛 套牌 全新未拆封 {title}"
+    assert verdict(deck, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "no"

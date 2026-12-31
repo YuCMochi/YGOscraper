@@ -10,7 +10,7 @@ from app.services.konami_scraper_service import KonamiScraperService
 from server import app
 
 CARD = {
-    "passcode": "89631139", "name": "青眼白龍", "cid": "4007", "type": 17, "atk": 3000, "def": 2500,
+    "passcode": "89631139", "name": "青眼白龍", "cid": "4007", "cid_guessed": False, "type": 17, "atk": 3000, "def": 2500,
     "level": 8, "race": 8192, "attribute": 16, "desc": "",
 }
 CARD_PAGE = """
@@ -74,7 +74,7 @@ EXPECTED = [{"card_number": "DABL-JP035", "rarity_id": "5", "pack_name": "PACK"}
 @pytest.mark.parametrize("failure", [None, "<html>維護中</html>", '<div id="update_list" class="card_number">'])
 async def test_failure_after_success_uses_dated_cache(client, konami, failure):
     fresh = (await client.get(URL)).json()
-    assert fresh == {"cid": "4007", "card_numbers": EXPECTED, "cached_at": None}
+    assert fresh == {"cid": "4007", "cid_guessed": False, "card_numbers": EXPECTED, "cached_at": None}
 
     konami.page = failure
     cached = (await client.get(URL)).json()
@@ -95,7 +95,7 @@ async def test_failure_without_cache_is_an_error_not_an_empty_list(client, konam
 async def test_new_card_konami_does_not_have(client, konami):
     app.state.card_db.card = {**CARD, "cid": None}
     konami.page = "<li>検索結果</li>"
-    assert (await client.get(URL)).json() == {"cid": None, "card_numbers": [], "cached_at": None}
+    assert (await client.get(URL)).json() == {"cid": None, "cid_guessed": False, "card_numbers": [], "cached_at": None}
 
 
 async def test_search_before_card_db_is_ready_is_not_an_empty_result(client):

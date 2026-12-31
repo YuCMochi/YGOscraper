@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2, ExternalLink, Package, AlertCircle } from 'lucide-react';
 import api from '../lib/api';
+import ApiErrorBanner from './ApiErrorBanner';
 
 /** 說明一張卡為什麼買不齊，可能同時有兩種原因 */
 const describeShortage = (card) => {
     const reasons = [];
-    if (!card.has_listing) reasons.push('沒有符合條件或取貨方式的商品');
+    if (card.search_failed) reasons.push('露天查詢失敗，不一定是缺貨');
+    else if (!card.has_listing) reasons.push('沒有符合條件或取貨方式的商品');
     else if (card.out_of_stock > 0) reasons.push(`庫存少 ${card.out_of_stock} 張`);
     if (card.below_min_purchase > 0) reasons.push(`${card.below_min_purchase} 張因為賣家未達最低消費`);
     return reasons.join('、');
@@ -75,9 +77,17 @@ const ResultsPage = () => {
                         <Package className="text-primary" />
                         最佳購買方案
                     </h1>
-                    <p className="text-text-muted text-sm mt-1 mb-0">專案：{projectId}</p>
+                    <p className="text-text-muted text-sm mt-1 mb-0">
+                        專案：{projectId}
+                        {results.calculated_at && `，計算時間：${new Date(results.calculated_at).toLocaleString('zh-TW')}`}
+                    </p>
                 </div>
             </div>
+
+            {results.last_run_error && (
+                <ApiErrorBanner error={`最近一次執行失敗：${results.last_run_error} 下面是之前算出的結果，價格和庫存可能已經改變。`} />
+            )}
+            {results.problems?.map((problem) => <ApiErrorBanner key={problem} error={problem} />)}
 
             {/* 總結區塊 */}
             <div className="bg-gradient-to-br from-indigo-900/40 to-slate-900 border border-indigo-500/30 rounded-xl p-6 shadow-xl mb-8">
@@ -115,6 +125,8 @@ const ResultsPage = () => {
                             <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
                                 {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張（{describeShortage(card)}）
                                 {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，沒有列入`}
+                                {card.not_choice_listings > 0 && `，另有 ${card.not_choice_listings} 件可能符合的商品不是露天心選賣家，可以取消「只看露天心選賣家」再試`}
+                                {card.unknown_choice_listings > 0 && `，另有 ${card.unknown_choice_listings} 件商品查不到是不是露天心選賣家，沒有列入`}
                             </span>
                         ))}
                     </div>
@@ -129,7 +141,10 @@ const ResultsPage = () => {
                     <div key={idx} className="bg-surface border border-slate-700 rounded-xl overflow-hidden shadow-lg hover:border-slate-500 transition-colors">
                         <div className="bg-slate-800/80 p-4 border-b border-slate-700 flex flex-wrap justify-between items-center gap-4">
                             <div>
-                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.seller}</h4>
+                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.store_name || `賣家 ${seller.seller}`}</h4>
+                                {seller.store_url && (
+                                    <a href={seller.store_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">開啟賣場</a>
+                                )}
                                 <div className="text-sm text-text-muted">小計: <span className="text-emerald-400 font-bold ml-1">NT$ {seller.subtotal}</span></div>
                             </div>
                             <div className="text-sm bg-slate-900 px-4 py-2 rounded-lg border border-slate-700">

@@ -76,6 +76,8 @@ _NUMBER = re.compile(r"(?<![A-Z])([A-Z0-9]{2,5})-([A-Z]{2}[A-Z]{0,2}\d{1,3})(?!\
 _NUMBER_NO_HYPHEN = re.compile(
     r"(?<![A-Z0-9\-])(?=\d*[A-Z])([A-Z0-9]{3,5})[ _]?(JP[A-Z]{0,2}\d{2,3})(?!\d)"
 )
+# 沒有語言代碼的舊卡號，例如「DL2-050」「PE-30」「EX-R05」
+_OLD_NUMBER = re.compile(r"(?<![A-Z0-9\-])[A-Z0-9]{2,4}-[A-Z]?\d{2,3}(?![A-Z0-9])")
 # 卡號後面的省略寫法，例如「TT01-JPA09/B11/C04」「DUNE-JP058/059」
 _SHORTHAND_LETTER = re.compile(r"\s?([./、,&+\s])\s?([A-Z]\d{2})(?![A-Z0-9])")
 _SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入分%])")
@@ -83,8 +85,9 @@ _SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入
 # 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
 _SEARCH_TAG = re.compile(r"(?:收尋|搜+(?:尋|索)?)(?:\s*:|\s*(?=[(A-Z0-9]))")
 _NUMBER_AHEAD = r"(?=[A-Z0-9]{2,5}-[A-Z]{2})"
-# 「非RC04-JP009」：賣家明講不是這張
-_NEGATED_NUMBER = re.compile(rf"非\s*{_NUMBER_AHEAD}")
+# 「非RC04-JP009」「非:RC04-JP009」「非正刻 RC04-JP009」：賣家明講不是這張。
+# 中間不能是任意文字，「非亞英 RC04-JP009」賣的就是 RC04-JP009
+_NEGATED_NUMBER = re.compile(r"(?:非|不是)\s*(?:[正副新舊]刻)?\s*:?\s*(?=[A-Z0-9]{2,5}-[A-Z0-9])")
 # 「同人卡=PAC1-JP034」「BLMR-EN084=PHRA-JP045」：等號後面是對應的卡號，不一定是商品本身
 _REFERENCE_TAG = re.compile(rf"=\s*{_NUMBER_AHEAD}")
 
@@ -100,6 +103,19 @@ _BUNDLE = re.compile(
     r"[2-9二兩三四五六七八九十]\s*張\s*[一1]?\s*[組套份]|[一1整全]\s*套(?!牌)|套裝|整組"
 )
 _SOLD_SINGLY = re.compile(r"單張|單買|單賣|單售|可拆")
+# 整副預組、整盒或整包的商品。標題常會列出裡面有哪些卡號
+# 宣傳卡的「含紙袋未拆」「含書未拆」是在說包裝，賣的仍是單卡
+_SEALED = re.compile(r"(?<!紙袋)(?<!書)(?<!雜誌)未(?:拆|開封)|原封|原盒")
+_WHOLE_BOX = re.compile(r"(?<![A-Z0-9])[一1整]\s*[盒箱]")
+# 「闇之牌組破壞病毒」「牌組封鎖」是卡名，賣家也會寫成「闇的牌組破壞病毒」
+_DECK_OR_PACK = re.compile(
+    r"套牌|預組|補充包|單包|散包|(?<!額外)(?<!主要)牌組(?!破壞|封鎖)|STRUCTURE DECK"
+)
+# 禮盒可能是整盒，也可能是在說單卡的出處
+_GIFT_BOX = re.compile(r"禮盒")
+_LUCKY_BAG = re.compile(r"福袋")
+# 「套牌拆出」「單卡」是從裡面拿出來單賣的
+_TAKEN_OUT = re.compile(r"單卡|散卡|(?<![未不])拆(?:出|卡|賣|售|下)")
 _MULTIPLE_COPIES = re.compile(r"(?<![A-Z0-9])[X×*]\s*[2-9](?!\d)")
 _RANDOM = re.compile(r"(?<!卡況)(?<!品相)隨機|各版本|不挑版本|版本不拘|不指定")
 
@@ -129,6 +145,8 @@ class Judgement:
     rarity_id: str = ""
     # 標題沒寫是哪種圖案，依賣家習慣當成原圖。使用者要能看圖確認，沒有商品圖就不能算符合
     assumes_original_art: bool = False
+    # 符合，但還有使用者該先確認的事
+    warning: str = ""
 
 
 def normalize(text: str) -> str:
@@ -187,6 +205,21 @@ def _judge_goods(text: str) -> Judgement | None:
         return Judgement(NO, "同人卡、自製卡或超大卡")
     if _BUNDLE.search(text) and not _SOLD_SINGLY.search(text):
         return Judgement(NO, "整組販售")
+    return None
+
+
+def _judge_sealed_product(text: str) -> Judgement | None:
+    """賣的是整副預組、整盒或整包時回傳判斷，否則回傳 None。"""
+    if _LUCKY_BAG.search(text):
+        return Judgement(UNCLEAR, "福袋，不確定會拿到哪一張")
+    if _SOLD_SINGLY.search(text) or _TAKEN_OUT.search(text):
+        return None
+    sealed, deck = _SEALED.search(text), _DECK_OR_PACK.search(text)
+    if _WHOLE_BOX.search(text) or sealed and deck:
+        return Judgement(NO, "賣的是整副預組、整盒或整包，不是單張卡")
+    # 有些賣家賣單卡也會寫「套牌」，說明卡片來自預組。寫了罕貴度才像是單卡
+    if (sealed or deck or _GIFT_BOX.search(text)) and not _find_rarities(text):
+        return Judgement(UNCLEAR, "可能賣的是整副預組或整包，不是單張卡")
     return None
 
 
@@ -261,6 +294,52 @@ def _judge_art(arts: set[str], text: str) -> Judgement | None:
     return Judgement(UNCLEAR, "沒有寫是不是異圖")
 
 
+def _judge_uncertain_number(
+    numbers: set[str],
+    possible: set[tuple[str, str]],
+    targets: list[Target],
+    known: dict[str, Counter],
+    title: str,
+    art_text: str,
+) -> Judgement:
+    """
+    標題列了好幾個卡號，只有一部分是目標時的判斷。
+
+    全部都是同一張卡、同一種罕貴度，圖案也符合時，算符合並提醒卡號不一定。
+    """
+    unclear = Judgement(UNCLEAR, "列了好幾個卡號，不確定是哪一個")
+    # known 是這張卡在 Konami 的所有卡號，不在裡面的就是別張卡
+    same_card = numbers | set(_OLD_NUMBER.findall(title)) <= set(known)
+    same_rarity = (
+        len({rarity_id for _, rarity_id in possible}) == 1
+        and {number for number, _ in possible} == numbers
+    )
+    if not (same_card and same_rarity):
+        return unclear
+
+    assumes_original_art = False
+    for number, rarity_id in possible:
+        arts = {
+            t.art for t in targets if t.card_number == number and t.rarity_id in ("", rarity_id)
+        }
+        only_one_art = known[number][rarity_id] == 1
+        # 目標沒有異圖，標題寫的異圖就是在說另一個卡號
+        if arts and only_one_art and _ALTERNATE_ART.search(art_text):
+            return unclear
+        if not arts or "" in arts or only_one_art:
+            continue
+        if _judge_art(arts, art_text):
+            return unclear
+        elif arts == {"原圖"} and not _ORIGINAL_ART.search(art_text):
+            assumes_original_art = True
+    return Judgement(
+        MATCH,
+        "列了好幾個卡號，都是同一張卡、同一種罕貴度",
+        assumes_original_art=assumes_original_art,
+        warning=f"卡號不一定，標題列了 {'、'.join(sorted(numbers))}",
+    )
+
+
 def judge_listing(
     title: str,
     option: str,
@@ -285,6 +364,7 @@ def judge_listing(
     for version in versions:
         known.setdefault(normalize(version["card_number"]), Counter())[version["rarity_id"]] += 1
 
+    name = normalize(card_name)
     option = normalize(option)
     title = _NEGATED_NUMBER.split(_SEARCH_TAG.split(normalize(title), maxsplit=1)[0])[0]
     title, *references = _REFERENCE_TAG.split(title)
@@ -295,6 +375,17 @@ def judge_listing(
 
     recognizable = target_numbers | set(known)
     option_numbers = _find_numbers(option, recognizable)
+    # 選項自己就說明賣的是什麼時，不看標題。先去掉卡名，避免把卡名裡的「牌組」當成商品
+    goods_option = option.replace(name, " ")
+    option_decides_goods = option_numbers or any(
+        pattern.search(goods_option)
+        for pattern in (_WHOLE_BOX, _DECK_OR_PACK, _GIFT_BOX, _LUCKY_BAG)
+    )
+    sealed_product = _judge_sealed_product(
+        goods_option if option_decides_goods else text.replace(name, " ")
+    )
+    if sealed_product and sealed_product.verdict == NO:
+        return sealed_product
     numbers = option_numbers or _narrow_by_option(_find_numbers(title, recognizable), option)
     if all("-JP" in number for number in target_numbers):
         if judgement := _judge_language(option, text, bool(option_numbers)):
@@ -304,7 +395,6 @@ def judge_listing(
             return Judgement(UNCLEAR, "目標卡號只出現在等號後面，不確定是不是商品本身")
         return Judgement(NO, "不是目標卡號")
 
-    name = normalize(card_name)
     option_rarities = _find_rarities(option.replace(name, " "))
     rarities = option_rarities or _find_rarities(title.replace(name, " "))
     possible = _possible_versions(numbers, rarities, targets, known)
@@ -313,9 +403,12 @@ def judge_listing(
     wanted = {_is_wanted(version, targets) for version in possible}
     if wanted == {False}:
         return Judgement(NO, "罕貴度或卡號不是目標")
-    if wanted != {True}:
-        if len({number for number, _ in possible}) > 1:
-            return Judgement(UNCLEAR, "列了好幾個卡號，不確定是哪一個")
+    if sealed_product:
+        return sealed_product
+    uncertain_number = wanted != {True} and len({number for number, _ in possible}) > 1
+    if uncertain_number and option_numbers:
+        return Judgement(UNCLEAR, "選項列了好幾個卡號，不確定是哪一個")
+    if wanted != {True} and not uncertain_number:
         return Judgement(UNCLEAR, "看不出是哪一種罕貴度")
     # 「青眼白龍 各版本 [SDK-001]」：選項寫了版本，就不是隨機出貨
     if _RANDOM.search(option if option_numbers or option_rarities else text):
@@ -324,6 +417,9 @@ def judge_listing(
         return Judgement(UNCLEAR, "可能一次賣好幾張")
 
     art_text = option if _ALTERNATE_ART.search(option) or _ORIGINAL_ART.search(option) else title
+    if uncertain_number:
+        return _judge_uncertain_number(numbers, possible, targets, known, title, art_text)
+
     assumes_original_art = False
     for number, rarity_id in sorted(possible):
         arts = {
@@ -345,3 +441,16 @@ def judge_listing(
         )
     [(number, rarity_id)] = possible
     return Judgement(MATCH, "卡號和罕貴度都符合", number, rarity_id, assumes_original_art)
+
+
+def is_ruled_out_by_title(title: str, targets: list[Target]) -> bool:
+    """
+    沒有選項的商品，光看標題能不能確定不符，不需要再查詳情。
+
+    標題任何地方（包括「搜:」「=」後面）出現目標卡號就不算確定。沒有出現時，
+    judge_listing 的結果和卡片出過哪些版本無關，所以不必先查版本。
+    """
+    numbers = {normalize(t.card_number) for t in targets}
+    if _find_numbers(normalize(title), numbers) & numbers:
+        return False
+    return judge_listing(title, "", "", targets, []).verdict == NO

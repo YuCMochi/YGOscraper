@@ -173,4 +173,9 @@ def test_found_cid_is_remembered_after_restart(upstream, tmp_dir):
 
     db = start(tmp_dir)
     assert db.get_card(64865)["cid"] == db.get_card(64866)["cid"] == "22706"
+    # 比對出來的編號要標示，編號表裡的（含異圖）不用；編號表補上後就不再標示
+    guessed = {code: db.get_card(code)["cid_guessed"] for code in (64865, 64866, 89631139, 89631140, 5405695)}
+    assert guessed == {64865: True, 64866: True, 89631139: False, 89631140: False, 5405695: False}
+    db._loaded[module.CID_FILE]["64865"] = "22706"
+    assert not db.get_card(64865)["cid_guessed"] and not db.get_card(64866)["cid_guessed"]
     assert "22706" in db.known_cids()

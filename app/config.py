@@ -51,6 +51,12 @@ RUTEN_OLD_IMAGE_BASE_URL = "https://a.rimg.com.tw"
 # 露天拍賣網站 Base URL（商品頁面、Referer 用）
 RUTEN_BASE_URL = "https://www.ruten.com.tw"
 
+
+def ruten_store_url(seller_account: str) -> str:
+    """賣場首頁的網址，網址用的是賣家帳號，不是數字的賣家 ID。"""
+    return f"{RUTEN_BASE_URL}/store/{seller_account}/" if seller_account else ""
+
+
 # 露天拍賣 items API Base URL（商品詳細選項查詢用）
 RUTEN_ITEMS_API_BASE_URL = "https://rapi.ruten.com.tw/api"
 
