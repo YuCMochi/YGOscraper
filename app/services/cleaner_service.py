@@ -122,7 +122,8 @@ class DataCleaner:
                 elif isinstance(tid, str) and tid:
                     t_ids.append(tid)
             if c_name:
-                card_target_map[c_name] = t_ids
+                # 同一張卡有多筆時合併卡號，避免後面的覆蓋前面的
+                card_target_map.setdefault(c_name, []).extend(t_ids)
             all_target_card_numbers.extend(t_ids)
 
         if not all_target_card_numbers:

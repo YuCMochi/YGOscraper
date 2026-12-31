@@ -119,6 +119,16 @@ const CardSearchPage = () => {
     });
 
     /**
+     * 判斷兩筆購物車項目是不是同一張卡。
+     * 優先比對 passcode；手動新增或舊資料沒有 passcode 時改比對卡名。
+     */
+    const isSameCard = (a, b) => (
+        a.passcode && b.passcode
+            ? String(a.passcode) === String(b.passcode)
+            : a.card_name_zh === b.card_name_zh
+    );
+
+    /**
      * Stage 2: 從 queue 取出卡片，依序寫入購物車
      * 使用互斥鎖確保同一時間只有一個寫入操作
      */
@@ -142,7 +152,17 @@ const CardSearchPage = () => {
                     };
                 }
 
-                cartData.shopping_cart.push(cartItem);
+                // 購物車已有同一張卡時只增加數量，保留使用者調整過的目標卡號
+                const existing = cartData.shopping_cart.find(item => isSameCard(item, cartItem));
+                if (existing) {
+                    existing.required_amount = (existing.required_amount || 0) + cartItem.required_amount;
+                    // 上次爬卡號失敗時會留下空清單，這次有拿到就補上
+                    if (!existing.target_card_numbers?.length) {
+                        existing.target_card_numbers = cartItem.target_card_numbers;
+                    }
+                } else {
+                    cartData.shopping_cart.push(cartItem);
+                }
                 await api.post(`/projects/${projectId}/cart`, cartData);
 
                 setAddingCards(prev => ({ ...prev, [card.id]: 'done' }));

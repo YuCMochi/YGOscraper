@@ -216,3 +216,25 @@ def test_duplicate_product_id_deduplicated(setup):
 
     assert len(result) == 1
     assert result[0]["seller_id"] == "seller_A"
+
+
+def test_duplicate_cart_items_merge_card_numbers(setup):
+    """#34 同一張卡在購物車有多筆時，各筆的目標卡號都要保留"""
+    input_csv, output_csv, cart_path = setup
+
+    cart = {**BASE_CART}
+    cart["shopping_cart"] = [
+        {"card_name_zh": "青眼白龍", "required_amount": 1, "target_card_numbers": ["SDK-001"]},
+        {"card_name_zh": "青眼白龍", "required_amount": 1, "target_card_numbers": ["LOB-001"]},
+    ]
+    _write_cart(cart_path, cart)
+
+    rows = [
+        {**GOOD_ROW, "product_name": "SDK-001 青眼白龍"},
+        {**GOOD_ROW, "product_id": "P002", "product_name": "LOB-001 青眼白龍"},
+    ]
+    _write_csv(input_csv, rows, FIELDNAMES)
+
+    DataCleaner().clean(input_csv, output_csv, cart_path)
+
+    assert len(_read_output(output_csv)) == 2
