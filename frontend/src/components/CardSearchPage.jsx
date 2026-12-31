@@ -153,6 +153,7 @@ const CardSearchPage = () => {
         card_name_zh: card.tw_name,
         passcode: card.id,
         cid: card.cid,
+        cid_guessed: card.cid_guessed,
         type: card.type,
         atk: card.atk,
         def: card.def,
@@ -204,7 +205,8 @@ const CardSearchPage = () => {
                     existing.required_amount = (existing.required_amount || 0) + cartItem.required_amount;
                     // 上次爬卡號失敗時會留下空清單，這次有拿到就補上
                     if (!existing.target_card_numbers?.length) {
-                        existing.target_card_numbers = cartItem.target_card_numbers;
+                        const { cid, cid_guessed, target_card_numbers } = cartItem;
+                        Object.assign(existing, { cid, cid_guessed, target_card_numbers });
                     }
                 } else {
                     cartData.shopping_cart.push(cartItem);
@@ -232,11 +234,13 @@ const CardSearchPage = () => {
         // Stage 1: 爬取卡號（並行，不阻塞其他卡片的爬取）
         let cardNumbers = [];
         let cid = card.cid;
+        let cidGuessed = false;
         let notice = null;
         try {
             const { data } = await api.get(`/cards/${card.id}/card-numbers`);
             cardNumbers = card.amount && !allNumbers ? keepNewest(data.card_numbers) : data.card_numbers;
             cid = data.cid;
+            cidGuessed = data.cid_guessed;
             if (!cid) {
                 notice = 'Konami 官網查不到這張卡，請到購物車手動輸入卡號。';
             } else if (cardNumbers.length === 0) {
@@ -244,6 +248,9 @@ const CardSearchPage = () => {
             } else if (data.cached_at) {
                 const date = new Date(data.cached_at).toLocaleDateString('zh-TW');
                 notice = `Konami 官網目前無法查詢，使用 ${date} 存下的卡號。`;
+            }
+            if (cidGuessed && cardNumbers.length > 0) {
+                notice = `${notice ?? ''}這張新卡的卡號是用效果文字比對出來的，可能配到別張卡，請到購物車確認。`;
             }
         } catch (err) {
             console.error(`查詢卡號失敗（${card.tw_name}）:`, err);
@@ -264,7 +271,7 @@ const CardSearchPage = () => {
         if (card.amount && !isMounted.current) return false;
 
         // Stage 2: 排入寫入佇列
-        const cartItem = buildCartItem({ ...card, cid }, cardNumbers);
+        const cartItem = buildCartItem({ ...card, cid, cid_guessed: cidGuessed }, cardNumbers);
         writeQueue.current.push({ card, cartItem });
         processWriteQueue();  // 嘗試啟動佇列處理（若已在處理中則由互斥鎖跳過）
         return true;

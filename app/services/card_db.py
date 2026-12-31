@@ -219,12 +219,15 @@ class CardDatabaseService:
             .fetchone()
         )
         cid = self._cid_of(passcode) or (self._cid_of(alias) if is_alt_art else None)
+        official_cids = [self._loaded[CID_FILE].get(str(code)) for code in (passcode, alias)]
         return {
             "passcode": str(passcode),
             # 異圖和主卡共用同一個 CID，查到新 CID 時要記在主卡上
             "main_passcode": str(alias if is_alt_art else passcode),
             "name": name,
             "cid": cid,
+            # 編號表沒有，是用數值和效果文字比對出來的，可能配錯
+            "cid_guessed": bool(cid) and cid not in official_cids,
             "is_alt_art": is_alt_art,
             "type": c_type,
             "atk": atk,
