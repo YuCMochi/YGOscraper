@@ -1,6 +1,14 @@
 """DataCleaner 對每件商品的判斷、原因和提醒"""
-import pytest
+import asyncio
+import io
+import json
 
+import pytest
+import requests
+
+from app.routers import tasks
+from app.services import ruten_photo
+from app.services.calculator_service import PurchaseOptimizer
 from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
 from tests.unit.test_cleaner import (
     BASE_CART,
@@ -106,8 +114,47 @@ def test_unmarked_art_needs_a_photo(tmp_dir, title, art, image_url, expected):
             {"card_number": "PAC1-JP016", "rarity_id": r, "art": art} for r in ("3", "5")]},
     ]})
     _write_csv(str(tmp_dir / "raw.csv"), [{**_row("x", title), "image_url": image_url}], FIELDNAMES)
-    DataCleaner(lambda cid: versions, has_photo=lambda url: url == PHOTO).clean(
+    DataCleaner(lambda cid: versions, check_photos=lambda urls: (set(urls) - {PHOTO}, set())).clean(
         str(tmp_dir / "raw.csv"), str(tmp_dir / "cleaned.csv"), str(tmp_dir / "cart.json")
     )
     [judged] = _read_output(str(tmp_dir / JUDGED_FILENAME))
     assert judged["verdict"] == expected
+
+
+def _timeout(url, **kwargs):
+    raise requests.Timeout("逾時")
+
+
+def _status(code):
+    def get(url, **kwargs):
+        response = requests.Response()
+        response.status_code = code
+        response.raw = io.BytesIO()
+        return response
+
+    return get
+
+
+@pytest.mark.parametrize("get, expected", [
+    (_timeout, "無法確認是原圖還是異圖，請看商品圖"),
+    (_status(503), "無法確認是原圖還是異圖，請看商品圖"),
+    (_status(200), ""),
+])
+def test_warning_reaches_the_results_page(tmp_dir, monkeypatch, get, expected):
+    """圖片無法檢查的商品仍可推薦，但提醒要從判斷結果一路帶到結果頁"""
+    monkeypatch.setattr(ruten_photo.requests, "get", get)
+    versions = [{"card_number": "PAC1-JP016", "rarity_id": "5"}] * 2
+    cart, raw, cleaned = (str(tmp_dir / name) for name in ("cart.json", "raw.csv", "cleaned.csv"))
+    _write_cart(cart, {**BASE_CART, "shopping_cart": [
+        {"card_name_zh": "灰流麗", "cid": 12950, "required_amount": 1, "target_card_numbers": [
+            {"card_number": "PAC1-JP016", "rarity_id": "5", "art": "原圖"}]},
+    ]})
+    _write_csv(raw, [{**_row("x", "PAC1-JP016 灰流麗 半鑽"), "image_url": PHOTO}], FIELDNAMES)
+    DataCleaner(lambda cid: versions).clean(raw, cleaned, cart)
+    PurchaseOptimizer().optimize(cart, cleaned, str(tmp_dir / "log"), str(tmp_dir / "plan.json"))
+
+    plan = json.loads((tmp_dir / "plan.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(tasks.storage, "get_plan", lambda name: plan)
+    monkeypatch.setattr(tasks.storage, "get_cart", lambda name: {})
+    [seller] = asyncio.run(tasks.get_results("x"))["plan"]
+    assert [item["warnings"] for item in seller["items"]] == [expected]

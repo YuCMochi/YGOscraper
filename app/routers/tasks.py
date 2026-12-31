@@ -157,6 +157,7 @@ async def get_results(project_name: str):
                 "buy_count": item.get("buy_qty", 0),
                 "card_number": "",  # plan.json 目前不含卡號資訊
                 "image_url": item.get("image_url", ""),
+                "warnings": item.get("warnings", ""),
             })
 
         # 舊版 plan.json 沒有賣家運費，退回取第一個商品的 shipping_cost

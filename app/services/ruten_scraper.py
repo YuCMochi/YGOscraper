@@ -24,9 +24,9 @@ from urllib3.util.retry import Retry
 from app.config import (
     RUTEN_API_BASE_URL,
     RUTEN_BASE_URL,
-    RUTEN_IMAGE_BASE_URL,
     RUTEN_ITEMS_API_BASE_URL,
 )
+from app.services.ruten_photo import photo_url
 from app.services.shipping import parse_deliver_way
 
 # 設定日誌
@@ -34,7 +34,6 @@ logger = logging.getLogger(__name__)
 
 # 基本設定
 BASE_URL = RUTEN_API_BASE_URL
-IMAGE_BASE_URL = RUTEN_IMAGE_BASE_URL
 DEFAULT_TIMEOUT = 10       # 預設連線超時秒數
 DEFAULT_RETRY_DELAY = 1    # 重試連線前的等待秒數
 MAX_RETRIES = 3            # 最大重試次數
@@ -189,7 +188,7 @@ class RutenScraper:
             shipping_cost = product.get("ShippingCost")
             shipping_cost = int(shipping_cost) if shipping_cost is not None else 0
 
-            image_url = product.get("Image", "")
+            image_url = photo_url(product.get("Image") or "")
 
             return {
                 "product_id": product.get("ProdId", ""),
