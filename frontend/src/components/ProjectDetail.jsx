@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
+import { loadCart, onCartUpdate, saveCart as writeCart } from '../lib/cart';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
 import SellerBlockList from './SellerBlockList';
@@ -48,6 +49,7 @@ const ProjectDetail = () => {
     const [shippingStr, setShippingStr] = useState('');
     const [minPurchaseStr, setMinPurchaseStr] = useState('');
     const [loadError, setLoadError] = useState(null);
+    const [saveError, setSaveError] = useState(null);
 
     // 改了就自動儲存。savedCart 是已經存好的那一份，和 cart 不同就代表還有沒存的修改
     const savedCart = useRef(null);
@@ -63,7 +65,7 @@ const ProjectDetail = () => {
     useEffect(() => {
         const fetchCart = async () => {
             try {
-                const { data } = await api.get(`/projects/${projectId}/cart`);
+                const data = await loadCart(projectId);
                 savedCart.current = data;
                 latestCart.current = data;
                 setCart(data);
@@ -119,37 +121,49 @@ const ProjectDetail = () => {
         };
     }, [running, projectId, navigate]);
 
-    const saveCart = useCallback(async (newCart) => {
-        await api.post(`/projects/${projectId}/cart`, newCart);
-        savedCart.current = newCart;
+    // 存下目前的購物車。失敗的說明會留到下次存成功
+    const saveCart = useCallback(async () => {
+        try {
+            savedCart.current = await writeCart(projectId, () => latestCart.current);
+            setSaveError(null);
+        } catch (err) {
+            console.error('儲存失敗:', err);
+            setSaveError(err);
+            throw err;
+        }
     }, [projectId]);
 
     // 停止修改半秒後自動儲存
     useEffect(() => {
         if (!savedCart.current || cart === savedCart.current) return;
         latestCart.current = cart;
-        const timer = setTimeout(() => saveCart(cart).catch(setError), 500);
+        const timer = setTimeout(() => saveCart().catch(() => {}), 500);
         return () => clearTimeout(timer);
     }, [cart, saveCart]);
 
-    // 離開頁面時，還沒存的修改馬上存
-    useEffect(() => () => {
-        if (latestCart.current !== savedCart.current) {
-            saveCart(latestCart.current).catch((err) => console.error('離開時儲存失敗', err));
-        }
-    }, [saveCart]);
+    // 從搜尋頁加入的卡片可能在回到這一頁之後才寫入，要加進正在編輯的購物車。
+    // 離開頁面時，還沒存的修改馬上存，存完才停止接收
+    useEffect(() => {
+        const stop = onCartUpdate((id, change) => {
+            if (id !== projectId || !latestCart.current) return;
+            latestCart.current = change(latestCart.current);
+            setCart(change);
+        });
+        return () => {
+            const isSaved = latestCart.current === savedCart.current;
+            (isSaved ? Promise.resolve() : saveCart()).catch(() => {}).finally(stop);
+        };
+    }, [projectId, saveCart]);
 
     // 儲存購物車
     const handleSave = async () => {
         setSaving(true);
-        setError(null);
         try {
-            await saveCart(cart);
+            await saveCart();
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 2000);
-        } catch (err) {
-            console.error('儲存失敗:', err);
-            setError(err);
+        } catch {
+            // 說明由 saveError 顯示
         } finally {
             setSaving(false);
         }
@@ -160,8 +174,8 @@ const ProjectDetail = () => {
         setSaving(true);
         setError(null);
         try {
-            // 先儲存
-            await saveCart(cart);
+            // 先儲存。失敗的說明由 saveError 顯示
+            if (!await saveCart().then(() => true, () => false)) return;
             // 在背景執行，進度由上面的 effect 查詢
             await api.post(`/projects/${projectId}/run`);
             setRunning(true);
@@ -252,6 +266,7 @@ const ProjectDetail = () => {
         <div className="space-y-6 max-w-5xl mx-auto">
             {/* API 錯誤提示 */}
             <ApiErrorBanner error={error} onDismiss={() => setError(null)} />
+            <ApiErrorBanner error={saveError} onDismiss={() => setSaveError(null)} />
 
             {/* 儲存成功提示 */}
             {saveSuccess && (
