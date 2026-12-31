@@ -65,7 +65,20 @@ def _cheapest_shipping(items, seller_methods):
 
 
 def _brute_force(listings, needed, min_purchase):
-    """列出所有買法，回傳最低總價；沒有任何買法符合條件時回傳 None。"""
+    """回傳 (最多能買到幾張, 買到這麼多張的最低總價)。"""
+    in_stock = {
+        card: sum(item["stock_qty"] for item in listings if item["search_card_name"] == card)
+        for card in needed
+    }
+    most = {card: min(amount, in_stock[card]) for card, amount in needed.items()}
+    # 先看能不能把有庫存的全部買齊；最低消費讓清單買不齊時，才列出少買幾張的所有買法
+    return _cheapest_order(listings, most, min_purchase, allow_fewer=False) or (
+        _cheapest_order(listings, most, min_purchase, allow_fewer=True)
+    )
+
+
+def _cheapest_order(listings, needed, min_purchase, allow_fewer):
+    """列出所有買法，張數多的優先，張數相同時取總價最低的；都不符合條件時回傳 None。"""
     seller_methods = {}
     for item in listings:
         seller_methods.setdefault(item["seller_id"], set()).update(item["shipping_methods"])
@@ -76,7 +89,8 @@ def _brute_force(listings, needed, min_purchase):
         ranges = [range(min(listings[i]["stock_qty"], amount) + 1) for i in indices]
         ways_per_card.append([
             {i: n for i, n in zip(indices, counts) if n}
-            for counts in itertools.product(*ranges) if sum(counts) == amount
+            for counts in itertools.product(*ranges)
+            if sum(counts) == amount or (allow_fewer and sum(counts) < amount)
         ])
 
     seller_cost = {}  # 同一個賣家買同樣的東西只算一次
@@ -97,7 +111,9 @@ def _brute_force(listings, needed, min_purchase):
                 break
             total += seller_cost[key]
         else:
-            best = total if best is None else min(best, total)
+            count = sum(n for way in ways for n in way.values())
+            if best is None or (-count, total) < (-best[0], best[1]):
+                best = (count, total)
     return best
 
 
@@ -112,7 +128,14 @@ def _assert_plan_is_valid(result, listings, needed):
             assert item["buy_qty"] <= listing["stock_qty"]
             bought[item["search_card_name"]] += item["buy_qty"]
             items_cost += item["buy_qty"] * listing["price"]
-    assert bought == needed
+    missing = {card["card_name_zh"]: card["missing"] for card in result["missing_cards"]}
+    assert {card: n + missing.get(card, 0) for card, n in bought.items()} == needed
+    for card in result["missing_cards"]:
+        in_stock = sum(
+            item["stock_qty"] for item in listings if item["search_card_name"] == card["card_name_zh"]
+        )
+        assert card["out_of_stock"] == max(0, card["required"] - in_stock)
+        assert card["missing"] == card["out_of_stock"] + card["below_min_purchase"]
     shipping = sum(order["shipping_cost"] for order in result["sellers"].values())
     assert result["summary"]["grand_total"] == items_cost + shipping
 
@@ -120,21 +143,18 @@ def _assert_plan_is_valid(result, listings, needed):
 @pytest.mark.parametrize("seed", range(10))
 def test_total_matches_brute_force(seed, tmp_dir):
     rng = random.Random(seed)
-    solved = 0
+    complete = 0
     for n in range(CARTS_PER_BATCH):
         listings, needed, min_purchase = _random_cart(rng)
-        expected = _brute_force(listings, needed, min_purchase)
-        try:
-            result = PurchaseOptimizer()._solve(
-                listings, needed, DEFAULT_FEE, min_purchase,
-                str(tmp_dir / "a.log"), str(tmp_dir / "a.json"),
-            )
-        except RuntimeError:
-            result = None
+        result = PurchaseOptimizer()._solve(
+            listings, needed, DEFAULT_FEE, min_purchase,
+            str(tmp_dir / "a.log"), str(tmp_dir / "a.json"),
+        )
+        missing = sum(card["missing"] for card in result["missing_cards"])
+        actual = (sum(needed.values()) - missing, result["summary"]["grand_total"])
         cart = f"seed={seed} 第 {n} 份: {needed=} {min_purchase=} {listings=}"
-        assert (result and result["summary"]["grand_total"]) == expected, cart
-        if result:
-            _assert_plan_is_valid(result, listings, needed)
-            solved += 1
-    # 大部分清單要真的買得到，否則比對沒有意義
-    assert solved >= CARTS_PER_BATCH * 0.7
+        assert actual == _brute_force(listings, needed, min_purchase), cart
+        _assert_plan_is_valid(result, listings, needed)
+        complete += not missing
+    # 大部分清單要真的買得齊，但也要有買不齊的
+    assert CARTS_PER_BATCH * 0.7 <= complete < CARTS_PER_BATCH
