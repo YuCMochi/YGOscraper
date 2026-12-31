@@ -125,6 +125,8 @@ const ResultsPage = () => {
                             <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
                                 {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張（{describeShortage(card)}）
                                 {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，沒有列入`}
+                                {card.not_choice_listings > 0 && `，另有 ${card.not_choice_listings} 件可能符合的商品不是露天心選賣家，可以取消「只看露天心選賣家」再試`}
+                                {card.unknown_choice_listings > 0 && `，另有 ${card.unknown_choice_listings} 件商品查不到是不是露天心選賣家，沒有列入`}
                             </span>
                         ))}
                     </div>
@@ -139,7 +141,10 @@ const ResultsPage = () => {
                     <div key={idx} className="bg-surface border border-slate-700 rounded-xl overflow-hidden shadow-lg hover:border-slate-500 transition-colors">
                         <div className="bg-slate-800/80 p-4 border-b border-slate-700 flex flex-wrap justify-between items-center gap-4">
                             <div>
-                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.seller}</h4>
+                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.store_name || `賣家 ${seller.seller}`}</h4>
+                                {seller.store_url && (
+                                    <a href={seller.store_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">開啟賣場</a>
+                                )}
                                 <div className="text-sm text-text-muted">小計: <span className="text-emerald-400 font-bold ml-1">NT$ {seller.subtotal}</span></div>
                             </div>
                             <div className="text-sm bg-slate-900 px-4 py-2 rounded-lg border border-slate-700">

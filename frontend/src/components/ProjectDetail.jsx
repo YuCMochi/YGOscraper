@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
+import SellerBlockList from './SellerBlockList';
 import ShippingMethodPicker from './ShippingMethodPicker';
 import { attrNames, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
@@ -34,7 +35,6 @@ const ProjectDetail = () => {
 
     // 專案設定 tag 輸入暫存
     const [kwInput, setKwInput] = useState('');
-    const [sellerInput, setSellerInput] = useState('');
 
     // 取得購物車資料
     useEffect(() => {
@@ -539,6 +539,19 @@ const ProjectDetail = () => {
                                 />
                             </div>
 
+                            {/* ⭐ 露天心選 */}
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={cart.cart_settings?.choice_sellers_only ?? cart.global_settings?.choice_sellers_only ?? false}
+                                    onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setCart(prev => ({ ...prev, cart_settings: { ...prev.cart_settings, choice_sellers_only: checked } }));
+                                    }}
+                                />
+                                ⭐ 只看露天心選賣家
+                            </label>
+
                             {/* 💰 最低消費 */}
                             <div>
                                 <label className="text-sm block mb-1">💰 最低消費覆寫</label>
@@ -664,68 +677,25 @@ const ProjectDetail = () => {
                                 <p className="text-xs text-slate-500 mb-2">
                                     與全域設定合併使用（聯集）
                                 </p>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={sellerInput}
-                                        onChange={(e) => setSellerInput(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                const val = sellerInput.trim();
-                                                if (!val) return;
-                                                const existing = cart.cart_settings?.exclude_seller || [];
-                                                if (existing.includes(val)) { setSellerInput(''); return; }
-                                                setCart(prev => ({
-                                                    ...prev,
-                                                    cart_settings: {
-                                                        ...prev.cart_settings,
-                                                        exclude_seller: [...(prev.cart_settings?.exclude_seller || []), val],
-                                                    },
-                                                }));
-                                                setSellerInput('');
-                                            }
-                                        }}
-                                        placeholder="輸入賣家 ID"
-                                        className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-text
-                                                placeholder:text-slate-500 focus:outline-none focus:border-primary
-                                                focus:ring-1 focus:ring-primary/50 transition-colors font-mono"
-                                    />
-                                    <button
-                                        onClick={() => {
-                                            const val = sellerInput.trim();
-                                            if (!val) return;
-                                            const existing = cart.cart_settings?.exclude_seller || [];
-                                            if (existing.includes(val)) { setSellerInput(''); return; }
-                                            setCart(prev => ({
-                                                ...prev,
-                                                cart_settings: {
-                                                    ...prev.cart_settings,
-                                                    exclude_seller: [...(prev.cart_settings?.exclude_seller || []), val],
-                                                },
-                                            }));
-                                            setSellerInput('');
-                                        }}
-                                        className="px-3 py-2 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors text-sm"
-                                    >+</button>
-                                </div>
-                                <div className="flex flex-wrap gap-1.5 mt-2">
-                                    {(cart.cart_settings?.exclude_seller || []).map((id, i) => (
-                                        <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded-full border border-amber-500/30 font-mono font-medium">
-                                            {id}
-                                            <button
-                                                onClick={() => setCart(prev => ({
-                                                    ...prev,
-                                                    cart_settings: {
-                                                        ...prev.cart_settings,
-                                                        exclude_seller: (prev.cart_settings?.exclude_seller || []).filter((_, idx) => idx !== i),
-                                                    },
-                                                }))}
-                                                className="hover:text-white transition-colors"
-                                            >×</button>
-                                        </span>
-                                    ))}
-                                </div>
+                                <SellerBlockList
+                                    sellers={cart.cart_settings?.exclude_seller || []}
+                                    names={cart.cart_settings?.seller_names || {}}
+                                    onAdd={({ seller_id, store_name }) => setCart(prev => ({
+                                        ...prev,
+                                        cart_settings: {
+                                            ...prev.cart_settings,
+                                            exclude_seller: [...(prev.cart_settings?.exclude_seller || []), seller_id],
+                                            seller_names: { ...prev.cart_settings?.seller_names, [seller_id]: store_name },
+                                        },
+                                    }))}
+                                    onRemove={(id) => setCart(prev => ({
+                                        ...prev,
+                                        cart_settings: {
+                                            ...prev.cart_settings,
+                                            exclude_seller: prev.cart_settings.exclude_seller.filter((s) => s !== id),
+                                        },
+                                    }))}
+                                />
                             </div>
                         </div>
                     </div>

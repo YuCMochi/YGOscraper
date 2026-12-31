@@ -237,6 +237,10 @@ class RutenScraper:
             "option_name": "",
             "post_time": product.get("PostTime", ""),
             "image_url": photo_url(product.get("Image") or ""),
+            # 以下由 _apply_item_detail 填入，空字串 = 未知
+            "store_name": "",
+            "seller_account": "",
+            "is_choice_seller": "",
         }
 
     async def _fetch_item_details(
@@ -311,7 +315,7 @@ class RutenScraper:
         return detail
 
     def _apply_item_detail(self, product: Dict, detail: dict) -> None:
-        """用 items/v2 的資料覆蓋庫存與運費"""
+        """用 items/v2 的資料覆蓋庫存與運費，並補上賣家資料"""
         # num 是露天計算好的剩餘數量，不需要再扣已售出
         product["stock_qty"] = int(detail["num"]) if detail["available"] else 0
 
@@ -321,6 +325,10 @@ class RutenScraper:
             product["shipping_methods"] = json.dumps(methods)
             if methods:
                 product["shipping_cost"] = min(methods.values())
+
+        product["store_name"] = detail.get("store_name") or ""
+        product["seller_account"] = detail.get("user") or ""
+        product["is_choice_seller"] = detail.get("is_ruten_choice_seller", "")
 
     def _expand_variants(self, parent: Dict, item_detail: dict) -> List[Dict]:
         """
@@ -358,6 +366,7 @@ class RutenScraper:
                 "option_name": option_name,
                 "post_time": parent["post_time"],
                 "image_url": parent["image_url"],
+                **{key: parent[key] for key in ("store_name", "seller_account", "is_choice_seller")},
             }
             if "search_card_name" in parent:
                 variant["search_card_name"] = parent["search_card_name"]

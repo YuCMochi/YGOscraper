@@ -11,6 +11,7 @@ server.py - YGOscraper API 應用程式入口點
   - app/routers/cart.py     : 購物車讀寫
   - app/routers/cards.py    : 卡片搜尋與卡號爬取
   - app/routers/tasks.py    : 爬蟲執行與結果讀取
+  - app/routers/sellers.py  : 用連結查賣家
 
 所有 Pydantic 資料結構已移至 app/schemas.py 統一管理。
 """
@@ -75,7 +76,7 @@ app.add_middleware(
 # ============================================================
 # 掛載 API 路由模組
 # ============================================================
-from app.routers import cards, cart, health, projects, settings, tasks  # noqa: E402
+from app.routers import cards, cart, health, projects, sellers, settings, tasks  # noqa: E402
 
 app.include_router(projects.router)
 app.include_router(cart.router)
@@ -83,6 +84,7 @@ app.include_router(cards.router)
 app.include_router(tasks.router)
 app.include_router(health.router)
 app.include_router(settings.router)
+app.include_router(sellers.router)
 
 # ============================================================
 # 本地開發啟動入口

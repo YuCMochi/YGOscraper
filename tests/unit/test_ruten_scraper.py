@@ -39,6 +39,19 @@ def test_detail_overrides_stock_and_shipping(scraper):
     assert json.loads(product["shipping_methods"]) == {"SEVEN": 66, "POST": 40}
 
 
+def test_seller_info_is_kept_for_every_option(scraper):
+    parent = scraper._extract_product_data(_prod())
+    assert parent["is_choice_seller"] == ""  # 還沒查到詳情前是未知，不是「不是心選」
+    detail = {"num": 1, "available": True, "user": "test-card", "store_name": "測試卡舖", "is_ruten_choice_seller": False,
+              "spec_info": {"specs": {"a": {"parent_id": "0", "spec_name": "金亮", "spec_num": 1,
+                                            "spec_price": 5, "spec_status": "Y", "childs": []}}}}
+    scraper._apply_item_detail(parent, detail)
+    (option,) = scraper._expand_variants(parent, detail)
+    for row in (parent, option):
+        assert (row["store_name"], row["seller_account"], row["is_choice_seller"]) == (
+            "測試卡舖", "test-card", False)
+
+
 def test_unavailable_item_has_no_stock(scraper):
     product = scraper._extract_product_data(_prod())
     scraper._apply_item_detail(product, {"num": 5, "available": False})
