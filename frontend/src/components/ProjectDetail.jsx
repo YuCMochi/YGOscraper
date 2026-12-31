@@ -418,7 +418,7 @@ const ProjectDetail = () => {
                             <div>
                                 <label className="text-sm block mb-1">🚚 運費覆寫</label>
                                 <p className="text-xs text-slate-500 mb-2">
-                                    空白 = 繼承全域設定{globalSettings ? ` (${globalSettings.default_shipping_cost} 元)` : ''}
+                                    空白 = 用賣家實際運費；填寫後每家都用這個金額
                                 </p>
                                 <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-9">
                                     <button
@@ -433,7 +433,7 @@ const ProjectDetail = () => {
                                         type="text"
                                         inputMode="numeric"
                                         value={shippingStr}
-                                        placeholder={globalSettings ? String(globalSettings.default_shipping_cost) : '60'}
+                                        placeholder="實際運費"
                                         onChange={(e) => {
                                             if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
                                                 setShippingStr(e.target.value);

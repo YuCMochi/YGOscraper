@@ -27,6 +27,7 @@ from app.config import (
     RUTEN_IMAGE_BASE_URL,
     RUTEN_ITEMS_API_BASE_URL,
 )
+from app.services.shipping import parse_deliver_way
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -38,6 +39,8 @@ DEFAULT_TIMEOUT = 10       # 預設連線超時秒數
 DEFAULT_RETRY_DELAY = 1    # 重試連線前的等待秒數
 MAX_RETRIES = 3            # 最大重試次數
 ITEMS_PER_PAGE = 110       # 每次搜尋抓取的商品數量
+DETAIL_CONCURRENCY = 3     # items/v2 同時查詢的批次數
+DETAIL_BATCH_SIZE = 20     # items/v2 每次查詢的商品數量（實測 20 筆可用）
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -164,7 +167,11 @@ class RutenScraper:
     def _extract_product_data(self, product: Dict) -> Dict:
         """從原始資料中提取我們需要的欄位"""
         try:
-            remaining_stock = product.get("StockQty", 0) - product.get("SoldQty", 0)
+            # 只在 items/v2 查詢失敗時使用；正常情況會由 _apply_item_detail 覆蓋。
+            # 有選項的商品（SpecActive=R），StockQty 已經是剩餘數量，不能再扣 SoldQty。
+            remaining_stock = product.get("StockQty", 0)
+            if product.get("SpecActive") != "R":
+                remaining_stock -= product.get("SoldQty", 0)
 
             price_range = product.get("PriceRange", [0])
             price = (
@@ -192,6 +199,8 @@ class RutenScraper:
                 "alt_price": alt_price,
                 "stock_qty": remaining_stock,
                 "shipping_cost": shipping_cost,
+                "shipping_methods": "",  # 空字串 = 未知，計算時改用預設運費
+                "option_name": "",
                 "post_time": product.get("PostTime", ""),
                 "image_url": image_url,
             }
@@ -199,25 +208,57 @@ class RutenScraper:
             logger.error(f"處理商品資料時發生錯誤：{e}")
             return None
 
-    async def _fetch_item_detail_async(self, product_id: str) -> dict | None:
-        """[非同步] 取得單一商品的 items/v2 level=detail 資料（含各選項的獨立庫存與價格）"""
+    async def _fetch_item_details_async(self, product_ids: List[str]) -> Dict[str, dict]:
+        """
+        [非同步] 分批取得 items/v2 level=detail 資料（運費、剩餘庫存、各選項）。
+
+        回傳 {商品 ID: 詳情}。查詢失敗的商品不會出現在結果中。
+        """
         url = f"{RUTEN_ITEMS_API_BASE_URL}/items/v2/list"
-        params = {"gno": product_id, "level": "detail"}
+        details = {}
+        semaphore = asyncio.Semaphore(DETAIL_CONCURRENCY)
+
+        async def fetch_batch(session: aiohttp.ClientSession, batch: List[str]) -> None:
+            params = {"gno": ",".join(batch), "level": "detail"}
+            for attempt in range(1, MAX_RETRIES + 1):
+                try:
+                    async with semaphore, session.get(
+                        url,
+                        params=params,
+                        headers=self._get_headers(),
+                        timeout=DEFAULT_TIMEOUT,
+                    ) as response:
+                        response.raise_for_status()
+                        result = await response.json()
+                    details.update(
+                        {str(item["id"]): item for item in result.get("data") or []}
+                    )
+                    return
+                except Exception as e:
+                    logger.warning(
+                        f"取得 {len(batch)} 筆商品詳情失敗"
+                        f"（第 {attempt}/{MAX_RETRIES} 次）: {e!r}"
+                    )
+                    if attempt < MAX_RETRIES:
+                        await asyncio.sleep(DEFAULT_RETRY_DELAY)
 
         async with aiohttp.ClientSession() as session:
-            try:
-                async with session.get(
-                    url,
-                    params=params,
-                    headers=self._get_headers(),
-                    timeout=DEFAULT_TIMEOUT,
-                ) as response:
-                    result = await response.json()
-                    data = result.get("data", [])
-                    return data[0] if data else None
-            except Exception as e:
-                logger.warning(f"取得商品 {product_id} 的選項詳情失敗: {e}")
-                return None
+            await asyncio.gather(*(
+                fetch_batch(session, product_ids[start:start + DETAIL_BATCH_SIZE])
+                for start in range(0, len(product_ids), DETAIL_BATCH_SIZE)
+            ))
+        return details
+
+    def _apply_item_detail(self, product: Dict, detail: dict) -> None:
+        """用 items/v2 的資料覆蓋庫存與運費"""
+        # num 是露天計算好的剩餘數量，不需要再扣已售出
+        product["stock_qty"] = int(detail.get("num") or 0) if detail.get("available", True) else 0
+
+        if isinstance(detail.get("deliver_way"), dict):
+            methods = parse_deliver_way(detail["deliver_way"])
+            product["shipping_methods"] = json.dumps(methods)
+            if methods:
+                product["shipping_cost"] = min(methods.values())
 
     def _expand_variants(self, parent: Dict, item_detail: dict) -> List[Dict]:
         """
@@ -226,7 +267,9 @@ class RutenScraper:
         以自己的 spec_price、spec_num 覆蓋，alt_price 設為 False。
         回傳空列表表示無法展開（應保留原始資料列）。
         """
-        specs = item_detail.get("spec_info", {}).get("specs", {})
+        spec_info = item_detail.get("spec_info")
+        # 沒有選項的商品，spec_info 會是空的 list
+        specs = spec_info.get("specs") if isinstance(spec_info, dict) else None
         if not specs:
             return []
 
@@ -234,14 +277,23 @@ class RutenScraper:
         for spec_id, spec in specs.items():
             if spec.get("spec_status") != "Y":
                 continue
+            # 兩層選項：上層只是分類，真正可買的是下層
+            if spec.get("childs"):
+                continue
+            option_name = spec["spec_name"]
+            spec_parent = specs.get(spec.get("parent_id"))
+            if spec_parent:
+                option_name = f"{spec_parent['spec_name']} {option_name}"
             variant = {
                 "product_id": f"{parent['product_id']}_{spec_id}",
-                "product_name": f"{parent['product_name']} [{spec['spec_name']}]",
+                "product_name": f"{parent['product_name']} [{option_name}]",
                 "seller_id": parent["seller_id"],
                 "price": int(spec.get("spec_price", 0)),
                 "alt_price": False,
                 "stock_qty": int(spec.get("spec_num", 0)),
                 "shipping_cost": parent["shipping_cost"],
+                "shipping_methods": parent.get("shipping_methods", ""),
+                "option_name": option_name,
                 "post_time": parent["post_time"],
                 "image_url": parent["image_url"],
             }
@@ -294,19 +346,22 @@ class RutenScraper:
                         if product_data:
                             page_products.append(product_data)
 
-                # 對有複數選項的商品展開選項
+                # 補上真正的剩餘庫存與各寄送方式運費，並展開有複數選項的商品（含各選項同價的）
+                details = await self._fetch_item_details_async(
+                    [product["product_id"] for product in page_products]
+                )
                 for product in page_products:
-                    if not product.get("alt_price"):
-                        all_products.append(product)
-                        continue
-                    item_detail = await self._fetch_item_detail_async(product["product_id"])
+                    item_detail = details.get(product["product_id"])
+                    if item_detail:
+                        self._apply_item_detail(product, item_detail)
                     variants = self._expand_variants(product, item_detail) if item_detail else []
                     if variants:
                         all_products.extend(variants)
                     else:
-                        logger.warning(
-                            f"商品 {product.get('product_id')} 選項展開失敗，保留原始資料列"
-                        )
+                        if product.get("alt_price"):
+                            logger.warning(
+                                f"商品 {product.get('product_id')} 選項展開失敗，保留原始資料列"
+                            )
                         all_products.append(product)
 
                 # 如果這頁不滿，代表沒有下一頁了

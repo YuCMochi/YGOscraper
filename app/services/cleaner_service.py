@@ -12,7 +12,9 @@ app/services/cleaner_service.py - 爬蟲資料清洗服務
 3. 有價差的商品（多種規格）
 4. eBay 相關商品
 5. 排除關鍵字（卡套、桌墊等）
-6. 確保商品名稱包含目標卡號（Regex 精確匹配）
+6. 卡套、卡冊等周邊商品
+7. 確保商品名稱包含目標卡號（Regex 精確匹配，不看「搜:」後面的卡號）
+8. 沒有可寄送方式的商品（例如只能面交）
 """
 import csv
 import json
@@ -22,6 +24,16 @@ import re
 
 # 設定日誌
 logger = logging.getLogger(__name__)
+
+# 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
+_SEARCH_TAG = re.compile(r"搜+(?:尋|索)?(?:\s*[:：]|\s*(?=[A-Za-z0-9]))")
+
+_ACCESSORY_WORDS = (
+    "(?:卡套|牌套|保護套|卡冊|卡簿|卡盒|牌盒|收納盒|桌墊|卡墊|牌墊|卡擋|隔板|內頁)"
+)
+_ACCESSORY = re.compile(_ACCESSORY_WORDS)
+# 「附卡套」「帶卡套」是賣卡片，不是賣卡套
+_ACCESSORY_INCLUDED = re.compile(r"[附送帶贈含無]\S{0,4}?" + _ACCESSORY_WORDS)
 
 
 class DataCleaner:
@@ -56,6 +68,16 @@ class DataCleaner:
         """
         pattern = r"(?<![a-zA-Z])" + re.escape(target_code) + r"(?![0-9])"
         return re.search(pattern, text, re.IGNORECASE) is not None
+
+    def _own_title(self, product_name: str, option_name: str) -> str:
+        """去掉標題中「搜:」之後的搜尋用文字，保留選項名稱。"""
+        option_suffix = f" [{option_name}]" if option_name else ""
+        title = product_name.removesuffix(option_suffix)
+        return _SEARCH_TAG.split(title, maxsplit=1)[0] + option_suffix
+
+    def _is_accessory(self, title: str) -> bool:
+        """判斷標題賣的是否為卡套、卡冊等周邊，而不是卡片。"""
+        return _ACCESSORY.search(_ACCESSORY_INCLUDED.sub("", title)) is not None
 
     def clean(self, input_csv: str, output_csv: str, cart_path: str) -> None:
         """
@@ -139,6 +161,8 @@ class DataCleaner:
         # ============================================================
         cleaned_rows = []
         seller_excluded_count = 0
+        accessory_count = 0
+        undeliverable_count = 0
         seen_product_ids = set()  # 防止重複
 
         try:
@@ -184,21 +208,32 @@ class DataCleaner:
                     if any(keyword in product_name for keyword in exclude_keywords):
                         continue
 
-                    # 過濾 6: 確保商品名稱包含目標卡號（Regex 精確匹配）
+                    # 過濾 6: 周邊商品
+                    own_title = self._own_title(product_name, row.get("option_name") or "")
+                    if self._is_accessory(own_title):
+                        accessory_count += 1
+                        continue
+
+                    # 過濾 7: 確保商品名稱包含目標卡號（Regex 精確匹配）
                     if search_card_name in card_target_map:
                         specific_targets = card_target_map[search_card_name]
                         if specific_targets and not any(
-                            self._check_card_code_match(target_id, product_name)
+                            self._check_card_code_match(target_id, own_title)
                             for target_id in specific_targets
                         ):
                             continue
                     else:
                         # 退回使用全域檢查
                         if all_target_card_numbers and not any(
-                            self._check_card_code_match(target_id, product_name)
+                            self._check_card_code_match(target_id, own_title)
                             for target_id in all_target_card_numbers
                         ):
                             continue
+
+                    # 過濾 8: 沒有可寄送方式（"{}"）。空值代表運費未知，要保留
+                    if row.get("shipping_methods") == "{}":
+                        undeliverable_count += 1
+                        continue
 
                     # 通過所有檢查，加入保留名單
                     cleaned_rows.append(row)
@@ -221,6 +256,10 @@ class DataCleaner:
 
             if seller_excluded_count > 0:
                 logger.info(f"已排除 {seller_excluded_count} 個黑名單賣家的商品。")
+            if accessory_count > 0:
+                logger.info(f"已排除 {accessory_count} 個周邊商品。")
+            if undeliverable_count > 0:
+                logger.info(f"已排除 {undeliverable_count} 個無法寄送的商品。")
             logger.info(f"成功清理並保留 {len(cleaned_rows)} 筆資料。")
             logger.info(f"結果已儲存至: {output_csv}")
 

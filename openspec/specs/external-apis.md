@@ -10,12 +10,13 @@
 |-----|-----|------|------|
 | 搜尋商品 | `https://rtapi.ruten.com.tw/api/search/v3/index.php/core/seller/{keyword}/...` | 目前 `ruten_scraper.py` 使用中 | ✅ 使用中 |
 | 商品詳細 (simple) | `https://rapi.ruten.com.tw/api/items/v2/list?gno={item_id}&level=simple` | `deliver_way`、`seller_score`、`store_name` | 💡 v0.5.0 |
-| 商品詳細 (detail) | `https://rapi.ruten.com.tw/api/items/v2/list?gno={item_id}&level=detail` | 複數選項商品的個別價格/庫存 | 💡 v0.5.0 |
+| 商品詳細 (detail) | `https://rapi.ruten.com.tw/api/items/v2/list?gno={item_id}&level=detail` | 運費、剩餘庫存、複數選項商品的個別價格/庫存 | ✅ 使用中 |
 | 賣家資訊 | `https://rapi.ruten.com.tw/api/users/v1/index.php/{seller_id}/storeinfo` | 賣家店名、信用、佈告欄 | 💡 v0.5.0 |
 
 **備註**：
-- items/v2 支援一次查詢複數商品（用 `&gno=` 串接），確切上限待驗證
-- `deliver_way` 欄位包含各運送方式與對應運費（郵寄/超商/宅配）
+- items/v2 支援一次查詢複數商品（`gno` 以逗號分隔），實測 20 筆可用，確切上限未知
+- `deliver_way` 欄位包含各運送方式與對應運費（郵寄/超商/宅配）。`SELF` 是面交（運費 0），不是免運；eBay 轉賣商品的運費是巢狀物件
+- `num` 是真正的剩餘庫存。prod/v2 的 `StockQty` 在有選項的商品（`SpecActive: "R"`）已是剩餘數量，其他商品要再減 `SoldQty`
 - `seller_score` 可用於品質排序或過濾低評分賣家
 
 ---
