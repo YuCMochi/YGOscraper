@@ -48,10 +48,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
-          Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\" | Select-Object FullName; Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\Languages\Chinese*" | Select-Object FullName
-          foreach ($ref in "is-6_7_1", "is-6_7_0", "is-6_5_4", "is-6_4_3", "main") { foreach ($d in "", "Unofficial/") {
-            try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/$ref/Files/Languages/${d}ChineseTraditional.isl" -OutFile "build/ChineseTraditional.isl"; Write-Host "OK $ref $d"; Get-FileHash build/ChineseTraditional.isl | Format-List } catch { Write-Host "no $ref $d" } } }
-          Get-FileHash build/ChineseTraditional.isl | Format-List
+          Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_1/Files/Languages/Unofficial/ChineseTraditional.isl" -OutFile build/ChineseTraditional.isl
+          if ((Get-FileHash build/ChineseTraditional.isl).Hash -ne "AB22B0EBF82969D1C9A7208E0E9F60E5119C0C95B9DACC00EB8E5582C7D3C604") {
+            throw "ChineseTraditional.isl 的內容和預期的不同"
+          }
           # 微軟的 WebView2 安裝程式，給沒有內建的舊版 Windows 10 用
           Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile build/MicrosoftEdgeWebview2Setup.exe
           $signature = Get-AuthenticodeSignature build/MicrosoftEdgeWebview2Setup.exe
@@ -117,10 +117,22 @@ jobs:
         run: |
           npm install --no-save --prefix installer playwright-core@1.56.1
           node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }}
-      - name: Upload screenshots and logs
+      - name: Show app log
         if: always()
         shell: pwsh
-        run: Copy-Item "$env:LOCALAPPDATA\YGOscraper\logs\*" e2e-screenshots -ErrorAction SilentlyContinue
+        run: Get-Content "$env:LOCALAPPDATA\YGOscraper\logs\app.log" -Encoding utf8
+      - name: TMP debug
+        if: always()
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Process | Where-Object { $_.Name -match "YGO|webview" } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }
+          reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          Get-Content e2e-screenshots/*.log | Select-String -Pattern "WebView|Run as|exit code|Exit code"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = New-Object Drawing.Bitmap 1024,768
+          [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size)
+          $b.Save("$pwd/desk.jpg",[Drawing.Imaging.ImageFormat]::Jpeg)
+          foreach ($f in @(Get-Item desk.jpg) + @(Get-ChildItem e2e-screenshots/*.png)) { "IMGBEGIN $($f.Name)"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) -split "(.{4000})" | Where-Object { $_ } ; "IMGEND" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
