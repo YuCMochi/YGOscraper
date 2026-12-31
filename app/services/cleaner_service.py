@@ -19,10 +19,10 @@ import logging
 import os
 import statistics
 from collections import defaultdict
-from typing import Callable
+from collections.abc import Callable, Iterable
 
 from app.services.konami_scraper_service import KonamiScraperService
-from app.services.ruten_photo import has_photo
+from app.services.ruten_photo import find_missing_photos
 from app.services.version_matcher import (
     MATCH,
     NO,
@@ -60,14 +60,14 @@ class DataCleaner:
     def __init__(
         self,
         get_versions: Callable[[int], list[dict]] | None = None,
-        has_photo: Callable[[str], bool] = has_photo,
+        find_missing_photos: Callable[[Iterable[str]], set[str]] = find_missing_photos,
     ):
         """
         Args:
             get_versions: 用 Konami 編號查卡片所有版本的函式，預設用本機快取，沒有才連線
-            has_photo: 用圖片網址檢查商品有沒有自己的圖，預設向露天查詢
+            find_missing_photos: 從圖片網址中找出沒有自己的圖的，預設向露天查詢
         """
-        self._has_photo = has_photo
+        self._find_missing_photos = find_missing_photos
         self._get_versions = get_versions or KonamiScraperService().get_versions
 
     def _load_versions(self, cids: set[int]) -> list[dict]:
@@ -120,6 +120,20 @@ class DataCleaner:
         if others:
             warnings.append(f"標題還寫了別張卡：{'、'.join(others)}")
         return warnings
+
+    def _reject_missing_photos(self, rows: list[dict]) -> None:
+        """標題沒寫是哪種圖案，又沒有商品圖可以確認的，改判為無法判斷。"""
+        if not rows:
+            return
+        missing = self._find_missing_photos({row.get("image_url") or "" for row in rows})
+        for row in rows:
+            if (row.get("image_url") or "") in missing:
+                row.update(
+                    verdict=UNCLEAR,
+                    reason="沒有寫是不是異圖，也沒有商品圖可以確認",
+                    matched_card_number="",
+                    matched_rarity_id="",
+                )
 
     def _add_price_warnings(self, rows: list[dict]) -> None:
         """「符合」的商品和同版本其他商品的價格差太多時，加上提醒。"""
@@ -217,6 +231,7 @@ class DataCleaner:
         # 2. 逐件判斷
         # ============================================================
         judged_rows = []
+        need_photo_rows = []  # 標題沒寫圖案、要有商品圖才算符合的商品
         seen = set()
         versions_by_name: dict[str, list[dict]] = {}
 
@@ -252,30 +267,28 @@ class DataCleaner:
                         judgement = judge_listing(
                             title, option, name, targets, versions_by_name[name]
                         )
-                        if judgement.assumes_original_art and not self._has_photo(
-                            row.get("image_url") or ""
-                        ):
-                            judgement = Judgement(
-                                UNCLEAR, "沒有寫是不是異圖，也沒有商品圖可以確認"
-                            )
 
                     warnings = []
                     if judgement.verdict != NO:
                         others = [other for other in targets_by_name if other != name]
                         warnings = self._find_name_warnings(f"{title} {option}", name, others)
-                    judged_rows.append({
+                    judged_row = {
                         **row,
                         "verdict": judgement.verdict,
                         "reason": judgement.reason,
                         "warnings": "；".join(warnings),
                         "matched_card_number": judgement.card_number,
                         "matched_rarity_id": judgement.rarity_id,
-                    })
+                    }
+                    judged_rows.append(judged_row)
+                    if judgement.assumes_original_art:
+                        need_photo_rows.append(judged_row)
         except FileNotFoundError:
             raise FileNotFoundError(f"找不到輸入檔案: {input_csv}")
         except Exception as e:
             raise RuntimeError(f"處理 CSV 時發生錯誤: {e}")
 
+        self._reject_missing_photos(need_photo_rows)
         self._add_price_warnings(judged_rows)
 
         # ============================================================

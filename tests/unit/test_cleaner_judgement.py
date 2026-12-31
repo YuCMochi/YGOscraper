@@ -106,7 +106,7 @@ def test_unmarked_art_needs_a_photo(tmp_dir, title, art, image_url, expected):
             {"card_number": "PAC1-JP016", "rarity_id": r, "art": art} for r in ("3", "5")]},
     ]})
     _write_csv(str(tmp_dir / "raw.csv"), [{**_row("x", title), "image_url": image_url}], FIELDNAMES)
-    DataCleaner(lambda cid: versions, has_photo=lambda url: url == PHOTO).clean(
+    DataCleaner(lambda cid: versions, find_missing_photos=lambda urls: set(urls) - {PHOTO}).clean(
         str(tmp_dir / "raw.csv"), str(tmp_dir / "cleaned.csv"), str(tmp_dir / "cart.json")
     )
     [judged] = _read_output(str(tmp_dir / JUDGED_FILENAME))

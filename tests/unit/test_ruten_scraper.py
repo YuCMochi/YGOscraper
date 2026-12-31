@@ -53,3 +53,9 @@ def test_two_level_options_expand_only_leaves(scraper):
         ("1_b", "卡套 5 張一組", 6)
     ]
     assert scraper._expand_variants(parent, {"spec_info": []}) == []
+
+
+def test_image_url_is_complete(scraper):
+    """畫面直接用這個網址顯示商品圖"""
+    row = scraper._extract_product_data({"ProdId": "1", "Image": "/s6/6f6/1_m.jpg"})
+    assert row["image_url"] == "https://a.rimg.com.tw/s6/6f6/1_m.jpg"
