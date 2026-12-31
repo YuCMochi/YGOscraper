@@ -149,9 +149,9 @@ async function buyOneCard(app, shot) {
 
 async function assertLegacyData(app) {
     assert.deepEqual(await app.get('/api/migration'), { error: null });
-    assert.deepEqual(await app.get('/api/settings'), LEGACY_SETTINGS);
-    const cart = await app.get(`/api/projects/${LEGACY_PROJECT}/cart`);
-    assert.deepEqual(cart, LEGACY_CART);
+    // 舊的內容要全部都在；新版可以多出帶有預設值的新欄位
+    assert.partialDeepStrictEqual(await app.get('/api/settings'), LEGACY_SETTINGS);
+    assert.partialDeepStrictEqual(await app.get(`/api/projects/${LEGACY_PROJECT}/cart`), LEGACY_CART);
     await app.page.locator(`a[href="/project/${LEGACY_PROJECT}"]`).getByText('青眼白龍').waitFor();
 }
 
