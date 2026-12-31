@@ -349,11 +349,14 @@ class PurchaseOptimizer:
         prob.solve(pulp.HiGHS(timeLimit=300, msg=False, gapRel=0.0, gapAbs=0.0))
 
         # --- 7. 輸出結果 ---
-        # 超時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
+        if prob.sol_status == pulp.LpSolutionInfeasible:
+            raise RuntimeError(
+                "沒有符合條件的買法：照目前的最低消費設定買不齊清單，請降低最低消費後再試。"
+            )
+        # 逾時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
         if prob.sol_status != pulp.LpSolutionOptimal:
             raise RuntimeError(
-                f"無法找到最佳解。狀態: {pulp.LpSolution[prob.sol_status]}。"
-                "可能原因：條件太嚴苛（例如低消太高、庫存不足），或是運算超時。"
+                "計算逾時，還沒確認哪個組合最便宜。請減少卡片種類或目標卡號後再試。"
             )
 
         total_price_with_shipping = pulp.value(prob.objective)
