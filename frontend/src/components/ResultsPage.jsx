@@ -3,6 +3,15 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Loader2, ExternalLink, Package, AlertCircle } from 'lucide-react';
 import api from '../lib/api';
 
+/** 說明一張卡為什麼買不齊，可能同時有兩種原因 */
+const describeShortage = (card) => {
+    const reasons = [];
+    if (!card.has_listing) reasons.push('沒有符合條件的商品');
+    else if (card.out_of_stock > 0) reasons.push(`庫存少 ${card.out_of_stock} 張`);
+    if (card.below_min_purchase > 0) reasons.push(`${card.below_min_purchase} 張因為賣家未達最低消費`);
+    return reasons.join('、');
+};
+
 const ResultsPage = () => {
     const { projectId } = useParams();
     const [results, setResults] = useState(null);
@@ -98,12 +107,14 @@ const ResultsPage = () => {
                 <div className="bg-rose-900/20 border border-rose-500/30 rounded-xl p-6 mb-8">
                     <h3 className="text-lg font-bold text-rose-400 mb-3 flex items-center gap-2">
                         <AlertCircle size={20} />
-                        無法找到最佳組合的卡片 ({results.missing_cards.length})
+                        買不齊的卡片 ({results.missing_cards.length})
                     </h3>
+                    <p className="text-text-muted text-sm mb-3">以上金額不含這些缺少的張數。</p>
                     <div className="flex flex-wrap gap-2">
-                        {results.missing_cards.map((cardName, i) => (
-                            <span key={i} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
-                                {cardName}
+                        {results.missing_cards.map((card) => (
+                            <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
+                                {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張（{describeShortage(card)}）
+                                {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，沒有列入`}
                             </span>
                         ))}
                     </div>
