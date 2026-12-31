@@ -13,6 +13,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from app.config import KONAMI_DB_BASE_URL, RUTEN_API_BASE_URL
+from app.services.konami_scraper import KonamiScraper
 
 
 @pytest.mark.integration
@@ -35,6 +36,13 @@ class TestKonamiScraper:
         assert len(card_number_divs) > 0, (
             "No div.card_number found — Konami DB page structure may have changed"
         )
+
+        # 用 app 實際使用的解析程式再驗一次，只檢查 div 存在會漏掉解析失敗
+        versions = KonamiScraper().parse_html(response.text)
+        assert len(versions) == len(card_number_divs), (
+            f"KonamiScraper parsed {len(versions)} of {len(card_number_divs)} versions"
+        )
+        assert any(v["card_number"] and v["rarity_name"] for v in versions)
 
 
 @pytest.mark.integration
