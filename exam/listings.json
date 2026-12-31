@@ -4980,12 +4980,10 @@
  {
   "id": "Q252",
   "scenario": "同卡號多種罕貴度",
-  "verdict": "unclear",
-  "reasons": [
-   "missing_info"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": false,
-  "note": "亮面有原圖和異圖，無圖片可確認",
+  "note": "標題寫POTE-JP014亮面，圖片是原圖亮面",
   "target": {
    "card": "珠淚雪蓮",
    "card_number": "POTE-JP014",
@@ -5010,12 +5008,10 @@
  {
   "id": "Q254",
   "scenario": "同卡號多種罕貴度",
-  "verdict": "unclear",
-  "reasons": [
-   "missing_info"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": false,
-  "note": "亮面有原圖和異圖，無圖片可確認",
+  "note": "標題寫POTE-JP014亮面，實拍圖是原圖亮面",
   "target": {
    "card": "珠淚雪蓮",
    "card_number": "POTE-JP014",
