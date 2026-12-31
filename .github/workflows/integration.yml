@@ -10,7 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub 的排程只會執行 main 上的設定，所以由這裡啟動 dev 版本的檢查
+  start-daily-check-on-dev:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run integration.yml --repo "$GITHUB_REPOSITORY" --ref dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   scraper-smoke-test:
+    if: github.event_name != 'schedule'
     name: Scraper Smoke Tests
     runs-on: ubuntu-latest
     steps:
