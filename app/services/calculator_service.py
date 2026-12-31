@@ -15,6 +15,8 @@ import os
 import pandas as pd
 import pulp
 
+from app.services.shipping import describe_methods, prefer_store_pickup
+
 # 設定日誌
 logger = logging.getLogger(__name__)
 
@@ -77,6 +79,12 @@ class PurchaseOptimizer:
 
         return needed_cards, shipping_fee, min_purchase_limit
 
+    def _has_shipping_override(self, cart_path: str) -> bool:
+        """專案設定填了運費時，所有賣家都用該金額，不看實際運費。"""
+        with open(cart_path, "r", encoding="utf-8") as f:
+            cart_data = json.load(f)
+        return cart_data.get("cart_settings", {}).get("shipping_cost") is not None
+
     def _load_market_data(self, needed_cards: dict, market_data_path: str) -> list:
         """
         讀取清理後的市場資料 CSV。
@@ -117,12 +125,60 @@ class PurchaseOptimizer:
         # 轉成字典列表格式
         card_listings = market_data.to_dict("records")
 
+        # CSV 中的 shipping_methods 是 JSON 字串；空值（未知）或舊版 CSV 沒有此欄位
+        for listing in card_listings:
+            raw_methods = listing.get("shipping_methods")
+            listing["shipping_methods"] = (
+                prefer_store_pickup(json.loads(raw_methods))
+                if isinstance(raw_methods, str)
+                else {}
+            )
+
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
 
         if not card_listings:
             raise RuntimeError("市場資料中沒有任何有效商品，無法計算。")
 
         return card_listings
+
+    def _shipping_options(
+        self, data: list, seller_indices: list, shipping_fee: int
+    ) -> list:
+        """
+        列出向一個賣家下單時可選的寄送方案。
+
+        露天預設的合併運費是「同一寄送方式中，單品最高的運費」，所以每個方案是
+        (寄送方式, 運費上限)，只能裝運費不超過上限的商品。
+
+        Returns:
+            list: [{"cost": 運費, "items": 可寄的商品索引, "methods": 寄送方式代碼}]
+        """
+        known_methods = {
+            m for i in seller_indices for m in (data[i].get("shipping_methods") or {})
+        }
+        # 運費未知的商品：視為可用該賣家的任何方式寄送，運費用預設值
+        unknown = dict.fromkeys(known_methods or {""}, shipping_fee)
+        fees = {i: data[i].get("shipping_methods") or unknown for i in seller_indices}
+
+        options = {}  # (可寄的商品, 運費) → 寄送方式
+        for method in known_methods or {""}:
+            for cost in {f[method] for f in fees.values() if method in f}:
+                items = frozenset(
+                    i for i, f in fees.items() if method in f and f[method] <= cost
+                )
+                options.setdefault((items, cost), set()).add(method)
+
+        # 去掉「沒有比較便宜，能寄的商品又比較少」的方案，減少計算量
+        return [
+            {"cost": cost, "items": items, "methods": methods}
+            for (items, cost), methods in options.items()
+            if not any(
+                (other_items, other_cost) != (items, cost)
+                and other_items >= items
+                and other_cost <= cost
+                for other_items, other_cost in options
+            )
+        ]
 
     def _solve(
         self,
@@ -139,7 +195,7 @@ class PurchaseOptimizer:
         Args:
             data: 有效商品列表
             needed_cards: 需求清單
-            shipping_fee: 預設運費
+            shipping_fee: 預設運費（商品沒有 shipping_methods 時使用）
             min_purchase_limit: 最低消費門檻
             log_path: 運算日誌輸出路徑
             output_json_path: 結果 JSON 輸出路徑
@@ -192,6 +248,19 @@ class PurchaseOptimizer:
             "BuyQty", range(num_listings), lowBound=0, cat="Integer"
         )
 
+        # use_shipping[賣家][方案]: 要不要用這個寄送方案（每選一個就付一次運費）
+        shipping_options = {
+            s_id: self._shipping_options(data, seller_to_indices[s_id], shipping_fee)
+            for s_id in sellers
+        }
+        use_shipping = {
+            s_id: [
+                pulp.LpVariable(f"UseShipping_{n}_{k}", cat="Binary")
+                for k in range(len(shipping_options[s_id]))
+            ]
+            for n, s_id in enumerate(sellers)
+        }
+
         # --- 4. 設定規則 (Constraints) ---
 
         # 規則 A: 每種卡片買到的數量必須等於需求量
@@ -209,8 +278,20 @@ class PurchaseOptimizer:
 
             for i in seller_indices:
                 stock = data[i]["stock_qty"]
-                # 購買量 <= 庫存量 * 是否啟用該賣家
-                prob += buy_qty[i] <= stock * seller_var, f"Link_Stock_Seller_{i}"
+                # 購買量不能超過庫存（同賣家選了多個寄送方案時，下一條的上限會加倍）
+                prob += buy_qty[i] <= stock, f"Stock_{i}"
+                # 購買量 <= 庫存量 * 是否選了能寄這個商品的方案
+                prob += (
+                    buy_qty[i] <= stock * pulp.lpSum(
+                        var
+                        for var, option in zip(use_shipping[s_id], shipping_options[s_id])
+                        if i in option["items"]
+                    ),
+                    f"Link_Stock_Shipping_{i}",
+                )
+
+            for var in use_shipping[s_id]:
+                prob += var <= seller_var, f"Link_{var.name}_Seller"
 
         # 規則 C: 最低消費
         if min_purchase_limit > 0:
@@ -229,7 +310,11 @@ class PurchaseOptimizer:
         items_cost = pulp.lpSum(
             [buy_qty[i] * data[i]["price"] for i in range(num_listings)]
         )
-        shipping_total = pulp.lpSum([use_seller[s] * shipping_fee for s in sellers])
+        shipping_total = pulp.lpSum(
+            var * option["cost"]
+            for s_id in sellers
+            for var, option in zip(use_shipping[s_id], shipping_options[s_id])
+        )
         prob += items_cost + shipping_total
 
         # --- 6. 開始求解 ---
@@ -285,20 +370,31 @@ class PurchaseOptimizer:
 
         # 計算小計
         all_items_cost = 0
+        total_shipping_cost = 0
         sorted_seller_ids = sorted(temp_sellers.keys())
 
         for seller_id in sorted_seller_ids:
             items = temp_sellers[seller_id]
             seller_items_cost = sum(item["price"] * item["buy_qty"] for item in items)
             all_items_cost += seller_items_cost
+            chosen = [
+                option
+                for var, option in zip(use_shipping[seller_id], shipping_options[seller_id])
+                if var.varValue and var.varValue > 0.5
+            ]
+            seller_shipping = sum(option["cost"] for option in chosen)
+            total_shipping_cost += seller_shipping
             final_json_output["sellers"][seller_id] = {
                 "items": items,
                 "items_subtotal": int(seller_items_cost),
+                "shipping_cost": int(seller_shipping),
+                "shipping_method": " + ".join(
+                    describe_methods(option["methods"]) for option in chosen
+                ),
             }
 
         # 總結資訊
         num_sellers = len(temp_sellers)
-        total_shipping_cost = num_sellers * shipping_fee
         final_json_output["summary"] = {
             "total_items_cost": int(all_items_cost),
             "total_shipping_cost": int(total_shipping_cost),
@@ -352,6 +448,9 @@ class PurchaseOptimizer:
             cart_path
         )
         market_data = self._load_market_data(needed_cards, input_csv)
+        if self._has_shipping_override(cart_path):
+            for listing in market_data:
+                listing["shipping_methods"] = {}
 
         # 執行計算
         return self._solve(
