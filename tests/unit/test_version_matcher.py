@@ -55,13 +55,74 @@ def test_rarity(title, target, expected):
     # 罕貴度能區分是哪一個卡號
     ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("SD47-JP015", "1"), "match"),
     ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("RC04-JP009", "5"), "no"),
-    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", ("SD47-JP015", "1"), "unclear"),
-    ("TT01-JPA09/B11 灰流麗 普卡", ("TT01-JPA09", "1"), "unclear"),
     # 別張卡的卡號，可能是一起賣或寫錯
     ("SD47-JP015 SD47-JP016 灰流麗 增殖的G 普卡", ("SD47-JP015", "1"), "unclear"),
 ])
 def test_several_numbers_in_title(title, target, expected):
     assert verdict(title, target) == expected
+
+
+@pytest.mark.parametrize("title, option, target, expected", [
+    # 都是灰流麗的普卡，只是卡號不一定
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "", ("SD47-JP015", "1"), "match"),
+    ("TT01-JPA09/B11 灰流麗 普卡", "", ("TT01-JPA09", "1"), "match"),
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "98分", ("SD47-JP015", "1"), "match"),
+    # 混了別張卡，就算標題只寫灰流麗
+    ("SD47-JP015 SD47-JP016 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    ("TT01-JPA09 SD47-JP015 SD47-JP016 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    ("TT01-JPA09 SD47-JP015 LB-12 灰流麗 普卡", "", ("SD47-JP015", "1"), "unclear"),
+    # 罕貴度不同，或其中一個卡號沒出過寫的罕貴度
+    ("SD47-JP015 RC04-JP009 灰流麗", "", ("SD47-JP015", "1"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 金亮/半鑽", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 SD47-JP015 灰流麗 半鑽", "", ("RC04-JP009", "5"), "unclear"),
+    # 選項指定了卡號
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "TT01-JPA09", ("SD47-JP015", "1"), "no"),
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", "TT01", ("SD47-JP015", "1"), "no"),
+    ("灰流麗 普卡", "TT01-JPA09 SD47-JP015", ("SD47-JP015", "1"), "unclear"),
+    # 目標卡號只在「搜」後面
+    ("TT01-JPA09 TT01-JPB11 灰流麗 普卡 搜:SD47-JP015", "", ("SD47-JP015", "1"), "no"),
+    # 圖案：RC04 沒有異圖，寫異圖就是在說 PAC1
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("RC04-JP009", "5", "原圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("PAC1-JP016", "5", "原圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽 異圖", "", ("PAC1-JP016", "5", "異圖"), "match"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽", "", ("PAC1-JP016", "5", "異圖"), "unclear"),
+    ("RC04-JP009 PAC1-JP016 灰流麗 半鑽", "", ("PAC1-JP016", "5", "原圖"), "match"),
+    # 其他不確定的事仍然優先
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡 隨機出貨", "", ("SD47-JP015", "1"), "unclear"),
+])
+def test_same_card_with_uncertain_number(title, option, target, expected):
+    judgement = judge_listing(title, option, "灰流麗", [Target(*target)], VERSIONS)
+    assert judgement.verdict == expected
+    assert ("卡號不一定" in judgement.warning) == (expected == "match")
+
+
+@pytest.mark.parametrize("negation", [
+    "非TT01-JPA09", "非:TT01-JPA09", "非：TT01-JPA09", "（非正刻 TT01-JPA09）", "非副刻:TT01-JPA09",
+    "不是TT01-JPA09",
+])
+def test_negated_number_is_not_what_is_sold(negation):
+    title = f"SD47-JP015 灰流麗 普卡 {negation}"
+    assert verdict(title, ("TT01-JPA09", "1")) == "no"
+    # 前面的卡號才是商品，而且很確定，不用提醒
+    judgement = judge_listing(title, "", "灰流麗", [Target("SD47-JP015", "1")], VERSIONS)
+    assert (judgement.verdict, judgement.warning) == ("match", "")
+
+
+def test_negated_language_is_not_a_negated_number():
+    assert verdict("灰流麗 普卡 非亞英 SD47-JP015", ("SD47-JP015", "1")) == "match"
+
+
+def test_uncertain_number_needs_card_data():
+    """查不到版本資料時，沒辦法確認是不是同一張卡"""
+    title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
+    assert verdict(title, ("SD47-JP015", "1"), versions=[]) == "unclear"
+
+
+def test_uncertain_number_without_art_wording_needs_a_photo():
+    title = "RC04-JP009 PAC1-JP016 灰流麗 半鑽"
+    target = Target("PAC1-JP016", "5", "原圖")
+    assert judge_listing(title, "", "灰流麗", [target], VERSIONS).assumes_original_art
 
 
 @pytest.mark.parametrize("option, target, expected", [
@@ -106,7 +167,10 @@ def test_number_with_similar_rarity_names(words, rarity_id):
 
 def test_any_accepted_version_is_enough():
     title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
-    assert verdict(title, ("TT01-JPA09", "1"), ("SD47-JP015", "1")) == "match"
+    targets = [Target("TT01-JPA09", "1"), Target("SD47-JP015", "1")]
+    judgement = judge_listing(title, "", "灰流麗", targets, VERSIONS)
+    # 兩個卡號都可以，就不用提醒
+    assert (judgement.verdict, judgement.warning) == ("match", "")
 
 
 @pytest.mark.parametrize("title, art, expected", [

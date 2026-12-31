@@ -76,6 +76,8 @@ _NUMBER = re.compile(r"(?<![A-Z])([A-Z0-9]{2,5})-([A-Z]{2}[A-Z]{0,2}\d{1,3})(?!\
 _NUMBER_NO_HYPHEN = re.compile(
     r"(?<![A-Z0-9\-])(?=\d*[A-Z])([A-Z0-9]{3,5})[ _]?(JP[A-Z]{0,2}\d{2,3})(?!\d)"
 )
+# 沒有語言代碼的舊卡號，例如「DL2-050」「PE-30」「EX-R05」
+_OLD_NUMBER = re.compile(r"(?<![A-Z0-9\-])[A-Z0-9]{2,4}-[A-Z]?\d{2,3}(?![A-Z0-9])")
 # 卡號後面的省略寫法，例如「TT01-JPA09/B11/C04」「DUNE-JP058/059」
 _SHORTHAND_LETTER = re.compile(r"\s?([./、,&+\s])\s?([A-Z]\d{2})(?![A-Z0-9])")
 _SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入分%])")
@@ -83,8 +85,9 @@ _SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入
 # 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
 _SEARCH_TAG = re.compile(r"(?:收尋|搜+(?:尋|索)?)(?:\s*:|\s*(?=[(A-Z0-9]))")
 _NUMBER_AHEAD = r"(?=[A-Z0-9]{2,5}-[A-Z]{2})"
-# 「非RC04-JP009」：賣家明講不是這張
-_NEGATED_NUMBER = re.compile(rf"非\s*{_NUMBER_AHEAD}")
+# 「非RC04-JP009」「非:RC04-JP009」「非正刻 RC04-JP009」：賣家明講不是這張。
+# 中間不能是任意文字，「非亞英 RC04-JP009」賣的就是 RC04-JP009
+_NEGATED_NUMBER = re.compile(r"(?:非|不是)\s*(?:[正副新舊]刻)?\s*:?\s*(?=[A-Z0-9]{2,5}-[A-Z0-9])")
 # 「同人卡=PAC1-JP034」「BLMR-EN084=PHRA-JP045」：等號後面是對應的卡號，不一定是商品本身
 _REFERENCE_TAG = re.compile(rf"=\s*{_NUMBER_AHEAD}")
 
@@ -142,6 +145,8 @@ class Judgement:
     rarity_id: str = ""
     # 標題沒寫是哪種圖案，依賣家習慣當成原圖。使用者要能看圖確認，沒有商品圖就不能算符合
     assumes_original_art: bool = False
+    # 符合，但還有使用者該先確認的事
+    warning: str = ""
 
 
 def normalize(text: str) -> str:
@@ -289,6 +294,52 @@ def _judge_art(arts: set[str], text: str) -> Judgement | None:
     return Judgement(UNCLEAR, "沒有寫是不是異圖")
 
 
+def _judge_uncertain_number(
+    numbers: set[str],
+    possible: set[tuple[str, str]],
+    targets: list[Target],
+    known: dict[str, Counter],
+    title: str,
+    art_text: str,
+) -> Judgement:
+    """
+    標題列了好幾個卡號，只有一部分是目標時的判斷。
+
+    全部都是同一張卡、同一種罕貴度，圖案也符合時，算符合並提醒卡號不一定。
+    """
+    unclear = Judgement(UNCLEAR, "列了好幾個卡號，不確定是哪一個")
+    # known 是這張卡在 Konami 的所有卡號，不在裡面的就是別張卡
+    same_card = numbers | set(_OLD_NUMBER.findall(title)) <= set(known)
+    same_rarity = (
+        len({rarity_id for _, rarity_id in possible}) == 1
+        and {number for number, _ in possible} == numbers
+    )
+    if not (same_card and same_rarity):
+        return unclear
+
+    assumes_original_art = False
+    for number, rarity_id in possible:
+        arts = {
+            t.art for t in targets if t.card_number == number and t.rarity_id in ("", rarity_id)
+        }
+        only_one_art = known[number][rarity_id] == 1
+        # 目標沒有異圖，標題寫的異圖就是在說另一個卡號
+        if arts and only_one_art and _ALTERNATE_ART.search(art_text):
+            return unclear
+        if not arts or "" in arts or only_one_art:
+            continue
+        if _judge_art(arts, art_text):
+            return unclear
+        elif arts == {"原圖"} and not _ORIGINAL_ART.search(art_text):
+            assumes_original_art = True
+    return Judgement(
+        MATCH,
+        "列了好幾個卡號，都是同一張卡、同一種罕貴度",
+        assumes_original_art=assumes_original_art,
+        warning=f"卡號不一定，標題列了 {'、'.join(sorted(numbers))}",
+    )
+
+
 def judge_listing(
     title: str,
     option: str,
@@ -354,9 +405,10 @@ def judge_listing(
         return Judgement(NO, "罕貴度或卡號不是目標")
     if sealed_product:
         return sealed_product
-    if wanted != {True}:
-        if len({number for number, _ in possible}) > 1:
-            return Judgement(UNCLEAR, "列了好幾個卡號，不確定是哪一個")
+    uncertain_number = wanted != {True} and len({number for number, _ in possible}) > 1
+    if uncertain_number and option_numbers:
+        return Judgement(UNCLEAR, "選項列了好幾個卡號，不確定是哪一個")
+    if wanted != {True} and not uncertain_number:
         return Judgement(UNCLEAR, "看不出是哪一種罕貴度")
     # 「青眼白龍 各版本 [SDK-001]」：選項寫了版本，就不是隨機出貨
     if _RANDOM.search(option if option_numbers or option_rarities else text):
@@ -365,6 +417,9 @@ def judge_listing(
         return Judgement(UNCLEAR, "可能一次賣好幾張")
 
     art_text = option if _ALTERNATE_ART.search(option) or _ORIGINAL_ART.search(option) else title
+    if uncertain_number:
+        return _judge_uncertain_number(numbers, possible, targets, known, title, art_text)
+
     assumes_original_art = False
     for number, rarity_id in sorted(possible):
         arts = {
