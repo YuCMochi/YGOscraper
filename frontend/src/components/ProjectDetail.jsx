@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
+import ShippingMethodPicker from './ShippingMethodPicker';
 import { attrNames, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
 
@@ -462,6 +463,18 @@ const ProjectDetail = () => {
                                         }}
                                     >+</button>
                                 </div>
+                            </div>
+
+                            {/* 📦 取貨方式 */}
+                            <div>
+                                <label className="text-sm block mb-1">📦 可接受的取貨方式</label>
+                                <p className="text-xs text-slate-500 mb-2">
+                                    賣家都不支援的商品不會列入。有超商時優先用超商，不一定最便宜；想用較便宜的郵寄可取消超商
+                                </p>
+                                <ShippingMethodPicker
+                                    value={cart.cart_settings?.accepted_shipping ?? cart.global_settings?.accepted_shipping ?? ['store', 'post', 'home']}
+                                    onChange={(v) => setCart(prev => ({ ...prev, cart_settings: { ...prev.cart_settings, accepted_shipping: v } }))}
+                                />
                             </div>
 
                             {/* 💰 最低消費 */}

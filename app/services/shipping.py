@@ -20,13 +20,30 @@ METHOD_LABELS = {
     "SELF_FAMI_COD": "全家取貨付款",
     "SELF_HILIFE_COD": "萊爾富取貨付款",
     "POST": "郵寄",
+    "POST_IBOX": "i郵箱",
+    "R_POSTCOD": "郵局貨到付款",
     "HOUSE": "宅配",
     "TCAT": "黑貓宅急便",
+    "MAPLE": "便利帶",  # 送到府的快遞，見 https://www.ruten.com.tw/help/seller/1079/
     "COD": "貨到付款",
 }
 
 # 多數使用者偏好超商取貨（見 openspec/specs/architecture-decisions.md 第 1 項）
 STORE_METHODS = {m for m in METHOD_LABELS if m.removeprefix("SELF_").startswith(("SEVEN", "FAMI", "HILIFE"))}
+
+
+# 中華郵政的服務，包括要自己到 i郵箱取件的
+POST_METHODS = {"POST", "POST_IBOX", "R_POSTCOD"}
+
+
+def filter_accepted(methods: dict[str, int], accepted: Iterable[str]) -> dict[str, int]:
+    """只留下使用者可接受的取貨方式：store（超商）、post（郵局）、home（宅配和其他送到府的方式）。"""
+    def group(method: str) -> str:
+        if method in STORE_METHODS:
+            return "store"
+        return "post" if method in POST_METHODS else "home"
+
+    return {method: fee for method, fee in methods.items() if group(method) in accepted}
 
 
 def parse_deliver_way(deliver_way: object) -> dict[str, int]:

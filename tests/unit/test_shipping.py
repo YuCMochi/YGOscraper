@@ -128,13 +128,13 @@ def test_min_purchase_still_applies(solve):
 @pytest.fixture
 def optimize(tmp_dir):
     """從購物車和 CSV 檔案開始，跑完整的計算流程"""
-    def _run(listings, needed, cart_settings=None):
+    def _run(listings, needed, cart_settings=None, global_settings=None):
         cart = tmp_dir / "cart.json"
         cart.write_text(json.dumps({
             "shopping_cart": [
                 {"card_name_zh": name, "required_amount": n} for name, n in needed.items()
             ],
-            "global_settings": {"default_shipping_cost": 60},
+            "global_settings": {"default_shipping_cost": 60, **(global_settings or {})},
             "cart_settings": cart_settings or {},
         }), encoding="utf-8")
         market = tmp_dir / "m.csv"
@@ -173,3 +173,72 @@ def test_two_parcels_do_not_double_stock(solve):
     bought = {i["product_id"]: i["buy_qty"] for s in result["sellers"].values() for i in s["items"]}
     assert bought == {"s1-A": 1, "s1-B": 1, "s2-A": 1}
     assert result["summary"]["grand_total"] == 10 + 10 + 200 + 45 + 60
+
+
+@pytest.mark.parametrize("accepted, method, total", [
+    (["store", "post", "home"], "7-11", 70),
+    (["post", "home"], "郵寄", 50),
+    (["home"], "宅配", 510),
+])
+def test_only_accepted_methods_are_used(optimize, accepted, method, total):
+    listings = [
+        _listing("A", "s1", 10, {"SEVEN": 60, "POST": 40}),
+        _listing("A", "s2", 400, {"SEVEN": 60, "HOUSE": 110}),
+    ]
+    for settings in ({"cart_settings": {"accepted_shipping": accepted}},
+                     {"global_settings": {"accepted_shipping": accepted}}):
+        result = optimize(listings, {"A": 1}, **settings)
+        (seller,) = result["sellers"].values()
+        assert (seller["shipping_method"], result["summary"]["grand_total"]) == (method, total)
+
+
+def test_project_choice_overrides_global(optimize):
+    result = optimize(
+        [_listing("A", "s", 10, {"SEVEN": 60, "POST": 40})], {"A": 1},
+        cart_settings={"accepted_shipping": ["post"]}, global_settings={"accepted_shipping": ["store"]},
+    )
+    assert result["summary"]["total_shipping_cost"] == 40
+
+
+def test_unsupported_seller_is_excluded_even_with_fixed_fee(optimize):
+    """固定運費只改金額，不代表賣家變成支援那種取貨方式"""
+    result = optimize(
+        [_listing("A", "post_only", 10, {"POST": 40}), _listing("A", "store", 50, {"FAMI": 60})],
+        {"A": 1}, {"accepted_shipping": ["store"], "shipping_cost": 30},
+    )
+    assert list(result["sellers"]) == ["store"]
+    assert result["summary"]["grand_total"] == 80
+
+
+def test_card_is_missing_when_no_seller_supports_method(optimize):
+    result = optimize(
+        [_listing("A", "s1", 10, {"POST": 40}), _listing("B", "s2", 10, {"FAMI": 60})],
+        {"A": 1, "B": 1}, {"accepted_shipping": ["store"]},
+    )
+    assert [card["card_name_zh"] for card in result["missing_cards"]] == ["A"]
+    assert result["summary"]["grand_total"] == 70
+
+
+@pytest.mark.parametrize("method, accepted, label", [
+    ("POST_IBOX", "post", "i郵箱"),
+    ("R_POSTCOD", "post", "郵局貨到付款"),
+    ("MAPLE", "home", "便利帶"),
+    ("SELF_FAMI_COD", "store", "全家取貨付款"),
+])
+def test_methods_are_grouped_and_named(optimize, method, accepted, label):
+    listings = [_listing("A", "s", 10, {method: 60})]
+    result = optimize(listings, {"A": 1}, {"accepted_shipping": [accepted]})
+    assert result["sellers"]["s"]["shipping_method"] == label
+    others = [group for group in ("store", "post", "home") if group != accepted]
+    assert optimize(listings, {"A": 1}, {"accepted_shipping": others})["missing_cards"]
+
+
+@pytest.mark.parametrize("methods, cart_settings, estimated", [
+    (None, {"accepted_shipping": ["post"]}, True),  # 抓不到運費：照樣列入，但要提醒
+    ({"POST": 60}, {"accepted_shipping": ["post"]}, False),
+    (None, {"shipping_cost": 60}, False),  # 使用者自己填的金額不是估計值
+])
+def test_unknown_shipping_is_kept_and_marked(optimize, methods, cart_settings, estimated):
+    result = optimize([_listing("A", "s", 10, methods)], {"A": 1}, cart_settings)
+    assert result["summary"]["grand_total"] == 70
+    assert result["sellers"]["s"]["shipping_estimated"] is estimated

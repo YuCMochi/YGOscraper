@@ -171,6 +171,7 @@ async def get_results(project_name: str):
             "subtotal": seller_data.get("items_subtotal", 0),
             "shipping_cost": seller_shipping,
             "shipping_method": seller_data.get("shipping_method", ""),
+            "shipping_estimated": seller_data.get("shipping_estimated", False),
             "items": items,
         })
 
