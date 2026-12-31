@@ -27,11 +27,13 @@ export const saveCart = (projectId, getCart) => enqueue(async () => {
     return cart;
 });
 
-/** 修改已經存下的購物車。change 收到購物車，要回傳新的物件，不能改原本的 */
+/** 修改已經存下的購物車。change 收到購物車，要回傳新的物件，不能改原本的。回傳存下的購物車 */
 export const updateCart = (projectId, change) => enqueue(async () => {
     const { data } = await api.get(`/projects/${projectId}/cart`);
-    await api.post(`/projects/${projectId}/cart`, change(data));
+    const cart = change(data);
+    await api.post(`/projects/${projectId}/cart`, cart);
     listeners.forEach((listener) => listener(projectId, change));
+    return cart;
 });
 
 /** 訂閱 updateCart 的修改，listener 會收到 (projectId, change)。回傳取消訂閱的函式 */

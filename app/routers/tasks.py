@@ -14,7 +14,7 @@ import os
 
 from fastapi import APIRouter, HTTPException
 
-from app.config import RUTEN_BASE_URL, ruten_store_url
+from app.config import ruten_item_url, ruten_store_url
 from app.services import run_service, storage
 
 # 設定日誌
@@ -70,11 +70,12 @@ async def get_results(project_name: str):
     轉換後回傳給前端的格式：
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
           "plan": [{ "seller": "ID", "store_name", "store_url", "subtotal": N, "shipping_cost": N,
-                     "items": [{ "name", "url", "card_name_zh", "price", "buy_count" }] }],
+                     "items": [{ "product_id", "name", "url", "card_name_zh", "price", "buy_count" }] }],
           "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數）。
               search_failed 代表是露天查詢失敗，不一定真的缺貨,
           "problems": 這次計算時沒查到的資料，逐項說明,
           "calculated_at": 算出這份結果的時間（ISO 8601）,
+          "searched_at": 商品資料是什麼時候搜尋到的（ISO 8601），舊的結果是 None,
           "last_run_error": 之後又執行過但失敗時的原因，代表這是上一次的結果 }
 
     若結果檔案不存在（尚未執行爬蟲/計算），回傳 404。
@@ -109,16 +110,11 @@ async def get_results(project_name: str):
         # 轉換每個商品的欄位名稱
         items = []
         for item in seller_data.get("items", []):
-            # 選項商品的 ID 是 "{商品 ID}_{選項 ID}"，網址只需要商品 ID
-            product_id = str(item.get("product_id") or "").split("_")[0]
+            product_id = str(item.get("product_id") or "")
             items.append({
+                "product_id": product_id,
                 "name": item.get("product_name", ""),
-                # 用 product_id 組合露天商品頁面網址
-                "url": (
-                    f"{RUTEN_BASE_URL}/item/show?{product_id}"
-                    if product_id
-                    else ""
-                ),
+                "url": ruten_item_url(product_id),
                 "card_name_zh": item.get("search_card_name", ""),
                 "price": item.get("price", 0),
                 "buy_count": item.get("buy_qty", 0),
@@ -153,5 +149,6 @@ async def get_results(project_name: str):
         "missing_cards": raw.get("missing_cards", []),
         "problems": raw.get("problems", []),
         "calculated_at": storage.get_plan_time(project_name),
+        "searched_at": raw.get("searched_at"),
         "last_run_error": run.error if run and run.status == run_service.FAILED else None,
     }
