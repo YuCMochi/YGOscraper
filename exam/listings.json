@@ -90,12 +90,10 @@
  {
   "id": "Q008",
   "scenario": "韓紙或外文版",
-  "verdict": "unclear",
-  "reasons": [
-   "conflict"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": true,
-  "note": "標題註明韓版；標題TT02-JPA26但圖片印SD47-JP031",
+  "note": "標題符合目標；圖片與標題不同，依 Mochi 的決定以標題為準",
   "target": {
    "card": "無限泡影",
    "card_number": "TT02-JPA26",
@@ -736,12 +734,10 @@
  {
   "id": "Q038",
   "scenario": "複數選項",
-  "verdict": "unclear",
-  "reasons": [
-   "missing_info"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": false,
-  "note": "標題同時寫PR/SER，選項無意義，圖片看似半鑽，不能確定罕貴度",
+  "note": "Mochi 判斷符合：標題含目標卡號與罕貴度（PR）",
   "target": {
    "card": "墓穴的指名者",
    "card_number": "20TH-JPC94",
@@ -921,12 +917,10 @@
  {
   "id": "Q047",
   "scenario": "同卡號多種罕貴度",
-  "verdict": "unclear",
-  "reasons": [
-   "missing_info"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": false,
-  "note": "標題列三個卡號與兩種罕貴度，無選項，圖片卡號看不清",
+  "note": "Mochi 判斷符合：標題含目標卡號與亮面",
   "target": {
    "card": "無限泡影",
    "card_number": "QCDB-JP059",
@@ -1149,12 +1143,10 @@
  {
   "id": "Q059",
   "scenario": "只有一種罕貴度",
-  "verdict": "unclear",
-  "reasons": [
-   "conflict"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": false,
-  "note": "標題CH01-JP017普卡，圖片印的卡號為QCAC-JP010",
+  "note": "標題符合目標；圖片與標題不同，依 Mochi 的決定以標題為準",
   "target": {
    "card": "尼比魯",
    "card_number": "CH01-JP017",
@@ -1644,12 +1636,10 @@
  {
   "id": "Q086",
   "scenario": "韓紙或外文版",
-  "verdict": "unclear",
-  "reasons": [
-   "conflict"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": true,
-  "note": "韓紙；標題TTP1-JP078但圖片印的卡號像QCDB-JP021",
+  "note": "標題符合目標；圖片與標題不同，依 Mochi 的決定以標題為準",
   "target": {
    "card": "灰流麗",
    "card_number": "TTP1-JP078",
@@ -4598,12 +4588,10 @@
  {
   "id": "Q249",
   "scenario": "韓紙或外文版",
-  "verdict": "unclear",
-  "reasons": [
-   "conflict"
-  ],
+  "verdict": "match",
+  "reasons": [],
   "korean_print": true,
-  "note": "標題寫半鑽，圖看起來是銀字",
+  "note": "標題符合目標；圖片與標題不同，依 Mochi 的決定以標題為準",
   "target": {
    "card": "灰流麗",
    "card_number": "TTP1-JP078",
