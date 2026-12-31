@@ -41,7 +41,7 @@ export const ListingRow = ({ listing, decision, onDecide }) => (
             <div>單價：NT$ {listing.price}，庫存 {listing.stock_qty}</div>
             {listing.reason && <div>{listing.reason}</div>}
             {listing.warnings && <div className="text-amber-400">請先確認：{listing.warnings}</div>}
-            {!listing.can_confirm && <div className="text-amber-400">不知道實際價格，不能加入計算，想買請自己開賣場確認</div>}
+            {!listing.can_confirm && <div className="text-amber-400">不能加入計算，想買請自己開賣場確認</div>}
         </div>
         <DecisionButtons decision={decision} onDecide={onDecide} canConfirm={listing.can_confirm} />
     </div>

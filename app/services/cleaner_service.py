@@ -66,6 +66,15 @@ def _parse_targets(card_numbers: list) -> list[Target]:
     ]
 
 
+def can_confirm(row: dict) -> bool:
+    """
+    「無法判斷」的商品，能不能由使用者確認後列入計算。
+
+    確認只代表「就是這張卡」，解決不了價格不明（總價會算錯）和查不到是不是露天心選。
+    """
+    return row.get("alt_price") != "True" and row["reason"] != UNKNOWN_CHOICE_SELLER
+
+
 class DataCleaner:
     """
     爬蟲資料清洗服務。
@@ -172,7 +181,7 @@ class DataCleaner:
         """
         「無法判斷」但使用者確認過的商品，改判為符合。
 
-        標題或目標卡號和確認時不同就不算數。價格不明的商品也不行，算出來的總價會是錯的。
+        標題或目標卡號和確認時不同就不算數。
         """
         valid = {
             (item["product_id"], item["card_name_zh"], item["product_name"])
@@ -182,7 +191,7 @@ class DataCleaner:
         }
         for row in rows:
             key = (row.get("product_id"), row.get("search_card_name"), row.get("product_name"))
-            if row["verdict"] == UNCLEAR and row.get("alt_price") != "True" and key in valid:
+            if row["verdict"] == UNCLEAR and can_confirm(row) and key in valid:
                 row.update(verdict=MATCH, decision=CONFIRMED)
 
     @staticmethod

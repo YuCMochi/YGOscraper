@@ -1,6 +1,9 @@
 """tests/api/test_recalculate.py - 確認或排除商品後，不重新搜尋就重新計算"""
 import asyncio
+import csv
 import json
+
+import pytest
 
 from app.services import run_service
 from tests.api.test_site_failures import client, sites  # noqa: F401
@@ -97,6 +100,37 @@ async def test_confirmation_expires_when_title_or_targets_change(client, sites, 
         await _save_cart(client, confirmed_listings=[{**CONFIRMED, **changed}])
         _, results = await _calculate(client)
         assert _bought(results) == ["cheap"]
+
+
+def _edit_searched(tmp_dir, product_id, **changes):
+    """改掉上次搜尋到的一件商品，並讓它查不到是不是露天心選，其他商品都是"""
+    path = tmp_dir / "a" / "ruten_data.csv"
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            is_target = row["product_id"] == product_id
+            row["is_choice_seller"] = "" if is_target else "True"
+            writer.writerow({**row, **(changes if is_target else {})})
+
+
+@pytest.mark.parametrize("changes, settings", [
+    ({"alt_price": "True"}, {}),
+    ({}, {"choice_sellers_only": True}),
+])
+async def test_confirmation_does_not_override_other_problems(client, sites, tmp_dir, changes, settings):  # noqa: F811
+    """確認只代表是這張卡，不代表知道價格，也不代表是露天心選賣家"""
+    _set_listings(sites, tmp_dir)
+    await _save_cart(client)
+    await _calculate(client, "run")
+    _edit_searched(tmp_dir, "unclear", **changes)
+    await _save_cart(client, confirmed_listings=[CONFIRMED], **settings)
+    _, results = await _calculate(client)
+    assert _bought(results) == ["cheap"]
+    [listing] = (await client.get("/api/projects/a/listings")).json()
+    assert (listing["decision"], listing["can_confirm"]) == ("", False)
 
 
 async def test_new_card_number_must_be_searched_first(client, sites, tmp_dir):  # noqa: F811

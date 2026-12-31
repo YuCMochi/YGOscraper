@@ -145,9 +145,13 @@ const ResultsPage = () => {
 
             <ApiErrorBanner error={actionError} onDismiss={() => setActionError(null)} />
             {running && <RunProgress progress={progress} onCancel={() => cancel().catch(setActionError)} />}
-            {hasChanges && !running && (
-                <div className="sticky top-0 z-10 flex items-center justify-between gap-4 p-3 rounded-xl border bg-surface border-amber-500/50">
-                    <span className="text-sm">你的決定已經存好，重新計算後才會反映在下面的方案。不用重新搜尋露天。</span>
+            {!running && (
+                <div className={`flex items-center justify-between gap-4 p-3 rounded-xl border bg-surface ${hasChanges ? 'sticky top-0 z-10 border-amber-500/50' : 'border-slate-700'}`}>
+                    <span className="text-sm">
+                        {hasChanges
+                            ? '你的決定已經存好，重新計算後才會反映在下面的方案。不用重新搜尋露天。'
+                            : '在專案頁改了張數、封鎖賣家等設定後，可以用上次搜尋到的商品重新計算，不用重新搜尋露天。'}
+                    </span>
                     <button onClick={handleRecalculate} className="flex-shrink-0 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg font-bold">
                         重新計算
                     </button>

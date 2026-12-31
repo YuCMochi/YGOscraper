@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.config import ruten_item_url
 from app.services import run_service, storage
+from app.services.cleaner_service import can_confirm
 from app.services.version_matcher import UNCLEAR
 
 router = APIRouter(prefix="/api", tags=["listings"])
@@ -23,7 +24,7 @@ def get_listings(project_name: str):
     列出需要使用者決定的商品，便宜的排前面。
 
     decision 是 "confirmed"、"excluded"，或空字串（無法判斷，還沒決定）。
-    can_confirm 是 False 代表抓不到實際價格，不能加入計算。
+    can_confirm 是 False 代表看過商品也不能加入計算，原因在 reason。
     """
     listings = [
         {
@@ -38,7 +39,7 @@ def get_listings(project_name: str):
             "reason": row["reason"],
             "warnings": row["warnings"],
             "decision": row.get("decision", ""),  # 舊的檔案沒有這個欄位
-            "can_confirm": row["alt_price"] != "True",
+            "can_confirm": can_confirm(row),
         }
         for row in storage.get_judged_listings(project_name)
         if row.get("decision") or (row["verdict"] == UNCLEAR and int(row["stock_qty"]) > 0)
