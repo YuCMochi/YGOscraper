@@ -82,6 +82,15 @@ def _run() -> None:
         _show_error("這台電腦缺少 Microsoft Edge WebView2，請重新執行 YGOscraper 安裝檔。")
         return
 
+    # 這兩個環境變數只有 installer/e2e.mjs 會設定
+    debug_port = os.environ.get("YGOSCRAPER_DEBUG_PORT")  # 讓測試能操作視窗
+    if fake_sites := os.environ.get("YGOSCRAPER_FAKE_SITES"):  # 用假的露天和 Konami 測試
+        from app import config
+
+        # 其他模組載入時就會讀這些網址，所以要在 import server 之前改
+        config.RUTEN_API_BASE_URL = config.RUTEN_ITEMS_API_BASE_URL = fake_sites
+        config.KONAMI_DB_BASE_URL = f"{fake_sites}/konami"
+
     from server import app
 
     mount_frontend(app)
@@ -96,8 +105,7 @@ def _run() -> None:
         time.sleep(0.05)
 
     port = listener.getsockname()[1]
-    # 只有 installer/e2e.mjs 會設定，讓測試能操作視窗；平常是 None，不會開這個連接埠
-    webview.settings["REMOTE_DEBUGGING_PORT"] = os.environ.get("YGOSCRAPER_DEBUG_PORT")
+    webview.settings["REMOTE_DEBUGGING_PORT"] = debug_port
     webview.create_window(TITLE, f"http://127.0.0.1:{port}/", width=1280, height=860)
     webview.start()
 

@@ -1,6 +1,7 @@
 ; Inno Setup 設定。用法見 .github/workflows/windows-installer.yml
 ; 需要先把這些檔案放在 build\ 底下：
 ;   ChineseTraditional.isl、MicrosoftEdgeWebview2Setup.exe
+; THIRD_PARTY_LICENSES.txt 由 ygoscraper.spec 產生
 
 [Setup]
 ; AppId 決定新版會不會蓋掉舊版，發佈後不能改
@@ -28,6 +29,9 @@ WizardStyle=modern
 [Languages]
 Name: "zh_TW"; MessagesFile: "compiler:Default.isl,build\ChineseTraditional.isl"
 
+[Messages]
+ConfirmUninstall=確定要移除 %1 嗎？%n%n你的專案和設定會保留在 %LOCALAPPDATA%\YGOscraper，不需要的話可以自己刪除。
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 
@@ -37,6 +41,7 @@ Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "dist\YGOscraper\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "build\THIRD_PARTY_LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: WebView2Missing
 
 [Icons]

@@ -1,7 +1,10 @@
 /**
  * e2e.mjs - 在沒有 Python 的 Windows 上測安裝檔
  * ==============================================
- * 用法：node installer/e2e.mjs <舊版安裝檔> <新版安裝檔> <新版版本號>
+ * 用法：node installer/e2e.mjs <舊版安裝檔> <新版安裝檔> <新版版本號> [--live]
+ *
+ * 露天和 Konami 預設用 fake_sites.mjs 的假資料，加上 --live 才連到真的網站。
+ * 卡庫一律從 GitHub 下載。
  *
  * 流程：安裝舊版 → 搬移 v0.4.3 的資料 → 在視窗裡搜尋、計算 → 更新 → 移除 → 裝到中文路徑再跑一次。
  * 會用到真正的使用者資料夾，只能在用完就丟的電腦上執行。
@@ -15,8 +18,10 @@ import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
+import { FAKE_CARD, FAKE_TOTAL, startFakeSites } from './fake_sites.mjs';
 
-const [oldSetup, newSetup, newVersion] = process.argv.slice(2);
+const [oldSetup, newSetup, newVersion, mode] = process.argv.slice(2);
+const LIVE = mode === '--live';
 const DEBUG_PORT = 9222;
 const LOCAL = process.env.LOCALAPPDATA;
 const INSTALL_DIR = path.join(LOCAL, 'Programs', 'YGOscraper');
@@ -26,8 +31,8 @@ const UNINSTALL_KEY =
     'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{6C5C0C0E-6C0B-4B57-9C39-5B1D1B0E8A47}_is1';
 const SHOTS = path.resolve('e2e-screenshots');
 
-// 卡號少，爬得快
-const CARD = '海晶少女 藍水晶之心';
+// 真實網站選卡號少的卡，查詢次數最少
+const CARD = LIVE ? '海晶少女 藍水晶之心' : FAKE_CARD;
 const WEBVIEW2_KEY = 'Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
 // v0.4.3 實際產生的檔案內容
@@ -81,6 +86,21 @@ function snapshot(dir) {
     );
 }
 
+/** 某個程式所有視窗上的文字 */
+function windowText(processName) {
+    const script = `
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $ids = (Get-Process | Where-Object Name -match '${processName}').Id
+        $all = [Windows.Automation.Condition]::TrueCondition
+        [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $all) |
+            Where-Object { $ids -contains $_.Current.ProcessId } |
+            ForEach-Object { $_.FindAll('Descendants', $all) } | ForEach-Object { $_.Current.Name }`;
+    const text = spawnSync('powershell', ['-NoProfile', '-Command', script], { timeout: 30000 }).stdout.toString();
+    console.log(text);
+    return text;
+}
+
 /** 每半秒檢查一次，直到 check 回傳有內容的值；check 出錯時當作還沒完成 */
 async function waitUntil(description, check, seconds = 60) {
     let cause;
@@ -98,7 +118,7 @@ async function waitUntil(description, check, seconds = 60) {
 
 async function launch(dir, env = {}) {
     const app = spawn(path.join(dir, 'YGOscraper.exe'), {
-        env: { ...process.env, YGOSCRAPER_DEBUG_PORT: DEBUG_PORT, ...env },
+        env: { ...process.env, YGOSCRAPER_DEBUG_PORT: DEBUG_PORT, YGOSCRAPER_FAKE_SITES: fakeSites, ...env },
     });
     app.exited = new Promise((resolve) => app.on('exit', resolve));
     app.browser = await waitUntil('開啟視窗', () => {
@@ -119,8 +139,9 @@ async function close(app) {
     assert.equal(code, 0, `關閉視窗後的結束代碼是 ${code}`);
 }
 
-/** 露天或 Konami 沒有正常回應，不是安裝檔的問題：在 Actions 上顯示警告，跳過剩下的檢查 */
+/** 真的露天或 Konami 沒有正常回應，不是安裝檔的問題：在 Actions 上顯示警告，跳過剩下的檢查 */
 function warnExternal(reason) {
+    assert.ok(LIVE, reason);
     console.log(`::warning title=外部網站沒有正常回應，沒有測到完整的計算::${reason}`);
 }
 
@@ -172,6 +193,7 @@ async function buyOneCard(app, shot) {
     } else {
         assert.equal(items.reduce((n, i) => n + i.buy_count, 0), 1);
         assert.equal(items[0].card_name_zh, CARD);
+        if (!LIVE) assert.equal(result.total_cost, FAKE_TOTAL);
     }
     return { project, calculated: true };
 }
@@ -185,6 +207,7 @@ async function assertLegacyData(app) {
 }
 
 fs.mkdirSync(SHOTS, { recursive: true });
+const fakeSites = LIVE ? '' : await startFakeSites();
 let app;
 process.on('uncaughtException', async (error) => {
     console.error(error);
@@ -202,6 +225,10 @@ step('安裝舊版');
 assert.equal(runSetup(oldSetup), 0);
 assert.ok(fs.existsSync(SHORTCUT), '開始功能表沒有捷徑');
 assert.ok(registryHas(UNINSTALL_KEY), '「已安裝的應用程式」裡沒有這個程式');
+const licenses = fs.readFileSync(path.join(INSTALL_DIR, 'THIRD_PARTY_LICENSES.txt'), 'utf8');
+for (const name of ['Python', 'WebView2 SDK', 'pandas', 'highspy', 'pywebview', 'proxy_tools', 'react-dom']) {
+    assert.ok(licenses.includes(name), `授權檔裡沒有 ${name}`);
+}
 
 step('把 v0.4.3 的 data 資料夾（含唯讀檔）放在程式資料夾，第一次開啟時搬移');
 const legacyDir = path.join(INSTALL_DIR, '_internal', 'data');
@@ -224,10 +251,14 @@ assert.ok(ports.length > 0 && ports.every((p) => p.startsWith('127.0.0.1:')), `�
 step('搜尋和計算');
 const { project, calculated } = await buyOneCard(app, 'old');
 
-step('程式開著時，再開一次不會多一個視窗，也不能更新');
+step('程式開著時，再開一次不會多一個視窗，也不能更新或移除');
 assert.equal(spawnSync(path.join(INSTALL_DIR, 'YGOscraper.exe')).status, 0);
 assert.equal(app.exitCode, null);
 assert.notEqual(runSetup(newSetup), 0, '程式還開著時不該更新');
+runSetup(path.join(INSTALL_DIR, 'unins000.exe'));
+await sleep(5000); // 移除程式會換到暫存資料夾繼續執行，要多等一下才看得出有沒有真的移除
+assert.ok(registryHas(UNINSTALL_KEY) && fs.existsSync(path.join(INSTALL_DIR, 'YGOscraper.exe')), '程式還開著時不該移除');
+assert.equal(app.exitCode, null);
 const { version: oldVersion } = await app.get('/api/version');
 assert.notEqual(oldVersion, newVersion);
 await close(app);
@@ -250,6 +281,14 @@ if (calculated) {
     await app.page.getByRole('button', { name: '執行爬蟲' }).waitFor();
 }
 await close(app);
+
+step('移除前說明資料還在');
+// 移除程式會換成暫存資料夾裡的 _unins.tmp 或 _iu14D2N.tmp 繼續執行
+const uninstaller = '^(unins000|_unins|_iu)';
+spawn(path.join(INSTALL_DIR, 'unins000.exe'), { stdio: 'ignore' });
+await waitUntil('確認訊息寫出資料的位置', () => windowText(uninstaller).includes('%LOCALAPPDATA%\\YGOscraper'));
+execFileSync('powershell', ['-NoProfile', '-Command', `Get-Process | Where-Object Name -match '${uninstaller}' | Stop-Process -Force`]);
+assert.ok(fs.existsSync(path.join(INSTALL_DIR, 'YGOscraper.exe')));
 
 step('移除');
 before = snapshot(DATA_HOME);

@@ -1,11 +1,11 @@
 name: Windows Installer
 
 on:
+  workflow_dispatch:
   push:
     branches: [dev]
-  # 測試會連到真實網站，所以只有改到打包相關的檔案時才在 PR 上跑
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
     paths:
       - .github/workflows/windows-installer.yml
       - installer/**
@@ -15,7 +15,7 @@ on:
       - app/services/migration.py
       - requirements.txt
 
-# 每次都會連到露天，所以同一個分支有新的推送時，取消舊的執行
+# 同一個分支有新的推送時，取消舊的執行
 concurrency:
   group: windows-installer-${{ github.ref }}
   cancel-in-progress: true
@@ -122,9 +122,12 @@ jobs:
           Remove-Item -Recurse -Force C:\hostedtoolcache\windows\Python -ErrorAction SilentlyContinue
       - name: Test installer
         timeout-minutes: 15
+        env:
+          # 平常用假的露天資料，只有手動執行和要合併到 main（發佈前）時才連真的露天
+          MODE: ${{ (github.event_name == 'workflow_dispatch' || github.base_ref == 'main') && '--live' || '' }}
         run: |
           npm install --no-save --prefix installer playwright-core@1.66.1
-          node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }}
+          node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }} $env:MODE
       - name: Show app log
         if: always()
         shell: pwsh
