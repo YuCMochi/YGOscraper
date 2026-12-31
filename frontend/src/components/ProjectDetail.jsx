@@ -18,6 +18,22 @@ const RUN_STEPS = {
 // 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號約需要 1 到 5 分鐘，露天沒有要求放慢
 const MANY_NUMBERS = 60;
 
+/**
+ * 把目標卡號整理成畫面上的標籤。同卡號同罕貴度列了兩次，代表它有原圖和異圖兩種圖案，
+ * 合成一個標籤並讓使用者選圖案。indexes 是在 target_card_numbers 裡的位置。
+ */
+const groupTargets = (targets) => {
+    const groups = new Map();
+    targets.forEach((target, index) => {
+        // 舊資料的卡號是純字串，沒有罕貴度
+        const info = typeof target === 'string' ? { card_number: target } : target;
+        const key = `${info.card_number}/${info.rarity_id ?? ''}`;
+        if (groups.has(key)) groups.get(key).indexes.push(index);
+        else groups.set(key, { ...info, isManual: typeof target === 'string', indexes: [index] });
+    });
+    return [...groups.values()];
+};
+
 const ProjectDetail = () => {
     const { projectId } = useParams();
     const navigate = useNavigate();
@@ -168,18 +184,38 @@ const ProjectDetail = () => {
     // 新增卡號
     const addCardId = (index, id) => {
         if (!id) return;
+        const number = id.toUpperCase();
         const newCart = [...cart.shopping_cart];
-        if (!newCart[index].target_card_numbers.includes(id)) {
-            newCart[index].target_card_numbers.push(id.toUpperCase());
+        if (!newCart[index].target_card_numbers.includes(number)) {
+            newCart[index].target_card_numbers.push(number);
         }
         setCart({ ...cart, shopping_cart: newCart });
     };
 
     // 移除卡號
-    const removeCardId = (itemIndex, idIndex) => {
+    const removeCardId = (itemIndex, group) => updateItem(
+        itemIndex,
+        'target_card_numbers',
+        cart.shopping_cart[itemIndex].target_card_numbers.filter((_, i) => !group.indexes.includes(i)),
+    );
+
+    // 指定原圖或異圖，空字串代表都可以
+    const setArt = (itemIndex, group, art) => updateItem(
+        itemIndex,
+        'target_card_numbers',
+        cart.shopping_cart[itemIndex].target_card_numbers.map(
+            (target, i) => (group.indexes.includes(i) ? { ...target, art } : target)
+        ),
+    );
+
+    // Konami 編號配到別張卡：清掉編號和查到的卡號，讓使用者自己輸入
+    const clearWrongCid = (itemIndex) => {
         const newCart = [...cart.shopping_cart];
-        newCart[itemIndex].target_card_numbers.splice(idIndex, 1);
+        newCart[itemIndex] = {
+            ...newCart[itemIndex], cid: null, cid_guessed: false, target_card_numbers: [],
+        };
         setCart({ ...cart, shopping_cart: newCart });
+        setNumberInputIndex(itemIndex);
     };
 
     if (loading) return <div className="p-8 text-center text-text-muted">正在載入專案...</div>;
@@ -374,41 +410,62 @@ const ProjectDetail = () => {
 
                                     {/* 下半部：目標卡號與稀有度標籤 */}
                                     <div className="mt-auto pt-2">
+                                        {item.cid_guessed && (
+                                            <p className="text-sm text-amber-400 mb-2">
+                                                這張新卡的卡號是用效果文字比對出來的，可能配到別張卡。請
+                                                <a
+                                                    href={`https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=${item.cid}&request_locale=ja`}
+                                                    target="_blank" rel="noopener noreferrer" className="underline mx-1"
+                                                >看 Konami 官網的這張卡</a>
+                                                確認。
+                                                <button onClick={() => updateItem(idx, 'cid_guessed', false)} className="underline mx-1">沒有錯</button>
+                                                <button onClick={() => clearWrongCid(idx)} className="underline mx-1">不對，我自己輸入卡號</button>
+                                            </p>
+                                        )}
                                         <div className="flex flex-wrap gap-1.5 items-center">
                                             <span className="text-xs text-text-muted font-medium mr-1">目標版本:</span>
                                             {item.target_card_numbers.length === 0 ? (
                                                 <span className="text-xs text-danger/80 bg-danger/10 px-2 py-0.5 rounded italic">未指定卡號，爬蟲將跳過此卡</span>
                                             ) : (
-                                                item.target_card_numbers.map((cardObj, idIdx) => {
-                                                    // 舊資料相容：如果是字串，轉為物件形式
-                                                    const isString = typeof cardObj === 'string';
-                                                    const displayNum = isString ? cardObj : cardObj.card_number;
-                                                    const rarityId = isString ? null : cardObj.rarity_id;
+                                                groupTargets(item.target_card_numbers).map((group) => {
+                                                    const rarityId = group.rarity_id;
 
                                                     // 用 rid 查表取得稀有度樣式
                                                     const rarityStyle = getRarityStyle(rarityId);
                                                     const rarityInfo = getRarityInfo(rarityId);
                                                     // tooltip 三行內容
-                                                    const tooltipLines = isString
+                                                    const tooltipLines = group.isManual
                                                         ? ['手動指定卡號']
                                                         : [
                                                             rarityInfo.zh,
                                                             rarityInfo.full,
-                                                            cardObj.pack_name,
+                                                            group.pack_name,
                                                           ];
 
                                                     return (
                                                         <div
-                                                            key={idIdx}
+                                                            key={group.indexes[0]}
                                                             className="relative group/tag flex items-center text-xs px-2 py-1 rounded border transition-colors cursor-default"
                                                             style={rarityStyle}
                                                         >
-                                                            <span className="font-mono">{displayNum}</span>
+                                                            <span className="font-mono">{group.card_number}</span>
                                                             {rarityId && (
                                                                 <span className="ml-1.5 opacity-75 font-medium">{rarityInfo.short}</span>
                                                             )}
+                                                            {!group.isManual && group.indexes.length > 1 && (
+                                                                <select
+                                                                    value={group.art ?? ''}
+                                                                    onChange={(e) => setArt(idx, group, e.target.value)}
+                                                                    className="ml-1.5 bg-slate-900 text-white rounded px-1"
+                                                                    title="這個版本有兩種圖案"
+                                                                >
+                                                                    <option value="">原圖異圖都可</option>
+                                                                    <option value="原圖">只要原圖</option>
+                                                                    <option value="異圖">只要異圖</option>
+                                                                </select>
+                                                            )}
                                                             <button
-                                                                onClick={(e) => { e.stopPropagation(); removeCardId(idx, idIdx); }}
+                                                                onClick={(e) => { e.stopPropagation(); removeCardId(idx, group); }}
                                                                 className="ml-1.5 -mr-0.5 opacity-50 hover:opacity-100 hover:text-danger focus:outline-none transition-opacity"
                                                             >×</button>
                                                             {/* 自訂 tooltip */}

@@ -46,6 +46,8 @@ class CartItemFull(BaseModel):
     passcode: Optional[str] = None                                       # YGOPro 的 Passcode (8位數ID)
     cid: Optional[int] = None                                           # Konami 官方資料庫 ID (用於爬卡號)
 
+    cid_guessed: bool = False                                           # cid 是比對出來的，可能配錯
+
     # 卡片屬性（從 cards.cdb 取得）
     type: Optional[int] = None                                          # 卡片類型 (以位元旗標儲存)
     atk: Optional[int] = None                                          # 攻擊力
