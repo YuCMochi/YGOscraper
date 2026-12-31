@@ -1,0 +1,5883 @@
+[
+ {
+  "id": "Q001",
+  "scenario": "複數選項",
+  "verdict": "unclear",
+  "reasons": [
+   "random"
+  ],
+  "korean_print": false,
+  "note": "寫明普卡版本隨機，圖片卡號為SD44",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TT01-JPA09",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22226560847509_262636349384770",
+   "product_name": "【CardMaster】遊戲王 TT01-JPB11、TT01-JPA09、CH03-JP024 灰流麗 (普卡) [普卡版本隨機，指定版本請洽露露通]",
+   "seller_id": "9263339",
+   "price": 30,
+   "alt_price": false,
+   "stock_qty": 36,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "普卡版本隨機，指定版本請洽露露通",
+   "post_time": "2022/06/27 18:57:04",
+   "image_url": "/g1/e/96/95/22226560847509_797_m.jpg"
+  }
+ },
+ {
+  "id": "Q003",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "賣的是卡套",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22434392065257_243468899069604",
+   "product_name": "【冰馨】遊戲王 S：P 小夜 偽裝舞會 化妝舞孃 卡套=AGOV-JP046 QCAC-JP069 LOCH-JP028 [卡套 (70入)]",
+   "seller_id": "18098297",
+   "price": 365,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "卡套 (70入)",
+   "post_time": "2024/08/20 22:23:56",
+   "image_url": "/g5/316/88e/buyfree2/9/98/e9/22434392065257_955_m.jpg"
+  }
+ },
+ {
+  "id": "Q004",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "賣的是YCSJ卡套",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22348292102241_265047231750800",
+   "product_name": "[九四賣客] 遊戲王 DABL-JP030 迷宮城的白銀姬 YCSJ 卡套 5張一組 未使用 備牌 額外牌組 [卡套 買5張送1張]",
+   "seller_id": "11329716",
+   "price": 119,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "卡套 買5張送1張",
+   "post_time": "2023/12/03 22:13:25",
+   "image_url": "/g1/f/70/61/22348292102241_251_m.jpg"
+  }
+ },
+ {
+  "id": "Q005",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "RC04-JP009 斜鑽，圖片為斜向鑽紋",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "15",
+   "rarity": "EXSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22527046226053",
+   "product_name": "【文化卡鋪】RC04-JP009 灰流晴 灰流麗 (斜鑽) ",
+   "seller_id": "6116089",
+   "price": 400,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2025/07/03 12:09:05",
+   "image_url": "/g1/c/e0/85/22527046226053_527_m.jpg"
+  }
+ },
+ {
+  "id": "Q008",
+  "scenario": "韓紙或外文版",
+  "verdict": "unclear",
+  "reasons": [
+   "conflict"
+  ],
+  "korean_print": true,
+  "note": "標題註明韓版；標題TT02-JPA26但圖片印SD47-JP031",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22521626857118",
+   "product_name": "福川的遊戲王 TT02-JPA26 無限泡影 普卡（韓）",
+   "seller_id": "13896120",
+   "price": 301,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/05/23 21:51:03",
+   "image_url": "/g4/a9f/c1b/evagreen119/7/de/9e/22521626857118_476_m.jpg"
+  }
+ },
+ {
+  "id": "Q009",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 MACR-JP036 亮面",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "MACR-JP036",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22432254328995",
+   "product_name": "日紙 MACR-JP036 灰流晴 亮面",
+   "seller_id": "13921660",
+   "price": 190,
+   "alt_price": false,
+   "stock_qty": 8,
+   "shipping_cost": 75,
+   "shipping_methods": "{\"SEVEN_COD\": 75, \"SEVEN\": 75, \"FAMI_COD\": 75, \"FAMI\": 75, \"HILIFE_COD\": 75, \"HILIFE\": 75}",
+   "option_name": "",
+   "post_time": "2024/08/05 21:47:57",
+   "image_url": "/g4/720/f23/jasewesley/e/54/a3/22432254328995_526_m.jpg"
+  }
+ },
+ {
+  "id": "Q010",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "DIY自製同人卡",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "MACR-JP036",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22523763561226",
+   "product_name": "玩具主義) 遊戲王 MACR-JP036 灰流晴 異圖 日文全鑽 DIY自製卡《實品拍攝》代卡 手工同人卡",
+   "seller_id": "3078305",
+   "price": 100,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 80, \"SEVEN\": 60, \"FAMI_COD\": 80, \"FAMI\": 60, \"HILIFE_COD\": 100, \"HILIFE\": 80, \"POST\": 200}",
+   "option_name": "",
+   "post_time": "2025/06/06 13:12:52",
+   "image_url": "/g2/3/63/0a/22523763561226_993_m.jpg"
+  }
+ },
+ {
+  "id": "Q011",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題金亮，目標是QCSE",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "QCAC-JP050",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22508787172953",
+   "product_name": "【咪狗卡舖】遊戲王 QCAC-JP050 灰流晴 (金亮)",
+   "seller_id": "11213865",
+   "price": 69,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66}",
+   "option_name": "",
+   "post_time": "2025/02/22 23:08:15",
+   "image_url": "/g1/1/9e/59/22508787172953_234_m.jpg"
+  }
+ },
+ {
+  "id": "Q012",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 QCAC-JP018 25th金鑽，圖案不限",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22635520293807",
+   "product_name": "(流天遊戲王) 日紙美品 QCAC-JP018 黑魔導 SJMP版 (異圖.25th金鑽)",
+   "seller_id": "11561843",
+   "price": 229,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"MAPLE\": 80, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2026/08/30 14:46:12",
+   "image_url": "/g1/8/ff/af/22635520293807_190_m.jpg"
+  }
+ },
+ {
+  "id": "Q013",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SD47-JP015 普卡，圖片卡號相符",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22447258932345",
+   "product_name": "【海克力斯】日紙 SD47-JP015 灰流烏拉拉 普卡 N",
+   "seller_id": "11909859",
+   "price": 45,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2024/11/19 00:54:00",
+   "image_url": "/g1/a/84/79/22447258932345_132_m.jpg"
+  }
+ },
+ {
+  "id": "Q014",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP018 金鑽，圖案不限",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22510854837803",
+   "product_name": ">貓腳印遊樂園<【YGO】QCAC-JP018 黑魔導 (異圖金鑽)",
+   "seller_id": "6383483",
+   "price": 240,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 65, \"HILIFE\": 65, \"POST\": 100}",
+   "option_name": "",
+   "post_time": "2025/03/06 14:00:13",
+   "image_url": "/g1/3/ca/2b/22510854837803_834_m.jpg"
+  }
+ },
+ {
+  "id": "Q016",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "賣的是卡片隔板",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22249826705883_225205916540876",
+   "product_name": "萬隆達*遊戲王 寶可夢 備牌盒 卡盒 隔板 卡擋 搜:RC04-JP008 DABL-JP030 [綠]",
+   "seller_id": "5701684",
+   "price": 8,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 56,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 56, \"HILIFE\": 56, \"POST\": 80}",
+   "option_name": "綠",
+   "post_time": "2022/12/10 18:41:36",
+   "image_url": "/g1/7/a1/db/22249826705883_472_m.jpg"
+  }
+ },
+ {
+  "id": "Q017",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "賣的是卡盒",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "16",
+   "rarity": "CR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22345101506133",
+   "product_name": "【冰馨】遊戲王 灰流 100張 卡盒 100+ 備牌盒 搜:SD44-JP014 RC04-JP009 RC03",
+   "seller_id": "18098297",
+   "price": 499,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "",
+   "post_time": "2023/11/08 23:04:57",
+   "image_url": "https://gcs.rimg.com.tw/g5/316/88e/buyfree2/2/ce/55/22345101506133_866.jpg"
+  }
+ },
+ {
+  "id": "Q019",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "標題列三個卡號，圖片印QCDB-JP052，選項亮面原圖",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22449382473008_250988369276858",
+   "product_name": "[TMG 商鋪] [YGO] QCDB-JP052 QCAC-JP015 RC03-JP040 墓穴的指名者 亮面 半鑽 [初期傷 原圖 亮面]",
+   "seller_id": "4697219",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 59,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 59, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 60}",
+   "option_name": "初期傷 原圖 亮面",
+   "post_time": "2024/12/07 22:12:15",
+   "image_url": "/g2/d/2d/30/22449382473008_776_m.jpg"
+  }
+ },
+ {
+  "id": "Q020",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項與圖片都是TT01-JPA09",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22517310769362_251794309700715",
+   "product_name": ">貓腳印遊樂園<【YGO】TT01-JPA09  TT01-JPB11 SD47-JP015 灰流麗 (普卡) [TT01-JPA09]",
+   "seller_id": "6383483",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 65, \"HILIFE\": 65, \"POST\": 100}",
+   "option_name": "TT01-JPA09",
+   "post_time": "2025/04/24 17:46:41",
+   "image_url": "/g2/1/7c/d2/22517310769362_806_m.jpg"
+  }
+ },
+ {
+  "id": "Q021",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SD43-JP041 只有UR，圖片相符",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22148324510013",
+   "product_name": "遊戲王 單卡 SD43-JP041  冰劍龍 幻翠 (全新未使用)",
+   "seller_id": "5266369",
+   "price": 50,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"POST\": 65}",
+   "option_name": "",
+   "post_time": "2021/12/03 00:49:47",
+   "image_url": "/g1/d/f1/3d/22148324510013_985_m.png"
+  }
+ },
+ {
+  "id": "Q022",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "韓紙；DBGV-JP044 普鑽其餘相符",
+  "target": {
+   "card": "強欲而貪欲之壺",
+   "card_number": "DBGV-JP044",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22637590404170",
+   "product_name": "(小越源) 遊戲王(韓紙) DBGV-JP044 強欲而貪欲之壺  (普鑽)  台中可面交",
+   "seller_id": "21157942",
+   "price": 9,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/09/08 00:41:43",
+   "image_url": "/g4/187/6bb/zxc0977471717/c/60/4a/22637590404170_459_m.jpg"
+  }
+ },
+ {
+  "id": "Q023",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題亮面SR，目標是QCSE",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22606147562843",
+   "product_name": "遊戲王 AGOV-JP046 S:P小夜 (亮面)",
+   "seller_id": "3102306",
+   "price": 350,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2026/02/08 18:34:54",
+   "image_url": "/g1/c/5d/5b/22606147562843_961_m.jpg"
+  }
+ },
+ {
+  "id": "Q024",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "標題列三個普卡卡號，圖片印TT01-JPA09",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TT01-JPA09",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22424716568265",
+   "product_name": "(再生卡鋪)遊戲王 TT01-JPA09 TT01-JPC04 TT01-JPB11 灰流麗 灰流 (普卡)",
+   "seller_id": "5611372",
+   "price": 35,
+   "alt_price": false,
+   "stock_qty": 8,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/06/10 12:15:14",
+   "image_url": "/g1/1/1e/c9/22424716568265_518_m.jpg"
+  }
+ },
+ {
+  "id": "Q025",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題金亮UR，目標是浮雕UL",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22334527075651",
+   "product_name": "傷9~ZOO~遊戲王 CROS-JP090 電子龍 無限 金亮 打牌品",
+   "seller_id": "18464459",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 70, \"HILIFE\": 70}",
+   "option_name": "",
+   "post_time": "2023/08/23 13:22:38",
+   "image_url": "/g5/0d3/2eb/bts225/5/b1/43/22334527075651_966_m.jpg"
+  }
+ },
+ {
+  "id": "Q027",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題普卡，圖片亦無鑽紋，目標是普鑽",
+  "target": {
+   "card": "強欲而貪欲之壺",
+   "card_number": "DBGV-JP044",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22636565374324",
+   "product_name": "【這裡有桌遊】遊戲王 DBGV-JP044 強欲而貪欲之壺 (普卡)",
+   "seller_id": "3888254",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 45,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 45}",
+   "option_name": "",
+   "post_time": "2026/09/04 18:44:08",
+   "image_url": "/g2/3/a9/74/22636565374324_963_m.jpg"
+  }
+ },
+ {
+  "id": "Q028",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "RC03-JP040 半鑽，圖片卡號相符",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22601882783265",
+   "product_name": "[九四賣客]  RC03-JP040 墓穴的指名者 半鑽 CG",
+   "seller_id": "11329716",
+   "price": 29,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/01/02 21:46:42",
+   "image_url": "/g1/8/fe/21/22601882783265_360_m.jpg"
+  }
+ },
+ {
+  "id": "Q029",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "bundle",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "捕食植物整套牌料，不是灰流麗",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "MACR-JP036",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22446208459860",
+   "product_name": "[醬小屋] 遊戲王捕食植物 一套 牌組 牌料 DIFO-JP036 DIFO-JP018 MACR-JP010",
+   "seller_id": "7037276",
+   "price": 70,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/11/12 21:59:22",
+   "image_url": "/g2/d/94/54/22446208459860_157_m.jpg"
+  }
+ },
+ {
+  "id": "Q030",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "選項N日版，圖片AGOV-JP055",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22642929759153_264244324004779",
+   "product_name": "全球享✨【龍之星辰】-遊戲王-N 死之罪寶-血蝠 AGOV-JP055 [N日版]",
+   "seller_id": "24917289",
+   "price": 30,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 90}",
+   "option_name": "N日版",
+   "post_time": "2026/10/16 23:39:59",
+   "image_url": "/g4/00d/fe4/ia538/0/93/b1/22642929759153_376_m.jpg"
+  }
+ },
+ {
+  "id": "Q033",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "accessory",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "英文超大卡，非CROS-JP090單卡",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22612294628318",
+   "product_name": "有點名 遊戲王 DUOV CROS-JP090 電子龍 無限 異圖 超大卡",
+   "seller_id": "10371023",
+   "price": 240,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 53,
+   "shipping_methods": "{\"SEVEN_COD\": 63, \"FAMI_COD\": 63, \"HILIFE_COD\": 53}",
+   "option_name": "",
+   "post_time": "2026/03/18 22:16:50",
+   "image_url": "/g2/5/3f/de/22612294628318_821_m.jpg"
+  }
+ },
+ {
+  "id": "Q034",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "賣的是置換融合",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22613369898816_263741982063551",
+   "product_name": "{白の} SPFE-JP041 SD43-JP026 置換融合 普卡 74335036 [SD43-JP026]",
+   "seller_id": "6732699",
+   "price": 3,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "SD43-JP026",
+   "post_time": "2026/03/28 14:20:41",
+   "image_url": "/g2/c/93/40/22613369898816_795_m.jpg"
+  }
+ },
+ {
+  "id": "Q036",
+  "scenario": "只有一種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "賣的是海皇的重裝兵",
+  "target": {
+   "card": "惡魔的宣告",
+   "card_number": "LVP1-JP004",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22303941708829",
+   "product_name": "【GJ遊戲】LVP1-JP050 海皇的重裝兵 普卡 SD23-JP004",
+   "seller_id": "6160152",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST\": 40, \"COD\": 70}",
+   "option_name": "",
+   "post_time": "2023/01/16 22:00:40",
+   "image_url": "/g1/1/b4/1d/22303941708829_360_m.jpg"
+  }
+ },
+ {
+  "id": "Q037",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題SER半鑽，目標是UR",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22648264109622",
+   "product_name": "遊戲王 QCAC-JP018 黑魔導異圖 SER 半鑽 日版 (6330400215297) tay35 ",
+   "seller_id": "9078238",
+   "price": 206,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2026/11/26 16:16:12",
+   "image_url": "/g2/4/4e/36/22648264109622_873_m.jpg"
+  }
+ },
+ {
+  "id": "Q038",
+  "scenario": "複數選項",
+  "verdict": "unclear",
+  "reasons": [
+   "missing_info"
+  ],
+  "korean_print": false,
+  "note": "標題同時寫PR/SER，選項無意義，圖片看似半鑽，不能確定罕貴度",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "20TH-JPC94",
+   "rarity_id": "11",
+   "rarity": "P+UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22414242818503_241453761775990",
+   "product_name": "樂享購遊戲王20TH-JPC94 PR/SER 墓穴的指名者S2B [成為]",
+   "seller_id": "21605745",
+   "price": 1500,
+   "alt_price": false,
+   "stock_qty": 99,
+   "shipping_cost": 0,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SEVEN\": 0, \"SELF_FAMI_COD\": 60, \"HOUSE\": 100, \"COD\": 100}",
+   "option_name": "成為",
+   "post_time": "2024/04/07 18:57:09",
+   "image_url": "/g4/8ae/5d7/clmdbvg2538713/4/45/c7/22414242818503_270_m.jpg"
+  }
+ },
+ {
+  "id": "Q041",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": true,
+  "note": "韓紙普鑽，對應SR14-JP039而非TT02-JPA26普卡",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22424741864105",
+   "product_name": "(白貓貓) 韓紙《普鑽》SR14-JP039 搜 2-JPA26 TT02-JPB22  TT01-JPB26 無限泡影",
+   "seller_id": "7641010",
+   "price": 89,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 58,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 69, \"HILIFE_COD\": 60, \"HILIFE\": 58}",
+   "option_name": "",
+   "post_time": "2024/06/13 18:40:04",
+   "image_url": "/g1/3/1a/a9/22424741864105_562_m.jpg"
+  }
+ },
+ {
+  "id": "Q042",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "賣的是英文版魔式甜點",
+  "target": {
+   "card": "惡魔的宣告",
+   "card_number": "LVP1-JP004",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22228758846914",
+   "product_name": "[台拍遊戲王] OP14-EN004 美英競賽限定 亮面 魔式甜點冰淇淋郵差X1(NM近美品)=LVP1-JP044",
+   "seller_id": "1647792",
+   "price": 259,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 69, \"SEVEN\": 59, \"FAMI_COD\": 69, \"FAMI\": 59, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2022/07/15 20:23:08",
+   "image_url": "/g2/1/65/c2/22228758846914_874_m.JPG"
+  }
+ },
+ {
+  "id": "Q043",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題半鑽，目標是SR",
+  "target": {
+   "card": "屋敷童子",
+   "card_number": "QCAC-JP051",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22334524066849",
+   "product_name": "【源氏卡舖】遊戲王QCAC-jp051 RC03-JP012 PAC1-JP017 異圖 屋敷童子 (半鑽)",
+   "seller_id": "14765715",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2023/08/23 00:10:49",
+   "image_url": "/g4/003/34b/chrisliu510875/7/c8/21/22334524066849_934_m.jpg"
+  }
+ },
+ {
+  "id": "Q044",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": true,
+  "note": "韓紙亮面SR，目標是PSE",
+  "target": {
+   "card": "珠淚雪蓮",
+   "card_number": "POTE-JP014",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22648285302990",
+   "product_name": "(白貓貓) 韓紙《亮面》POTE-JP014 壹世壞 雪蓮",
+   "seller_id": "7641010",
+   "price": 99,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 58,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 69, \"HILIFE_COD\": 60, \"HILIFE\": 58}",
+   "option_name": "",
+   "post_time": "2026/11/29 15:23:48",
+   "image_url": "/g2/7/b0/ce/22648285302990_413_m.jpg"
+  }
+ },
+ {
+  "id": "Q045",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "亞英RC04-AE016金亮",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22608172252119",
+   "product_name": "果泥小舖 '' 遊戲王亞英RC04-AE016 原始生命態 尼比魯 隕石(金亮)EP19-JP067CH01-JP017",
+   "seller_id": "10701465",
+   "price": 45,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 59,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"FAMI_COD\": 66, \"HILIFE_COD\": 66, \"POST\": 59}",
+   "option_name": "",
+   "post_time": "2026/02/18 00:05:47",
+   "image_url": "/g1/a/ab/d7/22608172252119_782_m.jpg"
+  }
+ },
+ {
+  "id": "Q047",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "missing_info"
+  ],
+  "korean_print": false,
+  "note": "標題列三個卡號與兩種罕貴度，無選項，圖片卡號看不清",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22302931779319",
+   "product_name": "[白土豆] 日紙 RC04-JP076 RC03-JP049 QCDB-JP059 無限泡影 (亮面/金亮)",
+   "seller_id": "6873813",
+   "price": 79,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65, \"HILIFE_COD\": 55}",
+   "option_name": "",
+   "post_time": "2023/01/11 02:24:41",
+   "image_url": "/g1/f/66/f7/22302931779319_416_m.jpg"
+  }
+ },
+ {
+  "id": "Q048",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "韓紙；DUNE-JP060銀字其餘相符",
+  "target": {
+   "card": "反逆之罪寶",
+   "card_number": "DUNE-JP060",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22316536750336",
+   "product_name": "【源氏卡舖】韓紙 DUNE-JP060 反逆的罪寶 蛇眼 (銀字)",
+   "seller_id": "14765715",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 12,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2023/04/23 08:19:25",
+   "image_url": "/s6/003/34b/chrisliu510875/5/00/22316536750336_161_m.png"
+  }
+ },
+ {
+  "id": "Q049",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "bundle"
+  ],
+  "korean_print": false,
+  "note": "御三家三張不同卡一組",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22511896000396",
+   "product_name": "遊戲王 日紙 QCAC-JP018 QCAC-JP021 QCAC-JP022 半鑽 御三家",
+   "seller_id": "3102306",
+   "price": 450,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2025/03/11 00:40:29",
+   "image_url": "/g2/2/ab/8c/22511896000396_509_m.jpg"
+  }
+ },
+ {
+  "id": "Q050",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "DABL-JP030 金亮，圖片為原圖（持劍站姿）",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22441921443590",
+   "product_name": "凱蒂卡舖 遊戲王 1110 DABL-JP030 迷宮城的白銀姬  金亮",
+   "seller_id": "10638992",
+   "price": 200,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2024/10/09 19:20:16",
+   "image_url": "/g2/6/e7/06/22441921443590_353_m.jpg"
+  }
+ },
+ {
+  "id": "Q051",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "韓製；AGOV-JP055普卡其餘相符",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22330290081280",
+   "product_name": "【旺四小舖】遊戲王 韓製 AGOV-JP055 死之罪寶-路西耶拉 (普卡)",
+   "seller_id": "9062457",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2023/07/24 17:54:42",
+   "image_url": "/g2/a/4a/00/22330290081280_652_m.jpg"
+  }
+ },
+ {
+  "id": "Q052",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "CROS-JP090 金亮",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22646159399264",
+   "product_name": "【卡牌羅賓漢】CROS-JP090 電子龍無限(金亮)[遊戲王] ",
+   "seller_id": "19396053",
+   "price": 130,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 70, \"HILIFE\": 70, \"COD\": 50}",
+   "option_name": "",
+   "post_time": "2026/11/12 16:32:12",
+   "image_url": "/g5/0eb/2fa/cardrobin/0/f9/60/22646159399264_780_m.jpg"
+  }
+ },
+ {
+  "id": "Q054",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 QCAC-JP069 金鑽",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22509792708641",
+   "product_name": "有點名 遊戲王 日紙 QCAC-JP069 I:P 化妝舞孃 異圖 金鑽",
+   "seller_id": "10371023",
+   "price": 2000,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 53,
+   "shipping_methods": "{\"SEVEN_COD\": 63, \"FAMI_COD\": 63, \"HILIFE_COD\": 53}",
+   "option_name": "",
+   "post_time": "2025/02/24 06:57:04",
+   "image_url": "/g1/0/e0/21/22509792708641_146_m.jpg"
+  }
+ },
+ {
+  "id": "Q058",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 CH01-JP017，圖片卡號相符",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22637597325225",
+   "product_name": "【烙印卡舖】遊戲王 日紙 CH01-JP017 原始生命態尼比魯 (普卡)",
+   "seller_id": "21588962",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2026/09/08 18:14:08",
+   "image_url": "/g4/0f0/ef7/diego0731/5/fb/a9/22637597325225_584_m.jpg"
+  }
+ },
+ {
+  "id": "Q059",
+  "scenario": "只有一種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "conflict"
+  ],
+  "korean_print": false,
+  "note": "標題CH01-JP017普卡，圖片印的卡號為QCAC-JP010",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22545417708746",
+   "product_name": "(EVA)CH01-JP017 原始生命態尼比魯 (普卡)",
+   "seller_id": "6042211",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 8,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2025/11/09 17:13:17",
+   "image_url": "/g2/b/ac/ca/22545417708746_354_m.jpg"
+  }
+ },
+ {
+  "id": "Q061",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SR14-JP039 普鑽，圖片卡號相符",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22345101263032",
+   "product_name": "【森之洋館】遊戲王 遊戲王 SR14-JP039 無限泡影 (普鑽) 初期傷",
+   "seller_id": "12580494",
+   "price": 165,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65}",
+   "option_name": "",
+   "post_time": "2023/11/08 22:11:33",
+   "image_url": "/g2/f/18/b8/22345101263032_305_m.jpg"
+  }
+ },
+ {
+  "id": "Q062",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "賣的是蟲惑的落穴",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22434398232507",
+   "product_name": "【Pandashop】日紙 TDS2-JP031 蟲惑的落穴 (金亮25th鋼印) 搜SD45-JP031",
+   "seller_id": "13434588",
+   "price": 25,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2024/08/21 15:12:42",
+   "image_url": "/g4/f9d/2df/pandapandashop/7/b3/bb/22434398232507_203_m.jpg"
+  }
+ },
+ {
+  "id": "Q063",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "簡中版敵人遙控器",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22044805760963",
+   "product_name": "萬隆達*遊戲王 簡中正版 SD25-SC033 敵人遙控器 (普卡) 搜: SD16-JP018 SR01-JP031",
+   "seller_id": "5701684",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 56,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 56, \"HILIFE\": 56, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2020/10/29 17:46:50",
+   "image_url": "/g1/2/17/c3/22044805760963_972_m.jpg"
+  }
+ },
+ {
+  "id": "Q066",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "bundle"
+  ],
+  "korean_print": false,
+  "note": "三張不同卡套裝",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22649322500500",
+   "product_name": "現貨遊戲王卡牌三張討裝，清演百龍QCCP-JP001、真紅眼黑龍QCCP-JP108、魔術師得弟子QCCP-J",
+   "seller_id": "19510025",
+   "price": 680,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 150}",
+   "option_name": "",
+   "post_time": "2026/12/04 21:04:33",
+   "image_url": "/c1/6ce/fdd/cookejaslyn1/1/94/22649322500500_986_m.jpg"
+  }
+ },
+ {
+  "id": "Q067",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SD43-JP041 金亮日版，圖片相符",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22530298080728",
+   "product_name": "遊戲王 SD43-JP041 冰劍龍米拉傑多 UR 金亮 日本正版(2000265902024) ",
+   "seller_id": "9078238",
+   "price": 24,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2025/07/24 12:10:10",
+   "image_url": "/g2/4/59/d8/22530298080728_974_m.jpg"
+  }
+ },
+ {
+  "id": "Q068",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "賣的是重機貨列車",
+  "target": {
+   "card": "惡魔的宣告",
+   "card_number": "LVP1-JP004",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22245665742432",
+   "product_name": "◎~卡司魔~◎遊戲王 SLF1-JP004 LVP2-JP053 重機貨列車 起重貨車 (亮面) 搜尋 ECE-JP08",
+   "seller_id": "5028664",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2022/11/10 04:52:46",
+   "image_url": "/g2/4/5e/60/22245665742432_170_m.jpg"
+  }
+ },
+ {
+  "id": "Q069",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "bundle"
+  ],
+  "korean_print": false,
+  "note": "三張一套販售",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22330292846539",
+   "product_name": "【衛星區卡鋪】三張一套 1202 AGOV-JP055\t死之罪寶 蝙蝠",
+   "seller_id": "18539737",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2023/07/25 01:16:48",
+   "image_url": "/g5/6f6/5af/satellite-card/4/7b/cb/22330292846539_427_m.jpg"
+  }
+ },
+ {
+  "id": "Q070",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LOCH-JP028 金亮，圖片相符",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "LOCH-JP028",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22609187447314",
+   "product_name": "(窩德卡) 遊戲王  異圖 LOCH-JP028 S:P 小夜 (金亮)",
+   "seller_id": "12661320",
+   "price": 150,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2026/02/26 05:27:00",
+   "image_url": "/g2/d/52/12/22609187447314_404_m.jpg"
+  }
+ },
+ {
+  "id": "Q072",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 CF01-JP100 金亮，圖片卡號相符",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "CF01-JP100",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22510854130225",
+   "product_name": "【91特賣場】遊戲王 日19 日紙 CF01-JP100 冰劍龍 幻翠 (金亮鋼印) 搜SD43-JP041",
+   "seller_id": "10543344",
+   "price": 69,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 60, \"FAMI_COD\": 66, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 50, \"MAPLE\": 70}",
+   "option_name": "",
+   "post_time": "2025/03/06 11:57:32",
+   "image_url": "/g1/8/fe/31/22510854130225_364_m.jpg"
+  }
+ },
+ {
+  "id": "Q073",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "ROTD-JP062 白鑽，圖片為原圖",
+  "target": {
+   "card": "三戰之才",
+   "card_number": "ROTD-JP062",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22505706856860",
+   "product_name": "ROTD-JP062 三戰之才 (銀鑽/稜鑽/白鑽)",
+   "seller_id": "19706886",
+   "price": 790,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2025/02/02 21:11:03",
+   "image_url": "/g5/8a0/ad5/kostornaia/7/b9/9c/22505706856860_626_m.jpg"
+  }
+ },
+ {
+  "id": "Q074",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "選項日版UR，圖片DABL-JP030原圖",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22328195881885_232824645090937",
+   "product_name": "【新品推薦】【DM】DABL-JP030 UR/UTR/SER/PSER 迷宮城的白銀姬-拉比林斯女郎 [日版UR]",
+   "seller_id": "19262803",
+   "price": 500,
+   "alt_price": false,
+   "stock_qty": 100,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SEVEN\": 60, \"SELF_FAMI_COD\": 60, \"FAMI\": 60, \"HOUSE\": 60, \"COD\": 60}",
+   "option_name": "日版UR",
+   "post_time": "2023/07/12 13:51:58",
+   "image_url": "/g5/a96/4e3/a0918379379/3/3b/9d/22328195881885_110_m.jpg"
+  }
+ },
+ {
+  "id": "Q075",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項QCCU-JP182金亮，圖片亦同",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22505702473120_250587100657411",
+   "product_name": "【永昌遊戲王】天霆號 阿宙斯 普卡 金亮 浮雕 半鑽 QCCU-JP182 TT01-JPC33 PHRA-JP045 [QCCU-JP182 金亮]",
+   "seller_id": "9557586",
+   "price": 73,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60}",
+   "option_name": "QCCU-JP182 金亮",
+   "post_time": "2025/01/30 16:25:43",
+   "image_url": "/g2/4/d5/a0/22505702473120_624_m.jpg"
+  }
+ },
+ {
+  "id": "Q077",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項QCAC-JP049浮幽櫻，不是墓穴的指名者",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22010323808638_252097290787952",
+   "product_name": "偉翰玩具 遊戲王  SHVI-JP040 PAC1-JP015 RC02-JP021 RC03-JP009 浮幽櫻 異圖 [QCAC-JP049 半鑽]",
+   "seller_id": "2090041",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 150, \"HOUSE\": 150}",
+   "option_name": "QCAC-JP049 半鑽",
+   "post_time": "2020/03/05 16:58:21",
+   "image_url": "/g2/c/ed/7e/22010323808638_662_m.jpg"
+  }
+ },
+ {
+  "id": "Q082",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCDB-JP059 亮面，圖片卡號相符",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22352476891975",
+   "product_name": "◎~卡司魔~◎ 遊戲王 QCDB-JP059  無限泡影 (亮面)搜尋 FLOD-JP077",
+   "seller_id": "5028664",
+   "price": 159,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2023/12/28 01:34:16",
+   "image_url": "/g1/2/5f/47/22352476891975_931_m.jpg"
+  }
+ },
+ {
+  "id": "Q084",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCCP-JP001 半鑽，圖片相符",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22639708885334",
+   "product_name": "APP STORE ~ QCCP-JP001 青眼白龍  半鑽",
+   "seller_id": "6984735",
+   "price": 699,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 80, \"HILIFE\": 80, \"MAPLE\": 80}",
+   "option_name": "",
+   "post_time": "2026/09/21 17:17:02",
+   "image_url": "/g2/1/d5/56/22639708885334_128_m.jpg"
+  }
+ },
+ {
+  "id": "Q085",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 QCAC-JP018 25th金鑽",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22248779042366",
+   "product_name": "【LCA卡牌】遊戲王 QCAC-JP018 黑魔導 EX版 (25th 金鑽) 日紙 現貨 ! !",
+   "seller_id": "7114369",
+   "price": 450,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"POST\": 70}",
+   "option_name": "",
+   "post_time": "2022/12/01 08:59:20",
+   "image_url": "/g2/5/8e/3e/22248779042366_277_m.jpg"
+  }
+ },
+ {
+  "id": "Q086",
+  "scenario": "韓紙或外文版",
+  "verdict": "unclear",
+  "reasons": [
+   "conflict"
+  ],
+  "korean_print": true,
+  "note": "韓紙；標題TTP1-JP078但圖片印的卡號像QCDB-JP021",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TTP1-JP078",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22526984444684",
+   "product_name": "(白貓貓) 韓紙《半鑽》TTP1-JP078 灰流晴",
+   "seller_id": "7641010",
+   "price": 991,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST\": 120}",
+   "option_name": "",
+   "post_time": "2025/06/27 18:52:09",
+   "image_url": "/g2/e/2b/0c/22526984444684_871_m.jpg"
+  }
+ },
+ {
+  "id": "Q087",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "選項純日製，標題與圖片為CH01-JP017普卡",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22543274910795_254520067144842",
+   "product_name": "【Xin Qi】遊戲王 CH01-JP017 原始生命態尼比魯 (普卡) 純日製/韓質初期白邊 TT02-JPB08 [純日製]",
+   "seller_id": "7239757",
+   "price": 19,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "純日製",
+   "post_time": "2025/10/26 23:48:27",
+   "image_url": "/g1/3/2c/4b/22543274910795_689_m.png"
+  }
+ },
+ {
+  "id": "Q088",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "賣的是卡套",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "21407304558616",
+   "product_name": "◎~卡司魔~◎ 遊戲王 灰流晴 灰流麗 卡套 異圖 正圖 各100入 搜尋 PAC1-JP016 RC03-JP010",
+   "seller_id": "5028664",
+   "price": 589,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2014/07/30 20:30:01",
+   "image_url": "/g2/2/b8/18/21407304558616_770_m.jpg"
+  }
+ },
+ {
+  "id": "Q090",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LOCH-JP028 半鑽，圖片相符",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "LOCH-JP028",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22610202403451",
+   "product_name": "~θ希妲賣場~ 遊戲王 LOCH-JP028 S:P 小夜 (異圖半鑽)",
+   "seller_id": "14640883",
+   "price": 150,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2026/03/02 20:00:03",
+   "image_url": "/g4/9de/05b/fripfatey/0/6e/7b/22610202403451_742_m.jpg"
+  }
+ },
+ {
+  "id": "Q091",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "韓紙；DUNE-JP060銀字其餘相符",
+  "target": {
+   "card": "反逆之罪寶",
+   "card_number": "DUNE-JP060",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22321795368121",
+   "product_name": "【兔子口袋】反逆的罪寶-蛇眼 韓紙 銀字 DUNE-JP060 反逆の罪宝－スネークアイ",
+   "seller_id": "19170587",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2023/05/26 17:40:34",
+   "image_url": "/s6/518/532/nextnds0323/4/b9/22321795368121_794_m.jpg"
+  }
+ },
+ {
+  "id": "Q096",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 QCAC-JP050 25th金鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "QCAC-JP050",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22633375862670",
+   "product_name": "【源氏卡舖】遊戲王 日紙 QCAC-JP050 灰流晴 灰流麗 異圖 (25th 金鑽)",
+   "seller_id": "14765715",
+   "price": 2800,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/08/12 19:12:43",
+   "image_url": "/g4/003/34b/chrisliu510875/7/93/8e/22633375862670_712_m.jpg"
+  }
+ },
+ {
+  "id": "Q097",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "bundle",
+   "language",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "繁中版整副套牌",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22336646582580",
+   "product_name": "萬隆達*遊戲王 繁中版 SD24 炎王的急襲-改 套牌 (全新未開封) 搜:SR14-JP039",
+   "seller_id": "5701684",
+   "price": 450,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 56,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 56, \"HILIFE\": 56, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2023/09/09 11:08:42",
+   "image_url": "/g2/a/cd/34/22336646582580_492_m.jpg"
+  }
+ },
+ {
+  "id": "Q099",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "日紙 20TH-JPC94 半鑽，圖片相符",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "20TH-JPC94",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22513050500496",
+   "product_name": "[愛麗絲卡舖] 20TH-JPC94 墓穴的指名者 (半鑽)日紙搜:QCAC-JP015 QCDB-JP052 RC04",
+   "seller_id": "7580436",
+   "price": 80,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65}",
+   "option_name": "",
+   "post_time": "2025/03/26 11:50:05",
+   "image_url": "/g2/2/f1/90/22513050500496_522_m.jpg"
+  }
+ },
+ {
+  "id": "Q100",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "賣的是RC04-JP076半鑽，QCDB為搜尋字",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22522685796554",
+   "product_name": "《LN卡鋪》RC04-JP076 無限泡影 (半鑽) 搜QCDB-JP059 SD47-JP031 TT02-JPA26",
+   "seller_id": "4878499",
+   "price": 129,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2025/05/29 05:00:14",
+   "image_url": "/g2/6/00/ca/22522685796554_519_m.jpg"
+  }
+ },
+ {
+  "id": "Q101",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "標題列兩個普卡卡號，圖片印FLOD-JP065",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22419486645685",
+   "product_name": "【名人堂】 遊戲王  SR11-JP033 FLOD-JP065 墓穴的指名者 (普卡) ",
+   "seller_id": "10700281",
+   "price": 60,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"POST\": 60}",
+   "option_name": "",
+   "post_time": "2024/05/07 14:46:44",
+   "image_url": "/g1/2/b9/b5/22419486645685_185_m.jpg"
+  }
+ },
+ {
+  "id": "Q102",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "AGOV-JP055 普卡，圖片相符",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22329281206030",
+   "product_name": "「WhiteShop」《普卡》AGOV-JP055 死之罪寶 蝙蝠",
+   "seller_id": "12116338",
+   "price": 9,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2023/07/23 10:54:27",
+   "image_url": "/g2/3/f7/0e/22329281206030_829_m.jpg"
+  }
+ },
+ {
+  "id": "Q103",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是置換融合 SPFE-JP041",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22613369898816_263741982063528",
+   "product_name": "{白の} SPFE-JP041 SD43-JP026 置換融合 普卡 74335036 [SPFE-JP041]",
+   "seller_id": "6732699",
+   "price": 3,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "SPFE-JP041",
+   "post_time": "2026/03/28 14:20:41",
+   "image_url": "/g2/c/93/40/22613369898816_795_m.jpg"
+  }
+ },
+ {
+  "id": "Q104",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP051 金鑽，圖片相符",
+  "target": {
+   "card": "屋敷童子",
+   "card_number": "QCAC-JP051",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22630214457017",
+   "product_name": "有點名 遊戲王 日紙 QCAC-JP051 屋敷童 異圖 金鑽",
+   "seller_id": "10371023",
+   "price": 840,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 53,
+   "shipping_methods": "{\"SEVEN_COD\": 63, \"FAMI_COD\": 63, \"HILIFE_COD\": 53}",
+   "option_name": "",
+   "post_time": "2026/07/24 19:49:31",
+   "image_url": "/g1/8/5a/b9/22630214457017_934_m.jpg"
+  }
+ },
+ {
+  "id": "Q105",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡盒，不是單卡",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "CF01-JP100",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22321779130805_234838369710486",
+   "product_name": "【冰馨】遊戲王 赫之聖女 100張 卡盒 100+ 備牌盒=BPRO-JP024 JP041 CF01白之物語 [赫之聖女卡盒]",
+   "seller_id": "18098297",
+   "price": 449,
+   "alt_price": false,
+   "stock_qty": 7,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70}",
+   "option_name": "赫之聖女卡盒",
+   "post_time": "2023/05/24 16:58:26",
+   "image_url": "/s6/316/88e/buyfree2/1/b5/22321779130805_700_m.png"
+  }
+ },
+ {
+  "id": "Q107",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題寫半鑽，目標是白鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22233074323731",
+   "product_name": "遊戲王 日紙 PAC1-JP016 灰流晴 (半鑽.異圖)",
+   "seller_id": "10378503",
+   "price": 580,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70}",
+   "option_name": "",
+   "post_time": "2022/08/15 15:22:39",
+   "image_url": "/g1/e/75/13/22233074323731_207_m.jpg"
+  }
+ },
+ {
+  "id": "Q108",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "賣 SD47-JP031，目標卡號不在標題",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22523758244352",
+   "product_name": "(撿便宜小舖) SD47-JP031 無限泡影 (普卡) 搜：TT01-JPA26 TT02-JPB22",
+   "seller_id": "17184902",
+   "price": 39,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2025/06/05 23:17:20",
+   "image_url": "/g5/759/9ba/jasper901021/2/42/00/22523758244352_222_m.jpg"
+  }
+ },
+ {
+  "id": "Q110",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "CF01-JP100 25th 金鑽，搜後面是引流",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "CF01-JP100",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22447297170476",
+   "product_name": "APP STORE ~  白之物語  CF01-JP100 冰劍龍 幻翠 (25th金鑽) 搜SD43-JP041",
+   "seller_id": "6984735",
+   "price": 1090,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 80, \"HILIFE\": 80, \"MAPLE\": 80, \"POST\": 80, \"HOUSE\": 100}",
+   "option_name": "",
+   "post_time": "2024/11/23 17:29:33",
+   "image_url": "/g2/1/fc/2c/22447297170476_673_m.jpg"
+  }
+ },
+ {
+  "id": "Q111",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是海皇的重裝兵 SD23-JP004",
+  "target": {
+   "card": "惡魔的宣告",
+   "card_number": "LVP1-JP004",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22431222063344",
+   "product_name": "【崇文社】遊戲王 正刻 SD23-JP004 海皇的重裝兵 (普卡) 搜:LVP1-JP050 ",
+   "seller_id": "2153062",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 65, \"FAMI_COD\": 70, \"FAMI\": 65, \"POST\": 180, \"HOUSE\": 180}",
+   "option_name": "",
+   "post_time": "2024/07/31 17:26:30",
+   "image_url": "/g2/7/34/f0/22431222063344_174_m.jpg"
+  }
+ },
+ {
+  "id": "Q112",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是銀碎（半鑽），目標是浮雕；港版語言不明",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22629167443534_262938080092908",
+   "product_name": "【議價】游戲王 電子龍 無限 CROS-JP090 QCCP-JP026 SER/PGR/UTR/20SER [CROS-JP090 港版银碎]",
+   "seller_id": "23415975",
+   "price": 842,
+   "alt_price": false,
+   "stock_qty": 499,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 60}",
+   "option_name": "CROS-JP090 港版银碎",
+   "post_time": "2026/07/19 17:30:48",
+   "image_url": "/c1/cdc/84a/sheikhcu28623/6/4e/22629167443534_749_m.jpg"
+  }
+ },
+ {
+  "id": "Q113",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是浮幽櫻 RC03-JP009 金亮",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22006275252407",
+   "product_name": "萬隆達* 遊戲王 RC03-JP009 浮幽櫻 (金亮) 搜:SHVI-JP040 RC02-JP021",
+   "seller_id": "5701684",
+   "price": 9,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 56,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 56, \"HILIFE\": 56, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2020/02/08 17:54:20",
+   "image_url": "/g1/8/c0/b7/22006275252407_770_m.jpg"
+  }
+ },
+ {
+  "id": "Q114",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽異圖，目標是亮面",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "QCAC-JP011",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22516212431896",
+   "product_name": "【樂遊wow】日紙 QCAC-JP011 迷宮城的白銀姬 (異圖.半鑽)",
+   "seller_id": "11819259",
+   "price": 249,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 35,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"POST\": 35}",
+   "option_name": "",
+   "post_time": "2025/04/15 19:02:52",
+   "image_url": "/g2/a/30/18/22516212431896_353_m.jpg"
+  }
+ },
+ {
+  "id": "Q115",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP051 金鑽，圖片相符",
+  "target": {
+   "card": "屋敷童子",
+   "card_number": "QCAC-JP051",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22614428801323",
+   "product_name": "【文化卡鋪】QCAC-JP051 屋敷童 異圖 (日紙金鑽)",
+   "seller_id": "6116089",
+   "price": 750,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2026/04/05 14:17:23",
+   "image_url": "/g1/a/25/2b/22614428801323_301_m.jpg"
+  }
+ },
+ {
+  "id": "Q116",
+  "scenario": "整組販售",
+  "verdict": "unclear",
+  "reasons": [
+   "random"
+  ],
+  "korean_print": true,
+  "note": "標題列三個卡號並寫各版本普卡出貨，不保證 SD47；韓紙",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22436606542358",
+   "product_name": "(再生卡舖) SD48-JP017 SD47-JP015 sd35-jp019 灰流麗 韓紙 套牌 各版本普卡出貨",
+   "seller_id": "5611372",
+   "price": 35,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/09/07 14:26:04",
+   "image_url": "/g2/7/d6/16/22436606542358_184_m.jpg"
+  }
+ },
+ {
+  "id": "Q118",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "CROS-JP090 金亮",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22240489192564",
+   "product_name": "遊戲王 CROS-JP090 電子龍 無限 金亮",
+   "seller_id": "9754610",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2022/10/09 18:49:01",
+   "image_url": "/g2/8/7c/74/22240489192564_453_m.png"
+  }
+ },
+ {
+  "id": "Q121",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "選項 ROTD-JP062 金亮，沒寫異圖，圖片是原圖（圖片卡號是 RC04）",
+  "target": {
+   "card": "三戰之才",
+   "card_number": "ROTD-JP062",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22041631086508_243368672279863",
+   "product_name": "偉翰玩具 遊戲王  ROTD-JP062 RC04-JP064 AE 三戰之才 金亮 半鑽 浮雕 雕鑽 [ROTD-JP062 金亮]",
+   "seller_id": "2090041",
+   "price": 50,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 150, \"HOUSE\": 150}",
+   "option_name": "ROTD-JP062 金亮",
+   "post_time": "2020/10/11 19:18:58",
+   "image_url": "/g2/8/67/ac/22041631086508_925_m.jpg"
+  }
+ },
+ {
+  "id": "Q122",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "art"
+  ],
+  "korean_print": false,
+  "note": "DABL-JP030 金亮，但圖片是原圖，目標是異圖",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22301920441952",
+   "product_name": "[KK] 遊戲王  1110 DABL-JP030 迷宮城的白銀姬 (金亮)",
+   "seller_id": "7599548",
+   "price": 259,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 55}",
+   "option_name": "",
+   "post_time": "2023/01/06 00:50:42",
+   "image_url": "/g2/7/9e/60/22301920441952_343_m.jpg"
+  }
+ },
+ {
+  "id": "Q123",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 QCCP-JP026 立體（浮雕）",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22629167443534_262938080092986",
+   "product_name": "【議價】游戲王 電子龍 無限 CROS-JP090 QCCP-JP026 SER/PGR/UTR/20SER [QCCP-JP026 日版立体]",
+   "seller_id": "23415975",
+   "price": 368,
+   "alt_price": false,
+   "stock_qty": 499,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 60}",
+   "option_name": "QCCP-JP026 日版立体",
+   "post_time": "2026/07/19 17:30:48",
+   "image_url": "/c1/cdc/84a/sheikhcu28623/6/4e/22629167443534_749_m.jpg"
+  }
+ },
+ {
+  "id": "Q124",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "POTE-JP014 亮面，圖片是原圖",
+  "target": {
+   "card": "珠淚雪蓮",
+   "card_number": "POTE-JP014",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22217762369120",
+   "product_name": "APP STORE ~ 日19 日紙 POTE-JP014 淚花冠 壹世壞 雪蓮 (亮面)",
+   "seller_id": "6984735",
+   "price": 79,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 80, \"HILIFE\": 80, \"MAPLE\": 80}",
+   "option_name": "",
+   "post_time": "2022/04/28 18:22:12",
+   "image_url": "/g2/c/5a/60/22217762369120_655_m.jpg"
+  }
+ },
+ {
+  "id": "Q125",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "DABL-JP030 凸版浮雕",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22242557334919",
+   "product_name": "喬巴小舖 911-1 日紙 DABL-JP030 迷宮城的白銀姬 (凸版 浮雕98分",
+   "seller_id": "8249791",
+   "price": 200,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 65, \"FAMI_COD\": 70, \"HILIFE_COD\": 65}",
+   "option_name": "",
+   "post_time": "2022/10/21 19:57:28",
+   "image_url": "/g1/d/d5/87/22242557334919_482_m.jpg"
+  }
+ },
+ {
+  "id": "Q128",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是浮雕提豐，不是小夜",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22116971831382_252704163961220",
+   "product_name": "遊戲王 1202 AGOV-JP046 S：P小夜 (亮面) + AGOV-JP042 厄災之星 提豐 (金亮) [日紙浮雕提風]",
+   "seller_id": "11610496",
+   "price": 299,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"HILIFE_COD\": 55, \"HILIFE\": 55}",
+   "option_name": "日紙浮雕提風",
+   "post_time": "2021/04/25 01:00:35",
+   "image_url": "https://gcs.rimg.com.tw/g2/d/b4/56/22116971831382_504.jpg"
+  }
+ },
+ {
+  "id": "Q130",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "LPST-JP009 白鑽；標韓紙，圖片是日文",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22633373724945",
+   "product_name": "【源氏卡舖】遊戲王 韓紙 貼圖包LPST-JP009灰流麗(白鑽)",
+   "seller_id": "14765715",
+   "price": 1999,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/08/12 14:06:03",
+   "image_url": "/g4/003/34b/chrisliu510875/6/f5/11/22633373724945_951_m.jpg"
+  }
+ },
+ {
+  "id": "Q132",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "FLOD-JP065 普卡，選項只是品相",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22338726773549_234436116395502",
+   "product_name": "【露天最低】正刻 日紙  FLOD-JP065 墓穴的指名者 (普卡) 搜 RC03-JP040 RC04-JP058 [98~96%]",
+   "seller_id": "19030936",
+   "price": 105,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 80,
+   "shipping_methods": "{\"SEVEN_COD\": 80, \"SEVEN\": 80, \"FAMI_COD\": 90, \"FAMI\": 90}",
+   "option_name": "98~96%",
+   "post_time": "2023/09/19 21:20:16",
+   "image_url": "/g5/1f4/6e5/upgrad275/7/ff/2d/22338726773549_957_m.jpg"
+  }
+ },
+ {
+  "id": "Q133",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "圖片是 RC04-JP076 金亮，SR14 在搜後面",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22435473127101",
+   "product_name": "【露天最低】RC04-JP076 RC03-JP049 無限泡影(金亮) 搜 SD41-JP037 SR14-JP039",
+   "seller_id": "19030936",
+   "price": 179,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 80,
+   "shipping_methods": "{\"SEVEN_COD\": 80, \"SEVEN\": 80, \"FAMI_COD\": 90, \"FAMI\": 90}",
+   "option_name": "",
+   "post_time": "2024/08/27 23:52:13",
+   "image_url": "/g5/1f4/6e5/upgrad275/9/4a/bd/22435473127101_222_m.jpg"
+  }
+ },
+ {
+  "id": "Q135",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "半鑽，圖片印 DABL-JP030",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22252899789430",
+   "product_name": "【CardMaster】遊戲王 QCAC-JP011、DABL-JP030 迷宮城的白銀姬 (半鑽)",
+   "seller_id": "9263339",
+   "price": 50,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "",
+   "post_time": "2022/12/29 16:39:58",
+   "image_url": "/g2/7/46/76/22252899789430_117_m.jpg"
+  }
+ },
+ {
+  "id": "Q136",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標是金亮",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "21943608582570",
+   "product_name": "（登科卡) CROS-JP090 電子龍 無限 半鑽",
+   "seller_id": "13535529",
+   "price": 800,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2019/10/26 21:39:31",
+   "image_url": "/g3/fe8/e8a/7245ad88/6/99/aa/21943608582570_791_m.jpg"
+  }
+ },
+ {
+  "id": "Q137",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LPST-JP009 半鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22551740054959",
+   "product_name": "【Yu-Gi-Oh!】遊戲王 LPST-JP009 灰流晴《半鑽》＊拆封即入套＊",
+   "seller_id": "6024330",
+   "price": 250,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70}",
+   "option_name": "",
+   "post_time": "2025/12/16 07:41:14",
+   "image_url": "/g1/7/21/af/22551740054959_749_m.jpg"
+  }
+ },
+ {
+  "id": "Q139",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 TTP1-JP086 銀字",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22246714864242_261028965184495",
+   "product_name": "偉翰玩具 遊戲王  FLOD-JP065 RC03-JP040 RC04-JP058 QCAC-JP015 墓穴的指名者 [TTP1-JP086 銀字]",
+   "seller_id": "2090041",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 150, \"HOUSE\": 150}",
+   "option_name": "TTP1-JP086 銀字",
+   "post_time": "2022/11/18 20:29:29",
+   "image_url": "/g2/c/b2/72/22246714864242_720_m.jpg"
+  }
+ },
+ {
+  "id": "Q140",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "PHRA-JP045 雷射",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "7",
+   "rarity": "HR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22412077096358",
+   "product_name": "【源氏卡舖】(日13)特價 日紙PHRA-JP045 天霆號 阿宙斯 (雷射)",
+   "seller_id": "14765715",
+   "price": 400,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/03/19 16:50:36",
+   "image_url": "/g4/003/34b/chrisliu510875/d/f9/a6/22412077096358_515_m.jpg"
+  }
+ },
+ {
+  "id": "Q141",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "accessory",
+   "bundle"
+  ],
+  "korean_print": false,
+  "note": "同人卡，三張一組",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22402571309599_240242960447318",
+   "product_name": "【冰馨】同人卡 I:P 化妝舞孃 萊娜(白鑽)=PAC1-JP034 QCCU-JP191 異圖 QCAC-JP069 [萊娜 (白鑽) (三張一組) 遊戲王同人卡]",
+   "seller_id": "18098297",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "萊娜 (白鑽) (三張一組) 遊戲王同人卡",
+   "post_time": "2024/01/09 23:31:24",
+   "image_url": "/g5/316/88e/buyfree2/3/12/1f/22402571309599_392_m.jpg"
+  }
+ },
+ {
+  "id": "Q142",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LPST-JP009 白鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22605082304596",
+   "product_name": "「星辰卡舖」遊戲王 LPST-JP009 灰流麗 (白鑽) ",
+   "seller_id": "21659326",
+   "price": 3890,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/01/27 00:06:05",
+   "image_url": "/g4/4fa/d72/iffyart/d/d0/54/22605082304596_917_m.jpg"
+  }
+ },
+ {
+  "id": "Q143",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "AGOV-JP055 普卡；選項標韓紙，但實拍卡面是日文",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22330299922520_233227730291988",
+   "product_name": "❬松鼠棒❭ 遊戲王 AGOV-JP055 死之罪寶 蝙蝠 (死之罪寶 路西耶拉) 普卡 [韓紙]",
+   "seller_id": "19486596",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "韓紙",
+   "post_time": "2023/07/25 21:13:12",
+   "image_url": "/g5/055/0b6/yeahaight444/0/74/58/22330299922520_409_m.jpg"
+  }
+ },
+ {
+  "id": "Q144",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "PAC1-JP016 亮面，圖片相符",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22119395338118",
+   "product_name": "《山間卡鋪》PAC1-JP016灰流麗 亮面",
+   "seller_id": "9251152",
+   "price": 300,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN\": 70, \"FAMI\": 70, \"HILIFE\": 55}",
+   "option_name": "",
+   "post_time": "2021/05/13 21:38:51",
+   "image_url": "/g2/1/7b/86/22119395338118_303_m.jpg"
+  }
+ },
+ {
+  "id": "Q145",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "art",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "圖片印 PAC1-JP034，且為異圖",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22121712182234",
+   "product_name": "【LCA卡牌】遊戲王 QCAC-JP069 PAC1-JP034 I:P 化妝舞孃 (半鑽) 日紙 異圖",
+   "seller_id": "7114369",
+   "price": 200,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"POST\": 70}",
+   "option_name": "",
+   "post_time": "2021/05/28 01:25:35",
+   "image_url": "/g2/d/d3/da/22121712182234_795_m.jpg"
+  }
+ },
+ {
+  "id": "Q146",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "DBGV-JP044 選項普碎鑽即普鑽；標韓質",
+  "target": {
+   "card": "強欲而貪欲之壺",
+   "card_number": "DBGV-JP044",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22637582955509_263741662908767",
+   "product_name": "【Xin Qi】遊戲王  DBGV-JP044 強欲而貪欲之壺  (普卡/普鑽) 韓質初期白邊 [普碎鑽]",
+   "seller_id": "7239757",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "普碎鑽",
+   "post_time": "2026/09/07 00:32:48",
+   "image_url": "/g1/a/b7/f5/22637582955509_310_m.png"
+  }
+ },
+ {
+  "id": "Q148",
+  "scenario": "只有一種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "標題列三個卡號，圖片印 SD47-JP014",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22543259072999",
+   "product_name": "【源氏卡舖】遊戲王CH01-JP017 SD47-JP014 TT02-JPB08 原始生命態 尼比魯 (普卡)",
+   "seller_id": "14765715",
+   "price": 19,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/10/24 20:50:21",
+   "image_url": "/g4/003/34b/chrisliu510875/1/81/e7/22543259072999_350_m.jpg"
+  }
+ },
+ {
+  "id": "Q149",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "DABL-JP030 半鑽；標韓紙，圖片是日文",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "DABL-JP030",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22311221921297",
+   "product_name": "【樂遊wow】韓紙 DABL-JP030 迷宮城的白銀姬 (半鑽)",
+   "seller_id": "11819259",
+   "price": 500,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 35,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"POST\": 35}",
+   "option_name": "",
+   "post_time": "2023/03/16 16:59:32",
+   "image_url": "/g1/5/0a/11/22311221921297_855_m.jpg"
+  }
+ },
+ {
+  "id": "Q152",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "金亮，目標是白鑽",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "LOCH-JP028",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22609196644289",
+   "product_name": "「星辰卡舖」遊戲王 LOCH-JP028 S:P 小夜 異圖 (金亮)",
+   "seller_id": "21659326",
+   "price": 120,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/02/28 23:59:07",
+   "image_url": "/g4/4fa/d72/iffyart/9/a7/c1/22609196644289_599_m.jpg"
+  }
+ },
+ {
+  "id": "Q153",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是技能突破 SR02-JP039",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "21606773797780",
+   "product_name": "卡司魔 遊戲王 SR02-JP039 技能突破 (普卡) 搜尋 (DS14-JPL42 TRC1-JP045 )",
+   "seller_id": "5028664",
+   "price": 55,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2016/02/10 14:14:26",
+   "image_url": "/g2/f/f3/94/21606773797780_782_m.jpg"
+  }
+ },
+ {
+  "id": "Q154",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP069 金亮",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22509809467709",
+   "product_name": "群青卡鋪 QCAC-JP069 I:P 化妝舞孃 金亮 ",
+   "seller_id": "11021036",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 15,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/02/28 00:29:06",
+   "image_url": "/g1/0/99/3d/22509809467709_608_m.jpg"
+  }
+ },
+ {
+  "id": "Q156",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "雷射，目標是金亮",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22649304313467",
+   "product_name": "遊戲王 PHRA-JP045 天霆號兵工宙斯 雷射 日版 (2910002417608) tay38 ",
+   "seller_id": "9078238",
+   "price": 248,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2026/12/02 13:11:15",
+   "image_url": "/g1/4/8e/7b/22649304313467_303_m.jpg"
+  }
+ },
+ {
+  "id": "Q158",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LPST-JP009 半鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22602958194716",
+   "product_name": "[TCG時光屋]日紙  LPST-JP009 灰流晴 貼圖異圖版 半鑽",
+   "seller_id": "7794878",
+   "price": 139,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 50}",
+   "option_name": "",
+   "post_time": "2026/01/11 21:52:51",
+   "image_url": "/g2/2/78/1c/22602958194716_853_m.jpg"
+  }
+ },
+ {
+  "id": "Q159",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 RC03-JP010 黃金",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22541148881149",
+   "product_name": "(流天遊戲王) 特價現貨3張 正刻日紙RC03-JP010 灰流麗(黃金) 搜PAC1-JP016 QCAC-JP050",
+   "seller_id": "11561843",
+   "price": 539,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"MAPLE\": 80, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2025/10/09 05:39:45",
+   "image_url": "/g1/a/88/fd/22541148881149_963_m.jpg"
+  }
+ },
+ {
+  "id": "Q161",
+  "scenario": "只有一種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是敵人控制器 SD25-JP033",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22304950588152",
+   "product_name": "【崇文社】SR01-JP031 SD25-JP033 SD14-JP025 YSD5 遙控器 敵人控制器 普卡",
+   "seller_id": "2153062",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 65, \"FAMI_COD\": 70, \"FAMI\": 65, \"POST\": 180, \"HOUSE\": 180}",
+   "option_name": "",
+   "post_time": "2023/01/26 19:50:35",
+   "image_url": "/g2/3/fa/f8/22304950588152_249_m.jpg"
+  }
+ },
+ {
+  "id": "Q162",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡套",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "MACR-JP036",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22331382939049",
+   "product_name": "有點名 遊戲王 灰流晴 灰流麗 卡套 全新 未開封 未拆封 一包100張 附隔板 MACR-JP036",
+   "seller_id": "10371023",
+   "price": 440,
+   "alt_price": false,
+   "stock_qty": 10,
+   "shipping_cost": 53,
+   "shipping_methods": "{\"SEVEN_COD\": 63, \"FAMI_COD\": 63, \"HILIFE_COD\": 53}",
+   "option_name": "",
+   "post_time": "2023/08/05 21:14:20",
+   "image_url": "/g1/d/f9/a9/22331382939049_997_m.jpg"
+  }
+ },
+ {
+  "id": "Q166",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是增殖的G TT01-JPA10",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TT01-JPA09",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22438712474891",
+   "product_name": "(撿便宜小舖) TT01-JPA10 增殖的G (普卡) 搜：SD45-JP014 SR09-JP018",
+   "seller_id": "17184902",
+   "price": 29,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2024/09/16 14:40:56",
+   "image_url": "/g5/759/9ba/jasper901021/d/d1/0b/22438712474891_285_m.jpg"
+  }
+ },
+ {
+  "id": "Q169",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題寫 UR，目標是半鑽",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22648287459445",
+   "product_name": "現貨遊戲王青眼白龍QCCP-JP001日板UR原畫卡權心儲村狠郝沒狹此洗歡得思療療醫療利級購",
+   "seller_id": "19510025",
+   "price": 1100,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 150}",
+   "option_name": "",
+   "post_time": "2026/11/29 23:52:04",
+   "image_url": "/c1/6ce/fdd/cookejaslyn1/8/75/22648287459445_876_m.jpg"
+  }
+ },
+ {
+  "id": "Q172",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "art"
+  ],
+  "korean_print": false,
+  "note": "異圖，目標是原圖",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "QCAC-JP011",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22509822584445",
+   "product_name": "[TMG 商鋪] [YGO] 初期傷 QCAC-JP011 迷宮城的白銀姬 25th金鑽 異圖",
+   "seller_id": "4697219",
+   "price": 1800,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 59,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 59, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 60}",
+   "option_name": "",
+   "post_time": "2025/03/01 21:03:20",
+   "image_url": "/g1/8/be/7d/22509822584445_460_m.jpg"
+  }
+ },
+ {
+  "id": "Q173",
+  "scenario": "只有一種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "conflict",
+   "missing_info"
+  ],
+  "korean_print": false,
+  "note": "標題列 TT02-JPA26 與 TT02-JPB22 都是普卡，圖片卻印 TT01-JPA26",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22521623796690",
+   "product_name": "[逛逛賣場]遊戲王 TT02-JPA26 TT02-JPB22 無限泡影 (普卡)",
+   "seller_id": "13077289",
+   "price": 59,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 70, \"HILIFE\": 70}",
+   "option_name": "",
+   "post_time": "2025/05/23 16:32:54",
+   "image_url": "/g4/6d7/b9b/wl00177413/9/2b/d2/22521623796690_858_m.jpg"
+  }
+ },
+ {
+  "id": "Q175",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "AGOV-JP046 亮面，圖片是原圖",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22331348330743",
+   "product_name": "(白貓貓) 日紙《亮面》AGOV-JP046 S:P 小夜",
+   "seller_id": "7641010",
+   "price": 1349,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 58,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 69, \"HILIFE_COD\": 60, \"HILIFE\": 58}",
+   "option_name": "",
+   "post_time": "2023/08/01 17:22:09",
+   "image_url": "/g1/d/e4/f7/22331348330743_297_m.jpg"
+  }
+ },
+ {
+  "id": "Q176",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標是金亮",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "QCAC-JP050",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22508783683451",
+   "product_name": "QCAC-JP050 灰流晴 異圖 (半鑽) ",
+   "seller_id": "19198513",
+   "price": 400,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 50}",
+   "option_name": "",
+   "post_time": "2025/02/22 10:25:03",
+   "image_url": "/g5/132/ade/ccooee124/c/5f/7b/22508783683451_805_m.jpg"
+  }
+ },
+ {
+  "id": "Q178",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "25th 金鑽，目標是金亮",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22604068943374",
+   "product_name": "【樂遊wow】日紙 QCAC-JP018 黑魔導 禮盒版 (異圖.25th金鑽)",
+   "seller_id": "11819259",
+   "price": 250,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 35,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"POST\": 35}",
+   "option_name": "",
+   "post_time": "2026/01/24 20:43:32",
+   "image_url": "/g2/7/26/0e/22604068943374_195_m.jpg"
+  }
+ },
+ {
+  "id": "Q180",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是神鷹調香師",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22446227932621",
+   "product_name": "福川的遊戲王 DP21-JP001 神鷹調香師 金亮（日）（非QCCP-JP123）",
+   "seller_id": "13896120",
+   "price": 201,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/11/14 23:59:56",
+   "image_url": "/g4/a9f/c1b/evagreen119/6/b5/cd/22446227932621_448_m.jpg"
+  }
+ },
+ {
+  "id": "Q184",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 CH01-JP042 普鑽",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "CF01-JP100",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22610200462027",
+   "product_name": "《LN卡鋪》CH01-JP042 冰劍龍 幻翠 (普鑽) 日紙 搜SD43-JP041 CF01-JP100",
+   "seller_id": "4878499",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2026/03/02 04:19:40",
+   "image_url": "https://gcs.rimg.com.tw/g1/2/ce/cb/22610200462027_568.jpg"
+  }
+ },
+ {
+  "id": "Q185",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "DUNE-JP060 銀字",
+  "target": {
+   "card": "反逆之罪寶",
+   "card_number": "DUNE-JP060",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22316542149874",
+   "product_name": "★^^★<海佃2001>遊戲王 DUNE-JP060 反逆的罪寶 蛇眼 銀字  --台南現貨",
+   "seller_id": "5768695",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"HOUSE\": 150}",
+   "option_name": "",
+   "post_time": "2023/04/23 20:47:25",
+   "image_url": "/g2/1/48/f2/22316542149874_355_m.jpg"
+  }
+ },
+ {
+  "id": "Q186",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是國行 SER 簡中版",
+  "target": {
+   "card": "珠淚雪蓮",
+   "card_number": "POTE-JP014",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22328196700987_232824655259182",
+   "product_name": "【新品推薦】【DM游戲王】SR/SER/PSER POTE-JP014 珠淚哀歌族·塞壬人魚 1109 [國行SER]",
+   "seller_id": "19262803",
+   "price": 1800,
+   "alt_price": false,
+   "stock_qty": 100,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SEVEN\": 60, \"SELF_FAMI_COD\": 60, \"FAMI\": 60, \"HOUSE\": 60, \"COD\": 60}",
+   "option_name": "國行SER",
+   "post_time": "2023/07/12 15:16:16",
+   "image_url": "/g5/a96/4e3/a0918379379/f/bb/3b/22328196700987_807_m.jpg"
+  }
+ },
+ {
+  "id": "Q187",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題寫亮面，目標是半鑽；圖片是 FLOD-JP077",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22122903104387",
+   "product_name": "【CardMaster】遊戲王 QCDB-JP059、FLOD-JP077 無限泡影 (亮面)，搜TT01-JPC26",
+   "seller_id": "9263339",
+   "price": 90,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "",
+   "post_time": "2021/06/05 22:28:03",
+   "image_url": "/g1/9/db/83/22122903104387_161_m.jpg"
+  }
+ },
+ {
+  "id": "Q188",
+  "scenario": "整組販售",
+  "verdict": "no",
+  "reasons": [
+   "accessory",
+   "bundle"
+  ],
+  "korean_print": false,
+  "note": "御巫同人卡，兩張一組",
+  "target": {
+   "card": "反逆之罪寶",
+   "card_number": "DUNE-JP060",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22411053661887_241150921385405",
+   "product_name": "【冰馨】同人卡 御巫 (白鑽)=DUNE TTP1-JP058 JP059 JP057 JP059 JP060 半鑽 [御巫 荒姬金鑽+大姬異圖白鑽(兩張一組) 遊戲王同人卡]",
+   "seller_id": "18098297",
+   "price": 149,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "御巫 荒姬金鑽+大姬異圖白鑽(兩張一組) 遊戲王同人卡",
+   "post_time": "2024/03/17 02:12:00",
+   "image_url": "/g5/316/88e/buyfree2/d/9a/bf/22411053661887_822_m.jpg"
+  }
+ },
+ {
+  "id": "Q189",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "SD43-JP041 金亮；標韓紙，圖片是日文",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22148342957681",
+   "product_name": "【瑪比卡鋪】現貨 遊戲王 SD43-JP041 冰劍龍 幻翠 金亮 韓紙",
+   "seller_id": "12792172",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 92,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 70, \"HILIFE\": 70, \"POST\": 100, \"HOUSE\": 300}",
+   "option_name": "",
+   "post_time": "2021/12/04 18:34:51",
+   "image_url": "/g1/7/6e/71/22148342957681_912_m.jpg"
+  }
+ },
+ {
+  "id": "Q191",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是浮幽櫻",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22432253542981_250888013420663",
+   "product_name": "RC03 009 QCAC 049 SHVI 040 PAC1-JP015 浮幽櫻 亮面 普鑽 金亮 半鑽 黃金 異圖 [初期傷 普鑽]",
+   "seller_id": "4697219",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 59,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 59, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 60}",
+   "option_name": "初期傷 普鑽",
+   "post_time": "2024/08/05 18:28:44",
+   "image_url": "/g1/2/56/45/22432253542981_232_m.jpg"
+  }
+ },
+ {
+  "id": "Q193",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項寫明 SD47-JP015",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TT01-JPA09",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22148296158367_252096787993838",
+   "product_name": "SD47-JP015 PAC1-JP016 QCAC-JP050 TT01-JPA09 灰流麗 (金亮/亮面/普卡) [A+(SD47-JP015 普卡)]",
+   "seller_id": "18408585",
+   "price": 38,
+   "alt_price": false,
+   "stock_qty": 15,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "A+(SD47-JP015 普卡)",
+   "post_time": "2021/11/30 21:33:46",
+   "image_url": "/s6/b66/bfe/hsin1852/4/9f/22148296158367_148_m.jpg"
+  }
+ },
+ {
+  "id": "Q194",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是 20TH-JPC85",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22106897544581",
+   "product_name": "【Pandashop】20TH-JPC85 灰流晴 (半鑽) K1 搜PAC1-JP016 RC04-JP009",
+   "seller_id": "13434588",
+   "price": 459,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2021/02/12 14:55:41",
+   "image_url": "/g3/f9d/2df/pandapandashop/0/2d/85/22106897544581_937_m.jpg"
+  }
+ },
+ {
+  "id": "Q195",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "浮雕，目標是斜鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "15",
+   "rarity": "EXSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22308058642729",
+   "product_name": "【CardMaster】遊戲王 RC04-JP009 灰流麗 (浮雕)",
+   "seller_id": "9263339",
+   "price": 280,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "",
+   "post_time": "2023/02/21 17:12:15",
+   "image_url": "/g1/5/21/29/22308058642729_618_m.jpg"
+  }
+ },
+ {
+  "id": "Q196",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是 RC04-JP064，ROTD 在搜後面",
+  "target": {
+   "card": "三戰之才",
+   "card_number": "ROTD-JP062",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22311236977889",
+   "product_name": "遊戲王 RC04-JP064 三戰之才 (浮雕/凸版) 搜:ROTD-JP062",
+   "seller_id": "3102306",
+   "price": 100,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2023/03/18 15:33:59",
+   "image_url": "https://gcs.rimg.com.tw/g1/a/c8/e1/22311236977889_185.jpg"
+  }
+ },
+ {
+  "id": "Q197",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "亮面，目標是半鑽",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22546443992684",
+   "product_name": "《ㄏ累商場》遊戲王 agov-jp046 S:P小夜 (亮面) 1202 小夜騎士 小夜丸 SP",
+   "seller_id": "6304017",
+   "price": 399,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 68,
+   "shipping_methods": "{\"SEVEN_COD\": 68, \"SEVEN\": 68, \"FAMI_COD\": 68, \"FAMI\": 68, \"HILIFE_COD\": 68, \"HILIFE\": 68}",
+   "option_name": "",
+   "post_time": "2025/11/12 17:27:20",
+   "image_url": "/g2/7/86/6c/22546443992684_633_m.jpg"
+  }
+ },
+ {
+  "id": "Q198",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 PAC1-JP016 亮面",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TT01-JPA09",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22148296158367_252096787993894",
+   "product_name": "SD47-JP015 PAC1-JP016 QCAC-JP050 TT01-JPA09 灰流麗 (金亮/亮面/普卡) [A+(PAC1-JP016 亮面)]",
+   "seller_id": "18408585",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "A+(PAC1-JP016 亮面)",
+   "post_time": "2021/11/30 21:33:46",
+   "image_url": "/s6/b66/bfe/hsin1852/4/9f/22148296158367_148_m.jpg"
+  }
+ },
+ {
+  "id": "Q199",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡套",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22251887339370",
+   "product_name": "[白土豆] 遊戲王 禮盒 天霆號 阿宙斯 卡套 100入(全新未開封) 搜:SUB1-JPS03 PHRA-JP045",
+   "seller_id": "6873813",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65, \"HILIFE_COD\": 55}",
+   "option_name": "",
+   "post_time": "2022/12/25 17:37:56",
+   "image_url": "/g2/e/83/6a/22251887339370_174_m.jpg"
+  }
+ },
+ {
+  "id": "Q201",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": true,
+  "note": "浮雕，目標是半鑽；標韓紙",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22412117415000",
+   "product_name": "萬隆達*遊戲王 韓紙 QCCP-JP001 青眼白龍 (浮雕) 初期傷*微白邊角",
+   "seller_id": "5701684",
+   "price": 3490,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 56,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 56, \"HILIFE\": 56, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2024/03/23 16:47:09",
+   "image_url": "/g2/5/30/58/22412117415000_794_m.jpg"
+  }
+ },
+ {
+  "id": "Q202",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡套 20 張",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "QCAC-JP011",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22638700597593_263842587655270",
+   "product_name": "[TCG時光屋]全新 迷宮城的白銀姬卡套 20張一組 遊戲王 YCSJ 2023 名古屋 QCAC-JP011 [20張一套(全新未使用)]",
+   "seller_id": "7794878",
+   "price": 359,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 50}",
+   "option_name": "20張一套(全新未使用)",
+   "post_time": "2026/09/20 13:20:05",
+   "image_url": "/g1/8/95/59/22638700597593_319_m.png"
+  }
+ },
+ {
+  "id": "Q204",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "選項金亮，LPST-JP009",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22550703708650_260226512569017",
+   "product_name": "【Xin Qi】遊戲王 日紙 LPST-JP009 灰流晴 (金亮/半鑽) 純日製 [金亮]",
+   "seller_id": "7239757",
+   "price": 119,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "金亮",
+   "post_time": "2025/12/11 21:46:04",
+   "image_url": "/g2/1/bd/ea/22550703708650_562_m.png"
+  }
+ },
+ {
+  "id": "Q205",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 GS06-JP001 巨神兵",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22530279115748_253007123863909",
+   "product_name": "+遊戲王 歐貝利斯克之巨神兵 GS06-JP001 QCCP-JP199 GSER GSER [GS06-JP001 黃金碎閃]",
+   "seller_id": "19017983",
+   "price": 3269,
+   "alt_price": false,
+   "stock_qty": 217,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SELF_SEVEN_COD\": 60, \"SELF_FAMI_COD\": 60, \"COD\": 100}",
+   "option_name": "GS06-JP001 黃金碎閃",
+   "post_time": "2025/07/22 23:21:29",
+   "image_url": "/c1/0ad/b5f/uye7yw/7/e4/22530279115748_730_m.jpg"
+  }
+ },
+ {
+  "id": "Q207",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "PHRA-JP045 白鑽，圖卡號相符",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22652483069962",
+   "product_name": "卡金帝國-遊戲王 正刻 PHRA-JP045 天霆號 阿宙斯 (白鑽) 打牌品.微損",
+   "seller_id": "5615860",
+   "price": 299,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 60, \"POST\": 100}",
+   "option_name": "",
+   "post_time": "2026/12/26 20:08:08",
+   "image_url": "/g2/0/a4/0a/22652483069962_700_m.jpg"
+  }
+ },
+ {
+  "id": "Q208",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "美英 BLMR-EN084 斜鑽",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "7",
+   "rarity": "HR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22220051388137",
+   "product_name": "HCP遊戲王 BLMR-EN084 美英1刷 斜鑽 天霆號 阿宙斯X1(M/NM)=PHRA-JP045",
+   "seller_id": "2912825",
+   "price": 659,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 69, \"SEVEN\": 59, \"FAMI_COD\": 69, \"FAMI\": 59, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2022/05/17 22:30:52",
+   "image_url": "/g1/0/1e/e9/22220051388137_771_m.jpg"
+  }
+ },
+ {
+  "id": "Q211",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項是 TT01-JPB11",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22517310769362_251794309700748",
+   "product_name": ">貓腳印遊樂園<【YGO】TT01-JPA09  TT01-JPB11 SD47-JP015 灰流麗 (普卡) [TT01-JPB11]",
+   "seller_id": "6383483",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 65,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 65, \"HILIFE\": 65, \"POST\": 100}",
+   "option_name": "TT01-JPB11",
+   "post_time": "2025/04/24 17:46:41",
+   "image_url": "/g2/1/7c/d2/22517310769362_806_m.jpg"
+  }
+ },
+ {
+  "id": "Q213",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "LOCH-JP028 金亮，圖相符",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "LOCH-JP028",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22610216425102",
+   "product_name": "{歡樂出清} LOCH-JP028 S:P 小夜 日紙 金亮",
+   "seller_id": "12699344",
+   "price": 129,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 70}",
+   "option_name": "",
+   "post_time": "2026/03/06 00:25:28",
+   "image_url": "/g2/6/62/8e/22610216425102_627_m.jpg"
+  }
+ },
+ {
+  "id": "Q214",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 RC03-JP040 雕鑽，20TH-JPC94 是引流",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "20TH-JPC94",
+   "rarity_id": "11",
+   "rarity": "P+UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22031998027474",
+   "product_name": "卡司魔~遊戲王 RC03-JP040 墓穴的指名者 (雕鑽) 搜尋 FLOD-JP065 20TH-JPC94",
+   "seller_id": "5028664",
+   "price": 500,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2020/07/30 21:47:20",
+   "image_url": "/g2/7/7a/d2/22031998027474_674_m.jpg"
+  }
+ },
+ {
+  "id": "Q217",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標雷射",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "7",
+   "rarity": "HR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22513037521528",
+   "product_name": "【永昌遊戲王】天霆號 阿宙斯 (日紙半鑽) 正刻 PHRA-JP045  本2",
+   "seller_id": "9557586",
+   "price": 155,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60}",
+   "option_name": "",
+   "post_time": "2025/03/25 13:32:50",
+   "image_url": "/g2/c/e6/78/22513037521528_790_m.jpg"
+  }
+ },
+ {
+  "id": "Q218",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 20TH-JPC82 增殖的G 半鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22439816089406",
+   "product_name": "[醬小屋] 遊戲王 20TH-JPC82 增殖G 半鑽 搜:SD47-JP016 QCDB-JP015 RC04",
+   "seller_id": "7037276",
+   "price": 100,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/09/25 14:18:42",
+   "image_url": "/g2/5/a3/3e/22439816089406_856_m.jpg"
+  }
+ },
+ {
+  "id": "Q219",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP050 異圖半鑽，圖相符",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "QCAC-JP050",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22513038631206",
+   "product_name": "（再生卡舖） 遊戲王 日紙QCAC-JP050 灰流晴(異圖半鑽)",
+   "seller_id": "5611372",
+   "price": 300,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/03/25 15:19:55",
+   "image_url": "/g2/d/d5/26/22513038631206_175_m.jpg"
+  }
+ },
+ {
+  "id": "Q220",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標亮面",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "QCAC-JP011",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22508787567221",
+   "product_name": "[九四賣客]  QCAC-JP011 迷宮城的白銀姬 (半鑽) 異圖",
+   "seller_id": "11329716",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/02/23 00:29:14",
+   "image_url": "/g1/7/a2/75/22508787567221_444_m.jpg"
+  }
+ },
+ {
+  "id": "Q222",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "DBGV-JP044 普卡，圖相符",
+  "target": {
+   "card": "強欲而貪欲之壺",
+   "card_number": "DBGV-JP044",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22636573028486",
+   "product_name": "遊戲王 DBGV-JP044 強欲而貪欲之壺 (普卡)",
+   "seller_id": "23092656",
+   "price": 4,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2026/09/05 16:43:14",
+   "image_url": "/g4/da2/98f/10305stu/8/74/86/22636573028486_286_m.png"
+  }
+ },
+ {
+  "id": "Q224",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "art",
+   "number"
+  ],
+  "korean_print": false,
+  "note": "標題寫異圖半鑽，圖印 RC03-JP012；目標是 QCAC 原圖",
+  "target": {
+   "card": "屋敷童子",
+   "card_number": "QCAC-JP051",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22121664600134",
+   "product_name": "【CardMaster】遊戲王 PAC1-JP017、QCAC-JP051、RC03-JP012 屋敷童 (異圖、半鑽)",
+   "seller_id": "9263339",
+   "price": 160,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "",
+   "post_time": "2021/05/26 02:35:03",
+   "image_url": "/g2/7/c8/46/22121664600134_264_m.jpg"
+  }
+ },
+ {
+  "id": "Q225",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCDB-JP059 亮面，其他卡號是引流",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22351443745561",
+   "product_name": "【Pandashop】QCDB-JP059 無限泡影 (亮面) K0 搜RC04-JP076 RC03-JP049",
+   "seller_id": "13434588",
+   "price": 79,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2023/12/23 01:25:03",
+   "image_url": "/g4/f9d/2df/pandapandashop/d/cf/19/22351443745561_762_m.jpg"
+  }
+ },
+ {
+  "id": "Q226",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "標題多卡號，圖印 FLOD-JP065 普卡",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22613341250919",
+   "product_name": "【超值★★商館】遊戲王 TT01-JPA23 TT01-JPB21 FLOD-JP065 墓穴的指名者(普卡)",
+   "seller_id": "6327213",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 7,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 70, \"HILIFE\": 70}",
+   "option_name": "",
+   "post_time": "2026/03/24 18:48:24",
+   "image_url": "/g1/7/71/67/22613341250919_509_m.jpg"
+  }
+ },
+ {
+  "id": "Q228",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "TTP1-JP078 銀字",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TTP1-JP078",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22526983987809",
+   "product_name": "《布布卡鋪》遊戲王 TTP1-JP078 灰流晴 銀字",
+   "seller_id": "10003423",
+   "price": 49,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2025/06/27 18:44:10",
+   "image_url": "/g1/7/32/61/22526983987809_663_m.jpg"
+  }
+ },
+ {
+  "id": "Q229",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "art"
+  ],
+  "korean_print": false,
+  "note": "ROTD-JP062 金亮，但圖是一般圖案，目標異圖",
+  "target": {
+   "card": "三戰之才",
+   "card_number": "ROTD-JP062",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22207940787233",
+   "product_name": "小特賣場 遊戲王 1101 ROTD-JP062 三戰之才 金亮 日紙",
+   "seller_id": "9504583",
+   "price": 259,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 60, \"FAMI_COD\": 65, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2022/02/17 22:48:48",
+   "image_url": "/g1/e/cc/21/22207940787233_442_m.jpg"
+  }
+ },
+ {
+  "id": "Q230",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SR14-JP039 普鑽",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22620708341959",
+   "product_name": "SR14-JP039無限泡影(普鑽)(台南巧巧屋)(普套) ",
+   "seller_id": "12441393",
+   "price": 165,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60}",
+   "option_name": "",
+   "post_time": "2026/05/14 22:10:11",
+   "image_url": "/g1/8/70/c7/22620708341959_712_m.jpg"
+  }
+ },
+ {
+  "id": "Q232",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP069 異圖半鑽，圖相符",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": "異圖"
+  },
+  "listing": {
+   "product_id": "22508784850920",
+   "product_name": "【咪狗卡舖】遊戲王 QCAC-JP069 I:P 化妝舞孃 (異圖半鑽)",
+   "seller_id": "11213865",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66}",
+   "option_name": "",
+   "post_time": "2025/02/22 15:12:04",
+   "image_url": "/g2/e/2f/e8/22508784850920_276_m.jpg"
+  }
+ },
+ {
+  "id": "Q233",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡套",
+  "target": {
+   "card": "S:P小夜騎士",
+   "card_number": "AGOV-JP046",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22330292080472_233025925851498",
+   "product_name": "【冰馨】遊戲王 幽世之血櫻 卡套 =RC03-JP019 半鑽 VJMP-JP163 AGOV-JP046 JP045 [卡套 (額外數量15入)]",
+   "seller_id": "18098297",
+   "price": 149,
+   "alt_price": false,
+   "stock_qty": 10,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "卡套 (額外數量15入)",
+   "post_time": "2023/07/24 22:54:36",
+   "image_url": "/g5/316/88e/buyfree2/8/cb/58/22330292080472_330_m.jpg"
+  }
+ },
+ {
+  "id": "Q235",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 TDS1-JP031 憑依連攜",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22441942939470",
+   "product_name": "【Pandashop】TDS1-JP031 憑依連攜 (金亮25th鋼印) 搜SD39-JP031",
+   "seller_id": "13434588",
+   "price": 79,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2024/10/12 01:42:06",
+   "image_url": "/g4/f9d/2df/pandapandashop/e/e7/4e/22441942939470_168_m.jpg"
+  }
+ },
+ {
+  "id": "Q236",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標浮雕",
+  "target": {
+   "card": "青眼白龍",
+   "card_number": "QCCP-JP001",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22521617552918",
+   "product_name": "福川的遊戲王 QCCP-JP001 青眼白龍 半鑽（日）",
+   "seller_id": "13896120",
+   "price": 4001,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/05/23 00:51:14",
+   "image_url": "https://gcs.rimg.com.tw/g4/a9f/c1b/evagreen119/9/e6/16/22521617552918_640.jpg"
+  }
+ },
+ {
+  "id": "Q237",
+  "scenario": "韓紙或外文版",
+  "verdict": "unclear",
+  "reasons": [
+   "missing_info"
+  ],
+  "korean_print": true,
+  "note": "列多個普卡卡號，圖印 SD41-JP037 又不在標題，無法確定",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22621763399820",
+   "product_name": "【樂遊wow】韓紙 TT01-JPA26.B26.C26 TT02-JPA26.B22 CH03 無限泡影 (普卡)",
+   "seller_id": "11819259",
+   "price": 35,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 35,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"POST\": 35}",
+   "option_name": "",
+   "post_time": "2026/05/23 16:51:29",
+   "image_url": "/g2/b/58/8c/22621763399820_871_m.jpg"
+  }
+ },
+ {
+  "id": "Q239",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 PAC1-JP016 白鑽，註明非 QCAC-JP050",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "QCAC-JP050",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22651436141915",
+   "product_name": "(流天遊戲王)特價(送卡磚) 正刻日紙 美品 PAC1-JP016 灰流麗 (異圖白鑽)非QCAC-JP050 異圖金鑽",
+   "seller_id": "11561843",
+   "price": 4150,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"MAPLE\": 80, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2026/12/20 08:11:48",
+   "image_url": "/g1/9/c9/5b/22651436141915_792_m.jpg"
+  }
+ },
+ {
+  "id": "Q242",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "異圖半鑽，目標亮面",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22620708585128",
+   "product_name": "PAC1-JP016AA灰流麗(異圖)(半鑽)(台南巧巧屋)(普罕) ",
+   "seller_id": "12441393",
+   "price": 385,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60}",
+   "option_name": "",
+   "post_time": "2026/05/14 22:46:08",
+   "image_url": "/g2/c/26/a8/22620708585128_612_m.jpg"
+  }
+ },
+ {
+  "id": "Q243",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "商品是 LVP1-JP050 海皇的重裝兵",
+  "target": {
+   "card": "惡魔的宣告",
+   "card_number": "LVP1-JP004",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22104829169633",
+   "product_name": "【Pandashop】LVP1-JP050 海皇的重裝兵 (普卡) K0 搜SD23-JP004",
+   "seller_id": "13434588",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2021/01/27 18:36:25",
+   "image_url": "/g3/f9d/2df/pandapandashop/7/47/e1/22104829169633_571_m.jpg"
+  }
+ },
+ {
+  "id": "Q244",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題銀字，圖也是銀字，目標半鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TTP1-JP078",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22526005607296_265247784552850",
+   "product_name": "【CardMaster】遊戲王 TTP1-JP078 灰流麗 (銀字)，搜PAC1-JP016 [普卡版本隨機，指定版本請洽露露通]",
+   "seller_id": "9263339",
+   "price": 30,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70, \"HILIFE_COD\": 70, \"HOUSE\": 120}",
+   "option_name": "普卡版本隨機，指定版本請洽露露通",
+   "post_time": "2025/06/29 19:38:08",
+   "image_url": "/g2/6/4b/80/22526005607296_420_m.jpg"
+  }
+ },
+ {
+  "id": "Q245",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 RC03-JP012 黃金，註明非 QCAC-JP051",
+  "target": {
+   "card": "屋敷童子",
+   "card_number": "QCAC-JP051",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22541157290176",
+   "product_name": "(流天遊戲王) 特價 日紙 RC03-JP012 屋敷童 (異圖.黃金) 非PAC1-JP017 QCAC-JP051",
+   "seller_id": "11561843",
+   "price": 295,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"MAPLE\": 80, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2025/10/10 06:19:52",
+   "image_url": "/g2/a/d8/c0/22541157290176_827_m.jpg"
+  }
+ },
+ {
+  "id": "Q247",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標白鑽",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "LPST-JP009",
+   "rarity_id": "36",
+   "rarity": "PSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22550721624994",
+   "product_name": "[原力卷毛屋]遊戲王 貼圖包 LPST-JP009 灰流麗 (半鑽)",
+   "seller_id": "13073881",
+   "price": 145,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2025/12/14 01:16:39",
+   "image_url": "/g4/2ba/e6c/ethan410809/3/1f/a2/22550721624994_618_m.jpg"
+  }
+ },
+ {
+  "id": "Q248",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "RC04-JP005 金亮，圖相符",
+  "target": {
+   "card": "增殖的G",
+   "card_number": "RC04-JP005",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22318604367394",
+   "product_name": "【多多卡舖】現貨 遊戲王 RC04-JP005 增殖的G 金亮",
+   "seller_id": "4886017",
+   "price": 150,
+   "alt_price": false,
+   "stock_qty": 17,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 55}",
+   "option_name": "",
+   "post_time": "2023/05/02 11:35:27",
+   "image_url": "/g2/c/3a/22/22318604367394_950_m.jpg"
+  }
+ },
+ {
+  "id": "Q249",
+  "scenario": "韓紙或外文版",
+  "verdict": "unclear",
+  "reasons": [
+   "conflict"
+  ],
+  "korean_print": true,
+  "note": "標題寫半鑽，圖看起來是銀字",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TTP1-JP078",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22532470598210",
+   "product_name": "[Basaka的拍賣廣場] TTP1-JP078 灰流晴 (韓紙半鑽)",
+   "seller_id": "3837503",
+   "price": 70,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2025/08/08 02:41:41",
+   "image_url": "/g2/2/56/42/22532470598210_218_m.jpg"
+  }
+ },
+ {
+  "id": "Q250",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 PAC1-JP015 浮幽櫻普鑽",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22010323808638_250486752514111",
+   "product_name": "偉翰玩具 遊戲王  SHVI-JP040 PAC1-JP015 RC02-JP021 RC03-JP009 浮幽櫻 異圖 [PAC1-JP015 普鑽]",
+   "seller_id": "2090041",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 150, \"HOUSE\": 150}",
+   "option_name": "PAC1-JP015 普鑽",
+   "post_time": "2020/03/05 16:58:21",
+   "image_url": "/g2/c/ed/7e/22010323808638_662_m.jpg"
+  }
+ },
+ {
+  "id": "Q252",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "missing_info"
+  ],
+  "korean_print": false,
+  "note": "亮面有原圖和異圖，無圖片可確認",
+  "target": {
+   "card": "珠淚雪蓮",
+   "card_number": "POTE-JP014",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22216703722914",
+   "product_name": "【衛星區卡鋪】1109 POTE-JP014 壹世壞 雪蓮 (亮面)",
+   "seller_id": "18539737",
+   "price": 100,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "",
+   "post_time": "2022/04/24 23:03:49",
+   "image_url": "/s6/6f6/5af/satellite-card/1/a2/22216703722914_579_m.jpg"
+  }
+ },
+ {
+  "id": "Q254",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "missing_info"
+  ],
+  "korean_print": false,
+  "note": "亮面有原圖和異圖，無圖片可確認",
+  "target": {
+   "card": "珠淚雪蓮",
+   "card_number": "POTE-JP014",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22220045990331",
+   "product_name": "(撿便宜小舖)  POTE-JP014 壹世壞 雪蓮 (亮面)",
+   "seller_id": "17184902",
+   "price": 69,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"FAMI_COD\": 65, \"HILIFE_COD\": 60}",
+   "option_name": "",
+   "post_time": "2022/05/17 15:45:21",
+   "image_url": "/s6/759/9ba/jasper901021/1/bb/22220045990331_683_m.jpg"
+  }
+ },
+ {
+  "id": "Q257",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP069 金鑽，圖相符",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22541158859404",
+   "product_name": "[NA諾亞方舟] YGO 遊戲王 QCAC-JP069 I:P 化妝舞孃 (異圖) (金鑽)",
+   "seller_id": "11073442",
+   "price": 899,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 60, \"HILIFE\": 60, \"POST_IBOX\": 60, \"HOUSE\": 150}",
+   "option_name": "",
+   "post_time": "2025/10/10 16:17:39",
+   "image_url": "/g2/2/ca/8c/22541158859404_474_m.jpg"
+  }
+ },
+ {
+  "id": "Q258",
+  "scenario": "複數選項",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "商品為 CH01-JP017 普卡，選項只分紙質",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22543274910795_254520067144831",
+   "product_name": "【Xin Qi】遊戲王 CH01-JP017 原始生命態尼比魯 (普卡) 純日製/韓質初期白邊 TT02-JPB08 [韓質初期白邊]",
+   "seller_id": "7239757",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "韓質初期白邊",
+   "post_time": "2025/10/26 23:48:27",
+   "image_url": "/g1/3/2c/4b/22543274910795_689_m.png"
+  }
+ },
+ {
+  "id": "Q260",
+  "scenario": "搜尋引流",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "標題半鑽，圖印 QCDB-JP059 且為半鑽",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "QCDB-JP059",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22352476911675",
+   "product_name": "卡司魔~遊戲王 QCDB-JP059 RC04-JP076 RC03-JP049 無限泡影半鑽搜尋FLOD-JP077",
+   "seller_id": "5028664",
+   "price": 199,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 66,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"POST\": 80}",
+   "option_name": "",
+   "post_time": "2023/12/28 01:37:51",
+   "image_url": "/g1/2/ac/3b/22352476911675_667_m.jpg"
+  }
+ },
+ {
+  "id": "Q261",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項是 SD47-JP016 增殖的G",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "SD47-JP015",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22148289020288_252096786805402",
+   "product_name": "TT01-JPA10 B12 SD42-JP019 SD47-JP016QCDB-JP015增殖的G(浮雕/普鑽/普卡) [A(SD47-JP016 普卡)]",
+   "seller_id": "18408585",
+   "price": 19,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60}",
+   "option_name": "A(SD47-JP016 普卡)",
+   "post_time": "2021/11/30 12:40:34",
+   "image_url": "/s6/b66/bfe/hsin1852/9/80/22148289020288_471_m.jpeg"
+  }
+ },
+ {
+  "id": "Q263",
+  "scenario": "異圖",
+  "verdict": "no",
+  "reasons": [
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "半鑽，目標亮面",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "PAC1-JP016",
+   "rarity_id": "3",
+   "rarity": "SR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22437639393023",
+   "product_name": "【LCA卡牌】遊戲王 RC03-JP010 PAC1-JP016 灰流麗 烏拉拉 (半鑽) 異圖 日紙 現貨 ! !",
+   "seller_id": "7114369",
+   "price": 250,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"POST\": 70}",
+   "option_name": "",
+   "post_time": "2024/09/10 09:35:33",
+   "image_url": "/g1/7/e2/ff/22437639393023_216_m.jpg"
+  }
+ },
+ {
+  "id": "Q264",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "SD43-JP041 金亮，圖相符",
+  "target": {
+   "card": "冰劍龍幻冰",
+   "card_number": "SD43-JP041",
+   "rarity_id": "4",
+   "rarity": "UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22530298080740",
+   "product_name": "遊戲王 SD43-JP041 冰劍龍米拉傑多 UR 金亮 日本正版(2000265952104) ",
+   "seller_id": "9078238",
+   "price": 24,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2025/07/24 12:10:11",
+   "image_url": "/g2/4/59/e4/22530298080740_808_m.jpg"
+  }
+ },
+ {
+  "id": "Q266",
+  "scenario": "搜尋引流",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "商品是 SD25-JP020 龍之靈廟亮面",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22202734476740",
+   "product_name": "玩具主義) 遊戲王 日紙 SD25-JP020 龍之靈廟 日文亮面 搜:DP17-JP031 SR11-JP030",
+   "seller_id": "3078305",
+   "price": 80,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 80, \"SEVEN\": 60, \"FAMI_COD\": 80, \"FAMI\": 60, \"HILIFE_COD\": 100, \"HILIFE\": 80, \"POST\": 200}",
+   "option_name": "",
+   "post_time": "2022/01/10 22:36:46",
+   "image_url": "/g2/c/cd/c4/22202734476740_663_m.jpg"
+  }
+ },
+ {
+  "id": "Q267",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": true,
+  "note": "標題普卡、圖印 SD41-JP037，目標普鑽",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "SR14-JP039",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22119416110491",
+   "product_name": "(再生卡舖) SD41-JP037 SR14-JP039 tt01無限泡影 (普卡）韓紙",
+   "seller_id": "5611372",
+   "price": 40,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2021/05/14 19:11:05",
+   "image_url": "/g1/e/71/9b/22119416110491_465_m.jpg"
+  }
+ },
+ {
+  "id": "Q270",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "AGOV-JP055 普卡，韓紙仍是日文卡",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22416361060179",
+   "product_name": "【多玩卡舖】現貨 遊戲王 1202 AGOV-JP055 死之罪寶 蝙蝠 普卡 韓紙",
+   "seller_id": "4853429",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 20,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2024/04/19 19:00:16",
+   "image_url": "/g1/6/13/53/22416361060179_394_m.jpg"
+  }
+ },
+ {
+  "id": "Q272",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP018 金鑽，圖相符",
+  "target": {
+   "card": "黑魔導",
+   "card_number": "QCAC-JP018",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22539039082632",
+   "product_name": "APP STORE ~    QCAC-JP018 黑魔導 (異圖 金鑽)",
+   "seller_id": "6984735",
+   "price": 299,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 80, \"HILIFE\": 80, \"MAPLE\": 80, \"POST\": 80, \"HOUSE\": 100}",
+   "option_name": "",
+   "post_time": "2025/09/25 21:45:34",
+   "image_url": "https://gcs.rimg.com.tw/g2/5/74/88/22539039082632_542.jpg"
+  }
+ },
+ {
+  "id": "Q273",
+  "scenario": "只有一種罕貴度",
+  "verdict": "unclear",
+  "reasons": [
+   "random"
+  ],
+  "korean_print": false,
+  "note": "JPA26 與 JPB22 版本隨機",
+  "target": {
+   "card": "無限泡影",
+   "card_number": "TT02-JPA26",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22522678000790",
+   "product_name": "遊戲王 TT02-JPA26 TT02-JPB22 無限泡影 (普卡) 版本隨機 【OK遊戲王】",
+   "seller_id": "21242151",
+   "price": 30,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2025/05/28 15:44:01",
+   "image_url": "/g4/2cf/f58/yurakucho888/f/0c/96/22522678000790_217_m.jpg"
+  }
+ },
+ {
+  "id": "Q275",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "AGOV-JP055 普卡，圖相符",
+  "target": {
+   "card": "露西耶拉",
+   "card_number": "AGOV-JP055",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22651407542806",
+   "product_name": "【黑色水母の小卡鋪】遊戲王 AGOV-JP055｜死之罪寶 蝙蝠（死の罪宝－ルシエラ）｜普卡",
+   "seller_id": "12407836",
+   "price": 10,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 60}",
+   "option_name": "",
+   "post_time": "2026/12/16 17:00:23",
+   "image_url": "/g2/5/66/16/22651407542806_681_m.jpg"
+  }
+ },
+ {
+  "id": "Q278",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "CH01-JP017 普卡，圖為日文卡，（韓）指韓紙",
+  "target": {
+   "card": "尼比魯",
+   "card_number": "CH01-JP017",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22543259509466",
+   "product_name": "福川的遊戲王 CH01-JP017 原始生命態 尼比魯 普卡（韓）",
+   "seller_id": "13896120",
+   "price": 20,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/10/24 22:13:02",
+   "image_url": "/g4/a9f/c1b/evagreen119/8/2a/da/22543259509466_691_m.jpg"
+  }
+ },
+ {
+  "id": "Q280",
+  "scenario": "異圖",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP069 金鑽，圖相符",
+  "target": {
+   "card": "I:P伴裝",
+   "card_number": "QCAC-JP069",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22649323661745",
+   "product_name": "【智乃卡鋪】遊戲王 QCAC-JP069 I:P 化妝舞孃 異圖金鑽",
+   "seller_id": "10468574",
+   "price": 800,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/12/05 00:03:51",
+   "image_url": "/g1/b/c9/b1/22649323661745_765_m.jpg"
+  }
+ },
+ {
+  "id": "Q281",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "20TH-JPC94 金亮，此卡號的金亮只有鑽面金亮",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "20TH-JPC94",
+   "rarity_id": "11",
+   "rarity": "P+UR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22141492090554",
+   "product_name": "(新世界) 20TH-JPC94 墓穴的指名者 金亮 98-95分",
+   "seller_id": "7796274",
+   "price": 100,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 60, \"FAMI_COD\": 65, \"FAMI\": 60, \"HILIFE_COD\": 65, \"HILIFE\": 60, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2021/10/11 17:39:00",
+   "image_url": "/g2/f/7e/ba/22141492090554_167_m.jpg"
+  }
+ },
+ {
+  "id": "Q283",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "RC03-JP040 半鑽，圖相符",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "RC03-JP040",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22526985893627",
+   "product_name": "小特賣場 遊戲王 RC03-JP040  墓穴指名者 半鑽 日紙",
+   "seller_id": "9504583",
+   "price": 35,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 60, \"FAMI_COD\": 65, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2025/06/27 21:19:26",
+   "image_url": "/g1/4/46/fb/22526985893627_348_m.jpg"
+  }
+ },
+ {
+  "id": "Q284",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "RC04-JP009 浮雕，圖相符",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22308053377965",
+   "product_name": "【Shine】遊戲王 RC04-JP009 灰流麗 (浮雕/凸版)",
+   "seller_id": "5190491",
+   "price": 350,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 55, \"HILIFE\": 55}",
+   "option_name": "",
+   "post_time": "2023/02/21 00:17:11",
+   "image_url": "/g1/4/cb/ad/22308053377965_958_m.jpg"
+  }
+ },
+ {
+  "id": "Q285",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 QCAC-JP015 半鑽",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22246714864242_251592786290286",
+   "product_name": "偉翰玩具 遊戲王  FLOD-JP065 RC03-JP040 RC04-JP058 QCAC-JP015 墓穴的指名者 [QCAC-JP015 半鑽]",
+   "seller_id": "2090041",
+   "price": 30,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 70, \"MAPLE\": 70, \"TCAT\": 90, \"POST\": 150, \"HOUSE\": 150}",
+   "option_name": "QCAC-JP015 半鑽",
+   "post_time": "2022/11/18 20:29:29",
+   "image_url": "/g2/c/b2/72/22246714864242_720_m.jpg"
+  }
+ },
+ {
+  "id": "Q287",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "QCAC-JP011 金鑽，圖為原圖",
+  "target": {
+   "card": "拉比麗斯",
+   "card_number": "QCAC-JP011",
+   "rarity_id": "51",
+   "rarity": "QCSE",
+   "art": "原圖"
+  },
+  "listing": {
+   "product_id": "22620682666815",
+   "product_name": "QCAC-JP011 迷宮城的白銀姬 (25th 金鑽) 日紙",
+   "seller_id": "21608780",
+   "price": 599,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/05/11 17:00:05",
+   "image_url": "/g4/a92/879/pika111115/0/ab/3f/22620682666815_720_m.jpg"
+  }
+ },
+ {
+  "id": "Q288",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "選項是 QCCU-JP182 半鑽",
+  "target": {
+   "card": "阿宙斯",
+   "card_number": "PHRA-JP045",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22505702473120_250587100657477",
+   "product_name": "【永昌遊戲王】天霆號 阿宙斯 普卡 金亮 浮雕 半鑽 QCCU-JP182 TT01-JPC33 PHRA-JP045 [QCCU-JP182 半鑽]",
+   "seller_id": "9557586",
+   "price": 115,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60}",
+   "option_name": "QCCU-JP182 半鑽",
+   "post_time": "2025/01/30 16:25:43",
+   "image_url": "/g2/4/d5/a0/22505702473120_624_m.jpg"
+  }
+ },
+ {
+  "id": "Q289",
+  "scenario": "韓紙或外文版",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": true,
+  "note": "TTP1-JP078 銀字，韓質仍是日文卡",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "TTP1-JP078",
+   "rarity_id": "2",
+   "rarity": "R",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22526963096864",
+   "product_name": "【Xin Qi】遊戲王  TTP1-JP078 灰流晴 (銀字)  韓質初期白邊",
+   "seller_id": "7239757",
+   "price": 49,
+   "alt_price": false,
+   "stock_qty": 4,
+   "shipping_cost": 40,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 60, \"FAMI_COD\": 70, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"POST\": 40}",
+   "option_name": "",
+   "post_time": "2025/06/26 01:27:31",
+   "image_url": "/g2/8/6d/20/22526963096864_501_m.png"
+  }
+ },
+ {
+  "id": "Q290",
+  "scenario": "周邊",
+  "verdict": "no",
+  "reasons": [
+   "accessory"
+  ],
+  "korean_print": false,
+  "note": "卡套",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "RC04-JP009",
+   "rarity_id": "16",
+   "rarity": "CR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22334508960248_233428845704404",
+   "product_name": "【冰馨】 遊戲王 灰流麗 卡套 =SD44-JP014 RC04-JP009 金鑽 RC03-JP010 [卡套]",
+   "seller_id": "18098297",
+   "price": 299,
+   "alt_price": false,
+   "stock_qty": 7,
+   "shipping_cost": 70,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"FAMI_COD\": 70}",
+   "option_name": "卡套",
+   "post_time": "2023/08/21 00:03:06",
+   "image_url": "/g5/316/88e/buyfree2/1/45/f8/22334508960248_438_m.png"
+  }
+ },
+ {
+  "id": "Q291",
+  "scenario": "韓紙或外文版",
+  "verdict": "no",
+  "reasons": [
+   "language",
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "美英 CROS-EN097 原始蝴蝶普卡",
+  "target": {
+   "card": "電子龍無限",
+   "card_number": "CROS-JP090",
+   "rarity_id": "6",
+   "rarity": "UL",
+   "art": null
+  },
+  "listing": {
+   "product_id": "21524750474900",
+   "product_name": "[台拍遊戲王] CROS-EN097 美英1刷.普卡.原始蝴蝶X1(NM近美品)=VJMP-JP090",
+   "seller_id": "1647792",
+   "price": 39,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 69, \"SEVEN\": 59, \"FAMI_COD\": 69, \"FAMI\": 59, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2015/06/09 16:06:18",
+   "image_url": "/g2/6/7e/94/21524750474900_90_m.jpg"
+  }
+ },
+ {
+  "id": "Q292",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "language"
+  ],
+  "korean_print": false,
+  "note": "選項是亞英雕鑽",
+  "target": {
+   "card": "增殖的G",
+   "card_number": "RC04-JP005",
+   "rarity_id": "16",
+   "rarity": "CR",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22407807155247_240746825646026",
+   "product_name": "(EVA) RC04-JP005 RC04-AE005 增殖的G (半鑽) [亞英雕鑽]",
+   "seller_id": "6042211",
+   "price": 370,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 60,
+   "shipping_methods": "{\"SEVEN_COD\": 70, \"SEVEN\": 70, \"FAMI_COD\": 70, \"FAMI\": 70, \"HILIFE_COD\": 60, \"HILIFE\": 60}",
+   "option_name": "亞英雕鑽",
+   "post_time": "2024/02/16 19:21:33",
+   "image_url": "/g1/7/bc/2f/22407807155247_850_m.jpg"
+  }
+ },
+ {
+  "id": "Q294",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "DBGV-JP044 普鑽，圖相符",
+  "target": {
+   "card": "強欲而貪欲之壺",
+   "card_number": "DBGV-JP044",
+   "rarity_id": "9",
+   "rarity": "P",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22636566873431",
+   "product_name": "（再生卡舖）遊戲王 DBGV-JP044 強欲而貪欲之壺 (普鑽)",
+   "seller_id": "5611372",
+   "price": 15,
+   "alt_price": false,
+   "stock_qty": 3,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"SEVEN\": 60, \"FAMI_COD\": 60, \"FAMI\": 60, \"HILIFE_COD\": 50, \"HILIFE\": 50}",
+   "option_name": "",
+   "post_time": "2026/09/04 22:11:23",
+   "image_url": "/g1/a/89/57/22636566873431_412_m.jpg"
+  }
+ },
+ {
+  "id": "Q296",
+  "scenario": "複數選項",
+  "verdict": "no",
+  "reasons": [
+   "number"
+  ],
+  "korean_print": false,
+  "note": "選項半鑽，圖印 RC03-JP004",
+  "target": {
+   "card": "增殖的G",
+   "card_number": "RC04-JP005",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22308073583629_243974738235276",
+   "product_name": "[趴趴熊] 遊戲王 RC03-JP004 RC04-JP005 增殖的G (半鑽/雕鑽) [半鑽]",
+   "seller_id": "8458369",
+   "price": 150,
+   "alt_price": false,
+   "stock_qty": 6,
+   "shipping_cost": 55,
+   "shipping_methods": "{\"SEVEN_COD\": 66, \"SEVEN\": 66, \"FAMI_COD\": 66, \"FAMI\": 66, \"HILIFE_COD\": 55, \"HILIFE\": 55}",
+   "option_name": "半鑽",
+   "post_time": "2023/02/23 17:15:19",
+   "image_url": "/g1/9/1c/0d/22308073583629_107_m.jpg"
+  }
+ },
+ {
+  "id": "Q297",
+  "scenario": "同卡號多種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "MACR-JP036 半鑽，圖相符",
+  "target": {
+   "card": "灰流麗",
+   "card_number": "MACR-JP036",
+   "rarity_id": "5",
+   "rarity": "SE",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22225536336986",
+   "product_name": "日紙 MACR-JP036 灰流晴 (半鑽)",
+   "seller_id": "6200522",
+   "price": 1200,
+   "alt_price": false,
+   "stock_qty": 1,
+   "shipping_cost": 30,
+   "shipping_methods": "{\"SEVEN_COD\": 65, \"SEVEN\": 65, \"FAMI_COD\": 65, \"FAMI\": 65, \"HILIFE_COD\": 50, \"HILIFE\": 50, \"POST\": 30}",
+   "option_name": "",
+   "post_time": "2022/06/25 01:08:05",
+   "image_url": "/g2/d/cc/5a/22225536336986_961_m.jpg"
+  }
+ },
+ {
+  "id": "Q298",
+  "scenario": "只有一種罕貴度",
+  "verdict": "no",
+  "reasons": [
+   "number",
+   "rarity"
+  ],
+  "korean_print": false,
+  "note": "標題古文鑽，圖印 PGB1-JP030",
+  "target": {
+   "card": "死者蘇生",
+   "card_number": "SD25-JP031",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22339801678616",
+   "product_name": "遊戲王 PGB1-JP030死者蘇生 (古文鑽) DP24-JP012 20AP-JP018 SD25-JP031",
+   "seller_id": "5891356",
+   "price": 5,
+   "alt_price": false,
+   "stock_qty": 2,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 60, \"FAMI_COD\": 60, \"HILIFE_COD\": 50}",
+   "option_name": "",
+   "post_time": "2023/09/29 16:11:17",
+   "image_url": "/g2/9/bf/18/22339801678616_984_m.jpg"
+  }
+ },
+ {
+  "id": "Q299",
+  "scenario": "只有一種罕貴度",
+  "verdict": "match",
+  "reasons": [],
+  "korean_print": false,
+  "note": "圖印 FLOD-JP065，此卡號只有普卡",
+  "target": {
+   "card": "墓穴的指名者",
+   "card_number": "FLOD-JP065",
+   "rarity_id": "1",
+   "rarity": "N",
+   "art": null
+  },
+  "listing": {
+   "product_id": "22303941641544",
+   "product_name": "FLOD-JP065 墓穴的指名者",
+   "seller_id": "5230583",
+   "price": 70,
+   "alt_price": false,
+   "stock_qty": 5,
+   "shipping_cost": 50,
+   "shipping_methods": "{\"SEVEN_COD\": 75, \"SEVEN\": 60, \"FAMI_COD\": 75, \"FAMI\": 60, \"HILIFE_COD\": 55, \"HILIFE\": 50, \"R_POSTCOD\": 150, \"POST\": 50}",
+   "option_name": "",
+   "post_time": "2023/01/16 20:56:41",
+   "image_url": "/g2/0/ad/48/22303941641544_539_m.jpg"
+  }
+ }
+]
