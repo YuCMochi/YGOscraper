@@ -105,7 +105,7 @@ const ResultsPage = () => {
                         {results.missing_cards.map((card) => (
                             <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
                                 {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張
-                                {card.reason === 'min_purchase' ? '（賣家未達最低消費）' : '（庫存不足）'}
+                                {card.reason === 'min_purchase' ? '（賣家未達最低消費）' : '（符合條件的庫存不足）'}
                             </span>
                         ))}
                     </div>
