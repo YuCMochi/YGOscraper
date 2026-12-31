@@ -129,7 +129,10 @@ const ResultsPage = () => {
                     <div key={idx} className="bg-surface border border-slate-700 rounded-xl overflow-hidden shadow-lg hover:border-slate-500 transition-colors">
                         <div className="bg-slate-800/80 p-4 border-b border-slate-700 flex flex-wrap justify-between items-center gap-4">
                             <div>
-                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.seller}</h4>
+                                <h4 className="text-lg font-bold text-white mb-1"><span className="text-primary mr-2">#{idx + 1}</span> {seller.store_name || `賣家 ${seller.seller}`}</h4>
+                                {seller.store_url && (
+                                    <a href={seller.store_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">開啟賣場</a>
+                                )}
                                 <div className="text-sm text-text-muted">小計: <span className="text-emerald-400 font-bold ml-1">NT$ {seller.subtotal}</span></div>
                             </div>
                             <div className="text-sm bg-slate-900 px-4 py-2 rounded-lg border border-slate-700">

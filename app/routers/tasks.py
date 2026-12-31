@@ -14,7 +14,7 @@ import os
 
 from fastapi import APIRouter, HTTPException
 
-from app.config import RUTEN_BASE_URL
+from app.config import RUTEN_BASE_URL, ruten_store_url
 from app.services import run_service, storage
 
 # 設定日誌
@@ -69,7 +69,7 @@ async def get_results(project_name: str):
 
     轉換後回傳給前端的格式：
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
-          "plan": [{ "seller": "ID", "subtotal": N, "shipping_cost": N,
+          "plan": [{ "seller": "ID", "store_name", "store_url", "subtotal": N, "shipping_cost": N,
                      "items": [{ "name", "url", "card_name_zh", "price", "buy_count", "card_number" }] }],
           "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數） }
 
@@ -132,6 +132,8 @@ async def get_results(project_name: str):
 
         plan.append({
             "seller": seller_id,
+            "store_name": seller_data.get("store_name", ""),
+            "store_url": ruten_store_url(seller_data.get("seller_account", "")),
             "subtotal": seller_data.get("items_subtotal", 0),
             "shipping_cost": seller_shipping,
             "shipping_method": seller_data.get("shipping_method", ""),

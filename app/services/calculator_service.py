@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 NUMBER_COLUMNS = ("price", "stock_qty", "shipping_cost")
 TEXT_COLUMNS = (
     "search_card_name", "product_id", "product_name", "seller_id", "shipping_methods",
-    "option_name", "post_time", "image_url", "warnings",
+    "option_name", "post_time", "image_url", "warnings", "store_name", "seller_account",
 )
 
 
@@ -494,7 +494,13 @@ class PurchaseOptimizer:
                     remaining -= option["items"]
             seller_shipping = sum(option["cost"] for option in chosen)
             total_shipping_cost += seller_shipping
+            # 有些商品可能沒查到賣家資料，用查得到的那件
+            listings = [data[i] for i in seller_to_indices[seller_id]]
             final_json_output["sellers"][seller_id] = {
+                "store_name": next((x["store_name"] for x in listings if x.get("store_name")), ""),
+                "seller_account": next(
+                    (x["seller_account"] for x in listings if x.get("seller_account")), ""
+                ),
                 "items": items,
                 "items_subtotal": int(seller_items_cost),
                 "shipping_cost": int(seller_shipping),

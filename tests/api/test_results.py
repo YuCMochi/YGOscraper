@@ -107,3 +107,29 @@ def test_old_plan_with_nan_can_still_be_opened(tmp_dir, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["plan"][0]["items"][0]["image_url"] is None
+
+
+def test_store_name_and_link_reach_api(tmp_dir, monkeypatch):
+    """沒買的那件商品有店名時也要用得到；舊的結果沒有店名，仍要打得開"""
+    monkeypatch.setattr(storage, "get_project_dir", lambda name: str(tmp_dir))
+    (tmp_dir / "cart.json").write_text(json.dumps(
+        {"shopping_cart": [{"card_name_zh": "A", "required_amount": 1}]}
+    ), encoding="utf-8")
+    (tmp_dir / "m.csv").write_text(
+        "search_card_name,seller_id,price,stock_qty,product_id,store_name,seller_account\n"
+        "A,12345,100,1,1,,\nA,12345,200,1,2,測試卡舖,test-card\n", encoding="utf-8",
+    )
+    PurchaseOptimizer().optimize(
+        str(tmp_dir / "cart.json"), str(tmp_dir / "m.csv"),
+        str(tmp_dir / "a.log"), str(tmp_dir / "plan.json"),
+    )
+    client = TestClient(app)
+    (seller,) = client.get("/api/projects/test/results").json()["plan"]
+    assert (seller["store_name"], seller["store_url"]) == (
+        "測試卡舖", "https://www.ruten.com.tw/store/test-card/")
+
+    plan = json.loads((tmp_dir / "plan.json").read_text(encoding="utf-8"))
+    del plan["sellers"]["12345"]["store_name"], plan["sellers"]["12345"]["seller_account"]
+    (tmp_dir / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+    (seller,) = client.get("/api/projects/test/results").json()["plan"]
+    assert (seller["store_name"], seller["store_url"]) == ("", "")

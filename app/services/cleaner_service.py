@@ -5,7 +5,7 @@ app/services/cleaner_service.py - 爬蟲資料清洗服務
 
 把露天爬蟲抓下來的每件商品分成符合、不符、無法判斷，並附上原因：
 1. 先排除使用者不要或買不到的商品：黑名單賣家、超過 5000 元、eBay 代購、
-   含排除關鍵字、沒有可寄送方式
+   含排除關鍵字、沒有可寄送方式、不是露天心選賣家（有開啟時）
 2. 其餘交給 version_matcher 判斷是不是目標的卡號、罕貴度和圖案
 
 輸出兩個檔案：
@@ -211,6 +211,10 @@ class DataCleaner:
         if exclude_sellers:
             logger.info(f"排除賣家 ID（合併後）: {exclude_sellers}")
 
+        choice_only = cart_settings.get("choice_sellers_only")
+        if choice_only is None:
+            choice_only = global_settings.get("choice_sellers_only", False)
+
         # 卡片名稱 → 可接受的版本、Konami 編號。同一張卡有多筆時合併
         targets_by_name: dict[str, list[Target]] = {}
         cids_by_name: dict[str, set[int]] = {}
@@ -262,6 +266,8 @@ class DataCleaner:
                     targets = targets_by_name.get(name)
                     if reason := self._find_exclusion(row, exclude_sellers, exclude_keywords):
                         judgement = Judgement(NO, reason)
+                    elif choice_only and row.get("is_choice_seller") == "False":
+                        judgement = Judgement(NO, "不是露天心選賣家")
                     elif row.get("alt_price") == "True":
                         judgement = Judgement(UNCLEAR, "各選項價格不同，但抓不到選項內容")
                     elif not targets:
@@ -272,6 +278,9 @@ class DataCleaner:
                         judgement = judge_listing(
                             title, option, name, targets, versions_by_name[name]
                         )
+
+                    if choice_only and judgement.verdict != NO and not row.get("is_choice_seller"):
+                        judgement = Judgement(UNCLEAR, "查不到是不是露天心選賣家")
 
                     warnings = []
                     if judgement.verdict != NO:
