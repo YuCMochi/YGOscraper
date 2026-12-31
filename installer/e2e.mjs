@@ -89,20 +89,12 @@ async function waitUntil(description, check, seconds = 60) {
 
 async function launch(dir, env = {}) {
     const app = spawn(path.join(dir, 'YGOscraper.exe'), {
-        env: {
-            ...process.env,
-            WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${DEBUG_PORT}`,
-            ...env,
-        },
+        env: { ...process.env, YGOSCRAPER_DEBUG_PORT: DEBUG_PORT, ...env },
     });
     app.exited = new Promise((resolve) => app.on('exit', resolve));
     app.browser = await waitUntil('開啟視窗', () => {
         assert.equal(app.exitCode, null, '程式一開啟就結束了');
         return chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`, { timeout: 10000 });
-    }).catch((e) => {  // TMP
-        console.log(e);
-        console.log(spawnSync('powershell', ['-c', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'YGO|webview' } | ForEach-Object { \"$($_.ProcessId) $($_.Name) $($_.CommandLine)\" }; netstat -ano | findstr 9222; curl.exe -s http://127.0.0.1:9222/json/list"]).stdout.toString());
-        throw e;
     });
     app.page = await waitUntil('載入畫面', () =>
         app.browser.contexts()[0].pages().find((p) => p.url().startsWith('http://127.0.0.1')));

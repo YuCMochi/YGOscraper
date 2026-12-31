@@ -96,6 +96,8 @@ def _run() -> None:
         time.sleep(0.05)
 
     port = listener.getsockname()[1]
+    # 只有 installer/e2e.mjs 會設定，讓測試能操作視窗；平常是 None，不會開這個連接埠
+    webview.settings["REMOTE_DEBUGGING_PORT"] = os.environ.get("YGOSCRAPER_DEBUG_PORT")
     webview.create_window(TITLE, f"http://127.0.0.1:{port}/", width=1280, height=860)
     webview.start()
 
