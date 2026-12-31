@@ -140,7 +140,8 @@ async def get_results(project_name: str):
         # 轉換每個商品的欄位名稱
         items = []
         for item in seller_data.get("items", []):
-            product_id = item.get("product_id")
+            # 選項商品的 ID 是 "{商品 ID}_{選項 ID}"，網址只需要商品 ID
+            product_id = str(item.get("product_id") or "").split("_")[0]
             items.append({
                 "name": item.get("product_name", ""),
                 # 用 product_id 組合露天商品頁面網址
@@ -156,8 +157,8 @@ async def get_results(project_name: str):
                 "image_url": item.get("image_url", ""),
             })
 
-        # 取第一個商品的 shipping_cost 作為該賣家的運費，若無則用預設值
-        seller_shipping = (
+        # 舊版 plan.json 沒有賣家運費，退回取第一個商品的 shipping_cost
+        seller_shipping = seller_data["shipping_cost"] if "shipping_cost" in seller_data else (
             seller_data["items"][0].get("shipping_cost", default_shipping)
             if seller_data.get("items")
             else default_shipping
@@ -167,6 +168,7 @@ async def get_results(project_name: str):
             "seller": seller_id,
             "subtotal": seller_data.get("items_subtotal", 0),
             "shipping_cost": seller_shipping,
+            "shipping_method": seller_data.get("shipping_method", ""),
             "items": items,
         })
 
