@@ -126,9 +126,9 @@ class KonamiScraper:
         # 決定要搜尋的內容範圍
         content_to_search = packlist_match.group(1) if packlist_match else html_content
 
-        # 尋找每一列 (t_row)
+        # 尋找每一列 (t_row)，後面可能還有其他 class，例如 "t_row  pack_iid_8"
         row_pattern = re.compile(
-            r'<div class="t_row\s*"(.*?)>\s*(.*?)\s*</div>\s*</div>\s*<!-- \.icon -->',
+            r'<div class="t_row(?:\s[^"]*)?"(.*?)>\s*(.*?)\s*</div>\s*</div>\s*<!-- \.icon -->',
             re.DOTALL,
         )
 
