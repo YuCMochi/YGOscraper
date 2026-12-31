@@ -3,37 +3,45 @@ app/services/cleaner_service.py - 爬蟲資料清洗服務
 ===================================================
 從根目錄 clean_csv.py 重構而來，封裝為 DataCleaner 類別。
 
-功能：清理露天拍賣爬蟲抓下來的原始 CSV 資料，過濾掉不符合條件的商品。
+把露天爬蟲抓下來的每件商品分成符合、不符、無法判斷，並附上原因：
+1. 先排除使用者不要或買不到的商品：黑名單賣家、超過 5000 元、eBay 代購、
+   含排除關鍵字、沒有可寄送方式
+2. 其餘交給 version_matcher 判斷是不是目標的卡號、罕貴度和圖案
 
-過濾規則（依序）：
-0. 去重複（根據 product_id）
-1. 黑名單賣家
-2. 價格異常（超過 5000 元）
-3. 有價差的商品（多種規格）
-4. eBay 相關商品
-5. 排除關鍵字（卡套、桌墊等）
-6. 卡套、卡冊等周邊商品
-7. 確保商品名稱包含目標卡號（Regex 精確匹配，不看「搜:」後面的卡號）
-8. 沒有可寄送方式的商品（例如只能面交）
+輸出兩個檔案：
+- cleaned_ruten_data.csv：只有「符合」的商品，用來計算最佳組合
+- judged_ruten_data.csv：全部商品，多了 verdict、reason、warnings 等欄位，
+  讓使用者確認「無法判斷」的商品
 """
 import csv
 import json
 import logging
 import os
-import re
+import statistics
+from collections import defaultdict
+from typing import Callable
+
+from app.services.konami_scraper_service import KonamiScraperService
+from app.services.ruten_photo import has_photo
+from app.services.version_matcher import (
+    MATCH,
+    NO,
+    UNCLEAR,
+    Judgement,
+    Target,
+    judge_listing,
+    normalize,
+)
 
 # 設定日誌
 logger = logging.getLogger(__name__)
 
-# 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
-_SEARCH_TAG = re.compile(r"搜+(?:尋|索)?(?:\s*[:：]|\s*(?=[A-Za-z0-9]))")
+JUDGED_FILENAME = "judged_ruten_data.csv"
+JUDGED_FIELDS = ["verdict", "reason", "warnings", "matched_card_number", "matched_rarity_id"]
 
-_ACCESSORY_WORDS = (
-    "(?:卡套|牌套|保護套|卡冊|卡簿|卡盒|牌盒|收納盒|桌墊|卡墊|牌墊|卡擋|隔板|內頁)"
-)
-_ACCESSORY = re.compile(_ACCESSORY_WORDS)
-# 「附卡套」「帶卡套」是賣卡片，不是賣卡套
-_ACCESSORY_INCLUDED = re.compile(r"[附送帶贈含無]\S{0,4}?" + _ACCESSORY_WORDS)
+# 價格和同版本的中位數差這麼多倍就提醒；件數太少時中位數不可靠
+PRICE_OUTLIER_RATIO = 4
+PRICE_OUTLIER_MIN_COUNT = 4
 
 
 class DataCleaner:
@@ -49,35 +57,91 @@ class DataCleaner:
         )
     """
 
-    def _check_card_code_match(self, target_code: str, text: str) -> bool:
+    def __init__(
+        self,
+        get_versions: Callable[[int], list[dict]] | None = None,
+        has_photo: Callable[[str], bool] = has_photo,
+    ):
         """
-        使用 Regex 檢查卡號是否精確匹配，避免子字串誤判。
-
-        例如：避免 "SD5" 匹配到 "YSD5"。
-
-        規則：
-        1. (?<![a-zA-Z]) : 前面不能是英文字母
-        2. (?![0-9]) : 後面不能是數字
-
         Args:
-            target_code: 目標卡號（例如 "DABL-JP035"）
-            text: 要檢查的商品名稱
-
-        Returns:
-            bool: 是否精確匹配
+            get_versions: 用 Konami 編號查卡片所有版本的函式，預設用本機快取，沒有才連線
+            has_photo: 用圖片網址檢查商品有沒有自己的圖，預設向露天查詢
         """
-        pattern = r"(?<![a-zA-Z])" + re.escape(target_code) + r"(?![0-9])"
-        return re.search(pattern, text, re.IGNORECASE) is not None
+        self._has_photo = has_photo
+        self._get_versions = get_versions or KonamiScraperService().get_versions
 
-    def _own_title(self, product_name: str, option_name: str) -> str:
-        """去掉標題中「搜:」之後的搜尋用文字，保留選項名稱。"""
-        option_suffix = f" [{option_name}]" if option_name else ""
-        title = product_name.removesuffix(option_suffix)
-        return _SEARCH_TAG.split(title, maxsplit=1)[0] + option_suffix
+    def _load_versions(self, cids: set[int]) -> list[dict]:
+        """查出卡片的所有版本。查不到時回傳空列表，改用標題寫的罕貴度比對。"""
+        versions = []
+        for cid in sorted(cids):
+            try:
+                versions.extend(self._get_versions(cid))
+            except Exception as e:
+                logger.warning(f"查詢 Konami 編號 {cid} 的版本失敗: {e}")
+        return versions
 
-    def _is_accessory(self, title: str) -> bool:
-        """判斷標題賣的是否為卡套、卡冊等周邊，而不是卡片。"""
-        return _ACCESSORY.search(_ACCESSORY_INCLUDED.sub("", title)) is not None
+    def _find_exclusion(
+        self, row: dict, exclude_sellers: list[str], exclude_keywords: list[str]
+    ) -> str:
+        """回傳使用者不要或買不到這件商品的原因，沒有就回傳空字串。"""
+        product_name = row.get("product_name", "")
+        if row.get("seller_id") in exclude_sellers:
+            return "封鎖的賣家"
+        try:
+            if float(row.get("price", 0)) > 5000:
+                return "超過 5000 元"
+        except (ValueError, TypeError):
+            pass  # 價格不是數字就保留
+        if "ebay" in product_name.lower() or "ebay" in (row.get("image_url") or "").lower():
+            return "eBay 代購，運費高且久"
+        for keyword in exclude_keywords:
+            if keyword in product_name:
+                return f"含排除關鍵字「{keyword}」"
+        # 空值代表運費未知，要保留
+        if row.get("shipping_methods") == "{}":
+            return "沒有可寄送的方式"
+        return ""
+
+    def _find_name_warnings(self, title: str, card_name: str, other_names: list[str]) -> list[str]:
+        """
+        檢查卡號和卡名有沒有矛盾。
+
+        賣家常用俗稱（例如灰流麗寫成灰流晴），所以只提醒，不影響判斷。
+        """
+        title, card_name = normalize(title), normalize(card_name)
+        warnings = []
+        pairs = {card_name[i:i + 2] for i in range(len(card_name) - 1)}
+        if pairs and not any(pair in title for pair in pairs):
+            warnings.append("標題沒有出現卡名，請確認卡號沒有寫錯")
+        others = [
+            name for name in other_names
+            if normalize(name) in title and normalize(name) not in card_name
+        ]
+        if others:
+            warnings.append(f"標題還寫了別張卡：{'、'.join(others)}")
+        return warnings
+
+    def _add_price_warnings(self, rows: list[dict]) -> None:
+        """「符合」的商品和同版本其他商品的價格差太多時，加上提醒。"""
+        groups = defaultdict(list)
+        for row in rows:
+            if row["verdict"] != MATCH or not row["matched_card_number"]:
+                continue
+            try:
+                price = float(row["price"])
+            except (ValueError, TypeError):
+                continue
+            version = (row["matched_card_number"], row["matched_rarity_id"])
+            groups[version].append((price, row))
+
+        for group in groups.values():
+            if len(group) < PRICE_OUTLIER_MIN_COUNT:
+                continue
+            median = statistics.median(price for price, _ in group)
+            for price, row in group:
+                if price * PRICE_OUTLIER_RATIO < median or price > median * PRICE_OUTLIER_RATIO:
+                    note = f"價格和同版本的中位數 {median:g} 元差很多"
+                    row["warnings"] = "；".join(filter(None, [row["warnings"], note]))
 
     def clean(self, input_csv: str, output_csv: str, cart_path: str) -> None:
         """
@@ -85,7 +149,8 @@ class DataCleaner:
 
         Args:
             input_csv: 原始 CSV 檔案路徑
-            output_csv: 清理後的 CSV 輸出路徑
+            output_csv: 「符合」商品的 CSV 輸出路徑。全部商品的判斷結果會寫到
+                同一個資料夾的 judged_ruten_data.csv
             cart_path: 購物車設定檔路徑（用來讀取黑名單與目標卡號）
 
         Raises:
@@ -127,141 +192,108 @@ class DataCleaner:
         if exclude_sellers:
             logger.info(f"排除賣家 ID（合併後）: {exclude_sellers}")
 
-        # 建立卡片名稱 → 目標卡號的對應字典（用來做精確過濾）
-        card_target_map = {}
-        all_target_card_numbers = []
-
+        # 卡片名稱 → 可接受的版本、Konami 編號。同一張卡有多筆時合併
+        targets_by_name: dict[str, list[Target]] = {}
+        cids_by_name: dict[str, set[int]] = {}
         for item in config.get("shopping_cart", []):
-            c_name = item.get("card_name_zh")
-            raw_ids = item.get("target_card_numbers", [])
-            # target_card_numbers 可能是純字串或字典格式，統一轉為字串列表
-            t_ids = []
-            for tid in raw_ids:
-                if isinstance(tid, dict):
-                    cn = tid.get("card_number", "")
-                    if cn:
-                        t_ids.append(cn)
-                elif isinstance(tid, str) and tid:
-                    t_ids.append(tid)
-            if c_name:
-                # 同一張卡有多筆時合併卡號，避免後面的覆蓋前面的
-                card_target_map.setdefault(c_name, []).extend(t_ids)
-            all_target_card_numbers.extend(t_ids)
-
-        if not all_target_card_numbers:
-            logger.warning("設定檔中沒有任何目標卡號 (target_card_numbers)。")
-        else:
-            logger.info(
-                f"已載入 {len(all_target_card_numbers)} 個目標卡號，"
-                f"涵蓋 {len(card_target_map)} 種卡片。"
-            )
+            name = item.get("card_name_zh")
+            if not name:
+                continue
+            targets = targets_by_name.setdefault(name, [])
+            for raw in item.get("target_card_numbers", []):
+                # 舊購物車的卡號是純字串，沒有罕貴度
+                info = raw if isinstance(raw, dict) else {"card_number": raw}
+                if info.get("card_number"):
+                    targets.append(Target(
+                        info["card_number"],
+                        str(info.get("rarity_id") or ""),
+                        info.get("art") or "",
+                    ))
+            cids = cids_by_name.setdefault(name, set())
+            if item.get("cid"):
+                cids.add(int(item["cid"]))
 
         # ============================================================
-        # 2. 開始過濾資料
+        # 2. 逐件判斷
         # ============================================================
-        cleaned_rows = []
-        seller_excluded_count = 0
-        accessory_count = 0
-        undeliverable_count = 0
-        seen_product_ids = set()  # 防止重複
+        judged_rows = []
+        seen = set()
+        versions_by_name: dict[str, list[dict]] = {}
 
         try:
             # 使用 utf-8-sig 以處理可能的 BOM (Byte Order Mark)
             with open(input_csv, "r", encoding="utf-8-sig") as infile:
                 reader = csv.DictReader(infile)
-                fieldnames = reader.fieldnames
+                fieldnames = list(reader.fieldnames or [])
 
                 for row in reader:
-                    # 過濾 0: 去重複（根據 product_id）
-                    p_id = row.get("product_id")
-                    if p_id and p_id in seen_product_ids:
+                    name = row.get("search_card_name", "")
+                    product_id = row.get("product_id")
+                    # 用不同卡號搜尋同一張卡，會搜到同一件商品
+                    if product_id and (product_id, name) in seen:
                         continue
+                    seen.add((product_id, name))
 
-                    # 過濾 1: 黑名單賣家
-                    if row.get("seller_id") in exclude_sellers:
-                        seller_excluded_count += 1
-                        continue
+                    option = row.get("option_name") or ""
+                    title = row.get("product_name", "")
+                    if option:
+                        title = title.removesuffix(f" [{option}]")
 
-                    # 過濾 2: 價格異常（超過 5000 可能是假貨或整盒賣）
-                    try:
-                        price = float(row.get("price", 0))
-                        if price > 5000:
-                            continue
-                    except (ValueError, TypeError):
-                        pass  # 價格不是數字就保留
-
-                    # 過濾 3: 有價差的商品（多種規格，爬蟲無法確定是哪種）
-                    if row.get("alt_price") == "True":
-                        continue
-
-                    product_name = row.get("product_name", "")
-                    search_card_name = row.get("search_card_name", "")
-
-                    # 過濾 4: 排除 eBay 相關商品（運費高且久）
-                    if "ebay" in product_name.lower():
-                        continue
-                    image_url = row.get("image_url", "")
-                    if "ebay" in image_url.lower():
-                        continue
-
-                    # 過濾 5: 排除關鍵字（卡套、桌墊等）
-                    if any(keyword in product_name for keyword in exclude_keywords):
-                        continue
-
-                    # 過濾 6: 周邊商品
-                    own_title = self._own_title(product_name, row.get("option_name") or "")
-                    if self._is_accessory(own_title):
-                        accessory_count += 1
-                        continue
-
-                    # 過濾 7: 確保商品名稱包含目標卡號（Regex 精確匹配）
-                    if search_card_name in card_target_map:
-                        specific_targets = card_target_map[search_card_name]
-                        if specific_targets and not any(
-                            self._check_card_code_match(target_id, own_title)
-                            for target_id in specific_targets
-                        ):
-                            continue
+                    targets = targets_by_name.get(name)
+                    if reason := self._find_exclusion(row, exclude_sellers, exclude_keywords):
+                        judgement = Judgement(NO, reason)
+                    elif row.get("alt_price") == "True":
+                        judgement = Judgement(UNCLEAR, "各選項價格不同，但抓不到選項內容")
+                    elif not targets:
+                        judgement = Judgement(UNCLEAR, "購物車沒有指定這張卡的卡號")
                     else:
-                        # 退回使用全域檢查
-                        if all_target_card_numbers and not any(
-                            self._check_card_code_match(target_id, own_title)
-                            for target_id in all_target_card_numbers
+                        if name not in versions_by_name:
+                            versions_by_name[name] = self._load_versions(cids_by_name[name])
+                        judgement = judge_listing(
+                            title, option, name, targets, versions_by_name[name]
+                        )
+                        if judgement.assumes_original_art and not self._has_photo(
+                            row.get("image_url") or ""
                         ):
-                            continue
+                            judgement = Judgement(
+                                UNCLEAR, "沒有寫是不是異圖，也沒有商品圖可以確認"
+                            )
 
-                    # 過濾 8: 沒有可寄送方式（"{}"）。空值代表運費未知，要保留
-                    if row.get("shipping_methods") == "{}":
-                        undeliverable_count += 1
-                        continue
-
-                    # 通過所有檢查，加入保留名單
-                    cleaned_rows.append(row)
-                    if p_id:
-                        seen_product_ids.add(p_id)
-
+                    warnings = []
+                    if judgement.verdict != NO:
+                        others = [other for other in targets_by_name if other != name]
+                        warnings = self._find_name_warnings(f"{title} {option}", name, others)
+                    judged_rows.append({
+                        **row,
+                        "verdict": judgement.verdict,
+                        "reason": judgement.reason,
+                        "warnings": "；".join(warnings),
+                        "matched_card_number": judgement.card_number,
+                        "matched_rarity_id": judgement.rarity_id,
+                    })
         except FileNotFoundError:
             raise FileNotFoundError(f"找不到輸入檔案: {input_csv}")
         except Exception as e:
             raise RuntimeError(f"處理 CSV 時發生錯誤: {e}")
 
+        self._add_price_warnings(judged_rows)
+
         # ============================================================
         # 3. 寫入結果檔案
         # ============================================================
+        matched_rows = [row for row in judged_rows if row["verdict"] == MATCH]
+        judged_csv = os.path.join(os.path.dirname(output_csv), JUDGED_FILENAME)
         try:
-            with open(output_csv, "w", encoding="utf-8", newline="") as outfile:
-                writer = csv.DictWriter(outfile, fieldnames=fieldnames)
-                writer.writeheader()
-                writer.writerows(cleaned_rows)
-
-            if seller_excluded_count > 0:
-                logger.info(f"已排除 {seller_excluded_count} 個黑名單賣家的商品。")
-            if accessory_count > 0:
-                logger.info(f"已排除 {accessory_count} 個周邊商品。")
-            if undeliverable_count > 0:
-                logger.info(f"已排除 {undeliverable_count} 個無法寄送的商品。")
-            logger.info(f"成功清理並保留 {len(cleaned_rows)} 筆資料。")
-            logger.info(f"結果已儲存至: {output_csv}")
-
+            for path, rows in ((output_csv, matched_rows), (judged_csv, judged_rows)):
+                with open(path, "w", encoding="utf-8", newline="") as outfile:
+                    writer = csv.DictWriter(outfile, fieldnames=fieldnames + JUDGED_FIELDS)
+                    writer.writeheader()
+                    writer.writerows(rows)
         except Exception as e:
             raise RuntimeError(f"寫入檔案時發生錯誤: {e}")
+
+        unclear_count = sum(row["verdict"] == UNCLEAR for row in judged_rows)
+        logger.info(
+            f"共 {len(judged_rows)} 件商品：{len(matched_rows)} 件符合、"
+            f"{unclear_count} 件無法判斷。結果已儲存至: {output_csv}、{judged_csv}"
+        )

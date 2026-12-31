@@ -6,6 +6,7 @@ Output files (log + JSON) are written to a tmp_dir fixture.
 """
 import json
 
+import pulp
 import pytest
 
 from app.services.calculator_service import PurchaseOptimizer
@@ -98,7 +99,8 @@ class TestMissingCards:
         result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 3, "黑魔術師": 1})
 
         assert result["missing_cards"] == [
-            {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "reason": "stock"}
+            {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "reason": "stock",
+             "unclear_listings": 0}
         ]
         assert result["summary"]["grand_total"] == 200 + 60 + 100 + 60
 
@@ -120,7 +122,8 @@ class TestMissingCards:
         )
 
         assert result["missing_cards"] == [
-            {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "reason": "min_purchase"}
+            {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "reason": "min_purchase",
+             "unclear_listings": 0}
         ]
         assert result["summary"]["grand_total"] == 210
 
@@ -155,6 +158,42 @@ class TestMinPurchaseLimit:
         # 因為最低消費100，seller_A(50元) 不符合 → 選 seller_B
         assert "seller_B" in result["sellers"]
         assert "seller_A" not in result["sellers"]
+
+
+class TestSolverOutcome:
+    """求解器沒有給出完美答案時的處理"""
+
+    def _solve(self, optimizer, tmp_dir, min_purchase=0):
+        data = [_make_listing(0, "青眼白龍", "seller_A", 200, 5)]
+        return optimizer._solve(
+            data, {"青眼白龍": 3}, 60, min_purchase, str(tmp_dir / "a.log"), str(tmp_dir / "a.json")
+        )
+
+    def test_timeout_is_not_reported_as_cheapest(self, optimizer, tmp_dir, monkeypatch):
+        """逾時但已有暫時答案時，PuLP 的 status 是 Optimal，只有 sol_status 不同"""
+        class TimedOut(pulp.HiGHS):
+            def actualSolve(self, lp):
+                super().actualSolve(lp)
+                lp.assignStatus(pulp.LpStatusOptimal, pulp.LpSolutionIntegerFeasible)
+                return pulp.LpStatusOptimal
+
+        monkeypatch.setattr(pulp, "HiGHS", TimedOut)
+        with pytest.raises(RuntimeError, match="計算逾時"):
+            self._solve(optimizer, tmp_dir)
+
+    def test_quantity_slightly_below_integer(self, optimizer, tmp_dir, monkeypatch):
+        """求解器把 3 張算成 2.9999999 時，不能變成買 2 張"""
+        class Imprecise(pulp.HiGHS):
+            def actualSolve(self, lp):
+                status = super().actualSolve(lp)
+                for var in lp.variables():
+                    var.varValue -= 1e-7
+                return status
+
+        monkeypatch.setattr(pulp, "HiGHS", Imprecise)
+        result = self._solve(optimizer, tmp_dir)
+        assert result["sellers"]["seller_A"]["items"][0]["buy_qty"] == 3
+        assert result["summary"]["grand_total"] == 660
 
 
 class TestDuplicateCartItems:

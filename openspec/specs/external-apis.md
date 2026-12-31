@@ -26,6 +26,11 @@
 | 用途 | URL | 使用位置 |
 |------|-----|---------|
 | 查卡（by CID） | `https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid={cid}` | `konami_scraper.py` |
+| 搜尋（by 屬性、攻守、種類） | `https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=1&sess=1&...` | `konami_cid_finder.py` |
+
+**備註**：
+- 官網沒有繁體中文，不能用 `cards.cdb` 的卡名搜尋，所以用卡片數值和效果文字比對。
+- `cid_table.json` 有些新卡用的是 `100` 開頭的暫時 passcode，在 `cards.cdb` 找不到對應的卡。
 
 ---
 

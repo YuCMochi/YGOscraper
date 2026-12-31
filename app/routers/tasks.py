@@ -35,7 +35,7 @@ async def run_process(project_name: str):
     全部成功後回傳 {"status": "completed"}。
     若其中任一步驟失敗，回傳 500 並說明哪個步驟出錯。
     """
-    project_path = os.path.abspath(os.path.join("data", project_name))
+    project_path = storage.get_project_dir(project_name)
     if not os.path.exists(project_path):
         raise HTTPException(status_code=404, detail="找不到此專案")
 
@@ -101,7 +101,7 @@ async def get_results(project_name: str):
 
     plan.json 原始格式（calculator_service 輸出）：
         { "sellers": { "賣家ID": { "items": [...], "items_subtotal": N } },
-          "missing_cards": [{ "card_name_zh", "required", "missing", "reason" }],
+          "missing_cards": [{ "card_name_zh", "required", "missing", "reason", "unclear_listings" }],
           "summary": { "total_items_cost", "total_shipping_cost", "grand_total", "sellers_count" } }
 
     轉換後回傳給前端的格式：

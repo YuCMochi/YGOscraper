@@ -21,6 +21,8 @@ class CardNumberInfo(BaseModel):
     card_number: str
     rarity_id: Optional[str] = ""
     pack_name: Optional[str] = ""
+    # 同卡號同罕貴度有兩種圖案時，可以指定「原圖」或「異圖」；空字串代表不限
+    art: Optional[str] = ""
 
 
 # ============================================================

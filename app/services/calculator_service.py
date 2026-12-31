@@ -15,7 +15,9 @@ import os
 import pandas as pd
 import pulp
 
+from app.services.cleaner_service import JUDGED_FILENAME
 from app.services.shipping import STORE_METHODS, describe_methods, filter_accepted
+from app.services.version_matcher import UNCLEAR
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -155,6 +157,19 @@ class PurchaseOptimizer:
 
         return card_listings
 
+    def _count_unclear(self, market_data_path: str) -> dict:
+        """
+        數每張卡有幾件還有庫存、但無法判斷版本的商品。
+
+        這些商品沒有列入計算，缺卡時要告訴使用者可以自己去確認。
+        """
+        path = os.path.join(os.path.dirname(market_data_path), JUDGED_FILENAME)
+        if not os.path.exists(path):
+            return {}
+        df = pd.read_csv(path)
+        unclear = df[(df["verdict"] == UNCLEAR) & (df["stock_qty"] > 0)]
+        return {card: int(n) for card, n in unclear["search_card_name"].value_counts().items()}
+
     def _shipping_options(
         self, data: list, seller_indices: list, shipping_fee: int
     ) -> list:
@@ -217,10 +232,10 @@ class PurchaseOptimizer:
         prob.solve(pulp.HiGHS(timeLimit=300, msg=False, gapRel=0.0, gapAbs=0.0))
         if prob.sol_status == pulp.LpSolutionInfeasible:
             return False
-        # 超時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
+        # 逾時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
         if prob.sol_status != pulp.LpSolutionOptimal:
             raise RuntimeError(
-                f"無法確認最便宜的組合，可能是運算超時。狀態: {pulp.LpSolution[prob.sol_status]}。"
+                "計算逾時，還沒確認哪個組合最便宜。請減少卡片種類或目標卡號後再試。"
             )
         return True
 
@@ -232,6 +247,7 @@ class PurchaseOptimizer:
         min_purchase_limit: int,
         log_path: str,
         output_json_path: str,
+        unclear_counts: dict | None = None,
     ) -> dict:
         """
         核心演算法：使用 PuLP（線性規劃）找出最省錢的買法。
@@ -245,6 +261,7 @@ class PurchaseOptimizer:
             min_purchase_limit: 最低消費門檻
             log_path: 運算日誌輸出路徑
             output_json_path: 結果 JSON 輸出路徑
+            unclear_counts: {卡片名稱: 有幾件商品無法判斷版本}，附在缺卡資訊裡
 
         Returns:
             dict: 最佳採購方案（包含 sellers、missing_cards 和 summary）
@@ -409,6 +426,7 @@ class PurchaseOptimizer:
                     "required": required,
                     "missing": missing,
                     "reason": "min_purchase" if blocked else "stock",
+                    "unclear_listings": (unclear_counts or {}).get(card, 0),
                 })
 
         temp_sellers = {}
@@ -529,4 +547,5 @@ class PurchaseOptimizer:
             min_purchase_limit,
             output_log,
             output_json,
+            self._count_unclear(input_csv),
         )
