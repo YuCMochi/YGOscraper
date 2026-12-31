@@ -59,6 +59,14 @@ def test_unavailable_item_has_no_stock(scraper):
     assert product["shipping_methods"] == ""
 
 
+def test_price_below_one_dollar_is_not_free(scraper):
+    parent = scraper._extract_product_data(_prod(PriceRange=[0.99, 0.99]))
+    (option,) = scraper._expand_variants(parent, {"spec_info": {"specs": {
+        "a": {"parent_id": "0", "spec_name": "金亮", "spec_num": 1,
+              "spec_price": 0.99, "spec_status": "Y", "childs": []}}}})
+    assert parent["price"] == option["price"] == 1
+
+
 def test_two_level_options_expand_only_leaves(scraper):
     parent = scraper._extract_product_data(_prod())
     def spec(parent_id, name, num, price, childs):

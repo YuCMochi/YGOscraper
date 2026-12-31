@@ -221,7 +221,7 @@ class RutenScraper:
             remaining_stock -= product.get("SoldQty") or 0
 
         price_range = product["PriceRange"]
-        price = int(price_range[0])
+        price = math.ceil(float(price_range[0]))  # 有 0.99 元的商品，不能變成 0 元
         if price <= 0:
             raise ValueError("價格不能是 0")
 
@@ -358,7 +358,7 @@ class RutenScraper:
                 "product_id": f"{parent['product_id']}_{spec_id}",
                 "product_name": f"{parent['product_name']} [{option_name}]",
                 "seller_id": parent["seller_id"],
-                "price": int(spec["spec_price"]),
+                "price": math.ceil(float(spec["spec_price"])),
                 "alt_price": False,
                 "stock_qty": int(spec["spec_num"]),
                 "shipping_cost": parent["shipping_cost"],

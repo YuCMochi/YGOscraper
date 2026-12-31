@@ -245,6 +245,15 @@ async def test_one_broken_product_is_skipped_not_free(client, sites, three_listi
     assert results["problems"] == ["有 2 件商品的露天資料不完整，沒有列入計算。"]
 
 
+async def test_price_below_one_dollar_is_not_broken_data(client, sites):
+    """露天有 0.99 元的 eBay 代購商品"""
+    sites.failures = [("/prod/", lambda data: [{**p, "PriceRange": [0.99, 0.99]} for p in data])]
+    assert (await _run(client))["status"] == "completed"
+    results = await _results(client)
+    assert results["problems"] == []
+    assert results["total_item_cost"] == 2
+
+
 async def test_one_broken_detail_is_reported_and_others_still_used(client, sites, three_listings):
     def break_first(data):
         del data["data"][0]["num"]
