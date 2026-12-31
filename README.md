@@ -16,7 +16,20 @@
 
 ---
 
-## 🔧 環境需求
+## 🪟 Windows 安裝檔
+
+只想使用、不改程式的話，不需要安裝 Python 或 Node.js：
+
+1. 登入 GitHub，打開 [Windows Installer](https://github.com/YuCMochi/YGOscraper/actions/workflows/windows-installer.yml) 最新一次成功的執行，下載附件 `YGOscraper-setup`。附件只保留 30 天。
+2. 解壓縮後執行安裝檔。安裝檔還沒有簽章，Windows 會跳出警告，按「其他資訊」→「仍要執行」。
+3. 更新時先關掉程式，再執行新的安裝檔。
+
+支援 64 位元的 Windows 10 和 11，不需要系統管理員權限。更新和移除都不會動到[使用者資料](#使用者資料放在哪裡)。
+程式無法啟動時，原因記錄在 `%LOCALAPPDATA%\YGOscraper\logs\app.log`。
+
+---
+
+## 🔧 環境需求（開發用）
 
 - **Python** 3.11 以上
 - **Node.js** 20.19 以上的 20.x，或 22.12 以上
@@ -142,6 +155,8 @@ http://localhost:5173
 ```
 YGOscraper/
 ├── server.py             # 後端 API 入口點（FastAPI）~50 行
+├── desktop.py            # Windows 桌面版入口（視窗 + 後端）
+├── installer/            # Windows 安裝檔的打包設定與自動測試
 ├── app/                  # 後端核心模組
 │   ├── config.py         # 外部 URL 統一管理
 │   ├── schemas.py        # Pydantic 資料模型

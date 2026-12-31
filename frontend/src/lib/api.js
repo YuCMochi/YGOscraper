@@ -8,7 +8,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:8000/api', // FastAPI server URL
+    baseURL: '/api', // 開發時由 vite.config.js 轉給後端，桌面版則由後端直接提供前端
     headers: {
         'Content-Type': 'application/json',
     },

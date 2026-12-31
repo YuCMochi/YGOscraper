@@ -3,8 +3,7 @@ server.py - YGOscraper API 應用程式入口點
 ==========================================
 這個檔案是整個後端的啟動入口，職責非常單純：
 1. 在伺服器啟動時，搬移舊版資料並載入本機卡庫
-2. 設定 CORS 允許前端存取
-3. 將各功能模組的 router 掛載到 FastAPI App 上
+2. 將各功能模組的 router 掛載到 FastAPI App 上
 
 所有 API 端點的實作邏輯已移至 app/routers/ 下的對應模組：
   - app/routers/projects.py : 專案管理
@@ -17,7 +16,6 @@ server.py - YGOscraper API 應用程式入口點
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
 # 引入 CardDatabaseService，統一管理卡片資料庫的載入與查詢
 from app.services.card_db import CardDatabaseService
@@ -59,20 +57,6 @@ app = FastAPI(
 )
 
 # ============================================================
-# CORS 設定（允許 React 開發伺服器存取）
-# ============================================================
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# ============================================================
 # 掛載 API 路由模組
 # ============================================================
 from app.routers import cards, cart, health, projects, settings, tasks  # noqa: E402
@@ -90,4 +74,4 @@ app.include_router(settings.router)
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)

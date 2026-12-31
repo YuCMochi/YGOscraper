@@ -7,6 +7,10 @@ env/
 venv/
 .env
 
+# 打包 Windows 安裝檔的產物
+/build/
+/dist/
+
 # Node.js
 frontend/node_modules/
 frontend/dist/

@@ -19,13 +19,18 @@ jobs:
         run: ruff check .
 
   backend-test:
-    name: Backend Test (pytest, Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: Backend Test (pytest, Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         # 較新的 Python 會裝到不同版本的套件（例如 PuLP），所以最舊和較新的版本都要測
         python-version: ["3.11", "3.13"]
+        os: [ubuntu-latest]
+        include:
+          # 使用者用的是 Windows，檔案權限和路徑的行為和 Linux 不同
+          - python-version: "3.13"
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

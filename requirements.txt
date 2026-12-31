@@ -1,6 +1,7 @@
 # 上限訂在下一個主版本之前，避免新安裝時自動裝到不相容的版本。
 # PuLP 4 移除了 calculator_service.py 使用的函式，升級前要先改寫計算程式。
 requests>=2.31.0,<3
+httpx>=0.27.0,<1
 pandas>=2.0.0,<4
 fake-useragent>=1.4.0,<3
 aiohttp>=3.9.0,<4
