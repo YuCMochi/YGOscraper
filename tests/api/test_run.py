@@ -8,6 +8,7 @@ from fastapi import HTTPException
 
 from app.routers import tasks
 from app.services import run_service, storage
+from app.services.ruten_scraper import SearchReport
 
 
 class Steps:
@@ -25,9 +26,11 @@ class Steps:
         if self.error:
             raise self.error
         self._write(output, "new")
+        return SearchReport()
 
     def clean(self, input_csv, output_csv, cart):
         self._write(output_csv, "new")
+        return {}
 
     def optimize(self, cart, market, log, plan):
         self.solver_thread = threading.current_thread()

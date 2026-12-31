@@ -12,6 +12,7 @@ import copy  # 用於 deepcopy，確保預設結構每次回傳獨立的物件
 import json
 import logging
 import os
+from datetime import datetime, timezone
 
 from app.paths import DATA_DIR, TRASH_DIR
 
@@ -190,6 +191,15 @@ def get_plan(project_name: str) -> dict:
             return json.load(f, parse_constant=lambda _: None)
     except (json.JSONDecodeError, IOError) as e:
         raise RuntimeError(f"讀取計算結果 {path} 失敗: {e}") from e
+
+
+def get_plan_time(project_name: str) -> str | None:
+    """算出採購計畫的時間（ISO 8601），沒有計畫時回傳 None。"""
+    try:
+        timestamp = os.path.getmtime(_get_plan_path(project_name))
+    except OSError:
+        return None
+    return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
 
 
 # ============================================================

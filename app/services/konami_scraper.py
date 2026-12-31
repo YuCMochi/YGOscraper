@@ -17,16 +17,22 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from app.config import KONAMI_DB_BASE_URL, KONAMI_REFERER_URL
+from app.services.site_errors import describe_request_error
 
 # 設定日誌格式，方便追蹤程式執行狀況與錯誤
 logger = logging.getLogger(__name__)
 
 # 基本設定
 MAX_RETRIES = 3  # 最大重試次數
+TIMEOUT = 20  # 每次連線的等待秒數
 
 
 class KonamiError(Exception):
     """Konami 官網連不上或格式改變，訊息會直接顯示給使用者"""
+
+
+class KonamiUnreachableError(KonamiError):
+    """連不上，換一張卡查也不會成功"""
 
 
 class KonamiScraper:
@@ -50,6 +56,7 @@ class KonamiScraper:
             backoff_factor=1,  # 每次重試間隔時間 (秒)
             status_forcelist=[500, 502, 503, 504],
             allowed_methods=["GET"],
+            respect_retry_after_header=False,  # 對方可能要求等一小時，不能照等
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
         self.session.mount("http://", adapter)
@@ -78,19 +85,19 @@ class KonamiScraper:
         抓取 Konami 資料庫的一個頁面。
 
         Raises:
-            KonamiError: 連不上或回傳錯誤
+            KonamiUnreachableError: 連不上或回傳錯誤
         """
         try:
             # 加入隨機延遲 (1~3秒)，避免被伺服器視為惡意攻擊
             time.sleep(random.uniform(1, 3))
             response = self.session.get(
-                KONAMI_DB_BASE_URL, params=params, headers=self._get_headers(), timeout=20
+                KONAMI_DB_BASE_URL, params=params, headers=self._get_headers(), timeout=TIMEOUT
             )
             response.raise_for_status()
             return response.text
         except requests.RequestException as e:
             logger.error(f"抓取 Konami 頁面 {params} 時發生錯誤: {e}")
-            raise KonamiError("連不上 Konami 官網") from e
+            raise KonamiUnreachableError(describe_request_error("Konami 官網", e)) from e
 
     def search(self, params: dict) -> str:
         """
@@ -113,6 +120,11 @@ class KonamiScraper:
         """
         html = self._get({"ope": 2, "cid": cid, "request_locale": "ja"})
         versions = self.parse_html(html)
+        # 少數版本可能沒有卡號或罕貴度，但不會全部都沒有
+        if versions and not (
+            any(v["card_number"] for v in versions) and any(v["rarity_id"] for v in versions)
+        ):
+            raise KonamiError("Konami 卡片頁的格式變了")
         # 沒有任何版本時，要分辨是真的沒收錄，還是網頁改版讀不到
         if not versions and ('class="card_number"' in html or 'id="update_list"' not in html):
             raise KonamiError("Konami 卡片頁的格式變了")

@@ -42,7 +42,7 @@ def test_detail_overrides_stock_and_shipping(scraper):
 def test_seller_info_is_kept_for_every_option(scraper):
     parent = scraper._extract_product_data(_prod())
     assert parent["is_choice_seller"] == ""  # 還沒查到詳情前是未知，不是「不是心選」
-    detail = {"num": 1, "user": "test-card", "store_name": "測試卡舖", "is_ruten_choice_seller": False,
+    detail = {"num": 1, "available": True, "user": "test-card", "store_name": "測試卡舖", "is_ruten_choice_seller": False,
               "spec_info": {"specs": {"a": {"parent_id": "0", "spec_name": "金亮", "spec_num": 1,
                                             "spec_price": 5, "spec_status": "Y", "childs": []}}}}
     scraper._apply_item_detail(parent, detail)
@@ -57,6 +57,14 @@ def test_unavailable_item_has_no_stock(scraper):
     scraper._apply_item_detail(product, {"num": 5, "available": False})
     assert product["stock_qty"] == 0
     assert product["shipping_methods"] == ""
+
+
+def test_price_below_one_dollar_is_not_free(scraper):
+    parent = scraper._extract_product_data(_prod(PriceRange=[0.99, 0.99]))
+    (option,) = scraper._expand_variants(parent, {"spec_info": {"specs": {
+        "a": {"parent_id": "0", "spec_name": "金亮", "spec_num": 1,
+              "spec_price": 0.99, "spec_status": "Y", "childs": []}}}})
+    assert parent["price"] == option["price"] == 1
 
 
 def test_two_level_options_expand_only_leaves(scraper):
@@ -94,7 +102,8 @@ def fake_ruten(scraper, monkeypatch):
             return [products[i] for i in ids]
         ids = params["gno"].split(",")
         fake.requests.append((params["level"], ids))
-        return {"data": [{"id": i, "num": 7, "available": True, "deliver_way": {"SEVEN": 60}}
+        return {"data": [{"id": i, "num": 7, "available": True, "deliver_way": {"SEVEN": 60},
+                          "spec_info": []}
                          for i in ids]}
 
     monkeypatch.setattr(scraper, "_get_json", get_json)
@@ -256,5 +265,5 @@ async def test_block_during_search_stops_the_run(scraper, tmp_path, monkeypatch)
 
 def test_image_url_is_complete(scraper):
     """畫面直接用這個網址顯示商品圖"""
-    row = scraper._extract_product_data({"ProdId": "1", "Image": "/s6/6f6/1_m.jpg"})
+    row = scraper._extract_product_data(_prod(Image="/s6/6f6/1_m.jpg"))
     assert row["image_url"] == "https://a.rimg.com.tw/s6/6f6/1_m.jpg"
