@@ -101,14 +101,14 @@ async def get_results(project_name: str):
 
     plan.json 原始格式（calculator_service 輸出）：
         { "sellers": { "賣家ID": { "items": [...], "items_subtotal": N } },
-          "missing_cards": [{ "card_name_zh", "required", "missing", "reason", "unclear_listings" }],
+          "missing_cards": [{ "card_name_zh", "required", "missing", "out_of_stock", "below_min_purchase", "has_listing", "unclear_listings" }],
           "summary": { "total_items_cost", "total_shipping_cost", "grand_total", "sellers_count" } }
 
     轉換後回傳給前端的格式：
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
           "plan": [{ "seller": "ID", "subtotal": N, "shipping_cost": N,
                      "items": [{ "name", "url", "card_name_zh", "price", "buy_count", "card_number" }] }],
-          "missing_cards": 同 plan.json（reason: "stock" 庫存不足、"min_purchase" 未達最低消費） }
+          "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數） }
 
     若結果檔案不存在（尚未執行爬蟲/計算），回傳 404。
     """

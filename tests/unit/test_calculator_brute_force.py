@@ -130,6 +130,12 @@ def _assert_plan_is_valid(result, listings, needed):
             items_cost += item["buy_qty"] * listing["price"]
     missing = {card["card_name_zh"]: card["missing"] for card in result["missing_cards"]}
     assert {card: n + missing.get(card, 0) for card, n in bought.items()} == needed
+    for card in result["missing_cards"]:
+        in_stock = sum(
+            item["stock_qty"] for item in listings if item["search_card_name"] == card["card_name_zh"]
+        )
+        assert card["out_of_stock"] == max(0, card["required"] - in_stock)
+        assert card["missing"] == card["out_of_stock"] + card["below_min_purchase"]
     shipping = sum(order["shipping_cost"] for order in result["sellers"].values())
     assert result["summary"]["grand_total"] == items_cost + shipping
 
