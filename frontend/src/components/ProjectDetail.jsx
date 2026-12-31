@@ -4,17 +4,12 @@ import api from '../lib/api';
 import { loadCart, onCartUpdate, saveCart as writeCart } from '../lib/cart';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
+import RunProgress from './RunProgress';
 import SellerBlockList from './SellerBlockList';
 import ShippingMethodPicker from './ShippingMethodPicker';
+import useRun from '../lib/useRun';
 import { attrNames, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
-
-const RUN_STEPS = {
-    search: '正在搜尋露天（1/4）',
-    details: '正在查詢庫存與運費（2/4）',
-    filter: '正在確認是不是目標卡片（3/4）',
-    solve: '正在計算最便宜的組合（4/4）',
-};
 
 // 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號約需要 1 到 5 分鐘，露天沒有要求放慢
 const MANY_NUMBERS = 60;
@@ -41,8 +36,6 @@ const ProjectDetail = () => {
     const [cart, setCart] = useState({ shopping_cart: [], global_settings: {}, cart_settings: {} });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [running, setRunning] = useState(false);
-    const [progress, setProgress] = useState(null);
     const [error, setError] = useState(null);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [hasResults, setHasResults] = useState(false);
@@ -60,6 +53,11 @@ const ProjectDetail = () => {
 
     // 專案設定 tag 輸入暫存
     const [kwInput, setKwInput] = useState('');
+
+    const { running, progress, start, cancel } = useRun(projectId, (result) => {
+        if (result.status === 'completed') navigate(`/project/${projectId}/results`);
+        if (result.status === 'failed') setError(result.error || '執行失敗');
+    });
 
     // 取得購物車資料
     useEffect(() => {
@@ -84,42 +82,7 @@ const ProjectDetail = () => {
         api.get(`/projects/${projectId}/results`)
             .then(() => setHasResults(true))
             .catch(() => setHasResults(false));
-        // 離開頁面後再回來，執行中的專案要接著顯示進度
-        api.get(`/projects/${projectId}/run`)
-            .then(({ data }) => setRunning(data.status === 'running'))
-            .catch(() => { /* 查不到就當作沒有在執行 */ });
     }, [projectId]);
-
-    // 執行中每秒查一次進度，完成後跳到結果頁
-    useEffect(() => {
-        if (!running) return;
-        let timer;
-        let active = true;
-        const poll = async () => {
-            try {
-                const { data } = await api.get(`/projects/${projectId}/run`);
-                if (!active) return;
-                if (data.status === 'running') {
-                    setProgress(data);
-                    timer = setTimeout(poll, 1000);
-                    return;
-                }
-                if (data.status === 'completed') navigate(`/project/${projectId}/results`);
-                if (data.status === 'failed') setError(data.error || '執行失敗');
-                if (data.status === 'idle') setError('程式重新啟動過，請再執行一次。');
-            } catch (err) {
-                if (!active) return;
-                setError(err);
-            }
-            setRunning(false);
-            setProgress(null);
-        };
-        poll();
-        return () => {
-            active = false;
-            clearTimeout(timer);
-        };
-    }, [running, projectId, navigate]);
 
     // 存下目前的購物車。失敗的說明會留到下次存成功
     const saveCart = useCallback(async () => {
@@ -176,20 +139,14 @@ const ProjectDetail = () => {
         try {
             // 先儲存。失敗的說明由 saveError 顯示
             if (!await saveCart().then(() => true, () => false)) return;
-            // 在背景執行，進度由上面的 effect 查詢
-            await api.post(`/projects/${projectId}/run`);
-            setRunning(true);
+            // 在背景執行，進度由 useRun 查詢
+            await start('run');
         } catch (err) {
             console.error('執行失敗:', err);
             setError(err);
         } finally {
             setSaving(false);
         }
-    };
-
-    // 取消執行。畫面由查詢進度的 effect 更新
-    const handleCancel = () => {
-        api.delete(`/projects/${projectId}/run`).catch(setError);
     };
 
     // 更新購物車項目
@@ -275,19 +232,7 @@ const ProjectDetail = () => {
                 </div>
             )}
 
-            {running && (
-                <div className="flex items-center gap-3 p-3 rounded-xl border bg-surface border-slate-600 text-sm" role="status">
-                    <Loader2 className="animate-spin text-primary" size={18} />
-                    <span className="flex-1">
-                        {RUN_STEPS[progress?.step] ?? '正在開始'}
-                        {progress?.total > 0 && `：${progress.done} / ${progress.total}`}
-                        {progress?.throttled && '（露天要求放慢，等待中）'}
-                    </span>
-                    <button onClick={handleCancel} className="px-3 py-1 rounded border border-slate-600 hover:bg-slate-700">
-                        取消執行
-                    </button>
-                </div>
-            )}
+            {running && <RunProgress progress={progress} onCancel={() => cancel().catch(setError)} />}
 
             {/* 頂部導覽列 */}
             <div className="flex items-center justify-between">

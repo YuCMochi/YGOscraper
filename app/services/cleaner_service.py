@@ -12,6 +12,8 @@ app/services/cleaner_service.py - 爬蟲資料清洗服務
 - cleaned_ruten_data.csv：只有「符合」的商品，用來計算最佳組合
 - judged_ruten_data.csv：全部商品，多了 verdict、reason、warnings 等欄位，
   讓使用者確認「無法判斷」的商品
+
+使用者確認或排除過的商品，以使用者的決定為準。
 """
 import csv
 import json
@@ -37,7 +39,13 @@ from app.services.version_matcher import (
 logger = logging.getLogger(__name__)
 
 JUDGED_FILENAME = "judged_ruten_data.csv"
-JUDGED_FIELDS = ["verdict", "reason", "warnings", "matched_card_number", "matched_rarity_id"]
+JUDGED_FIELDS = [
+    "verdict", "reason", "warnings", "matched_card_number", "matched_rarity_id", "decision",
+]
+
+# decision 欄位：使用者自己決定的商品，其他商品是空字串
+CONFIRMED = "confirmed"
+EXCLUDED = "excluded"
 
 # 開啟「只看露天心選」時的原因，缺卡說明會用這兩個字串統計件數
 NOT_CHOICE_SELLER = "不是露天心選賣家"
@@ -46,6 +54,16 @@ UNKNOWN_CHOICE_SELLER = "查不到是不是露天心選賣家"
 # 價格和同版本的中位數差這麼多倍就提醒；件數太少時中位數不可靠
 PRICE_OUTLIER_RATIO = 4
 PRICE_OUTLIER_MIN_COUNT = 4
+
+
+def _parse_targets(card_numbers: list) -> list[Target]:
+    """把購物車的目標卡號轉成 Target。舊購物車的卡號是純字串，沒有罕貴度。"""
+    infos = [raw if isinstance(raw, dict) else {"card_number": raw} for raw in card_numbers]
+    return [
+        Target(info["card_number"], str(info.get("rarity_id") or ""), info.get("art") or "")
+        for info in infos
+        if info.get("card_number")
+    ]
 
 
 class DataCleaner:
@@ -148,6 +166,26 @@ class DataCleaner:
                 self._add_warning(row, "無法確認是原圖還是異圖，請看商品圖")
 
     @staticmethod
+    def _apply_confirmations(
+        rows: list[dict], confirmed: list[dict], targets_by_name: dict[str, list[Target]]
+    ) -> None:
+        """
+        「無法判斷」但使用者確認過的商品，改判為符合。
+
+        標題或目標卡號和確認時不同就不算數。價格不明的商品也不行，算出來的總價會是錯的。
+        """
+        valid = {
+            (item["product_id"], item["card_name_zh"], item["product_name"])
+            for item in confirmed
+            if set(_parse_targets(item["target_card_numbers"]))
+            == set(targets_by_name.get(item["card_name_zh"], []))
+        }
+        for row in rows:
+            key = (row.get("product_id"), row.get("search_card_name"), row.get("product_name"))
+            if row["verdict"] == UNCLEAR and row.get("alt_price") != "True" and key in valid:
+                row.update(verdict=MATCH, decision=CONFIRMED)
+
+    @staticmethod
     def _add_warning(row: dict, warning: str) -> None:
         row["warnings"] = "；".join(filter(None, [row["warnings"], warning]))
 
@@ -227,6 +265,7 @@ class DataCleaner:
         choice_only = cart_settings.get("choice_sellers_only")
         if choice_only is None:
             choice_only = global_settings.get("choice_sellers_only", False)
+        exclude_products = set(cart_settings.get("exclude_products", []))
 
         # 卡片名稱 → 可接受的版本、Konami 編號。同一張卡有多筆時合併
         targets_by_name: dict[str, list[Target]] = {}
@@ -235,16 +274,9 @@ class DataCleaner:
             name = item.get("card_name_zh")
             if not name:
                 continue
-            targets = targets_by_name.setdefault(name, [])
-            for raw in item.get("target_card_numbers", []):
-                # 舊購物車的卡號是純字串，沒有罕貴度
-                info = raw if isinstance(raw, dict) else {"card_number": raw}
-                if info.get("card_number"):
-                    targets.append(Target(
-                        info["card_number"],
-                        str(info.get("rarity_id") or ""),
-                        info.get("art") or "",
-                    ))
+            targets_by_name.setdefault(name, []).extend(
+                _parse_targets(item.get("target_card_numbers", []))
+            )
             cids = cids_by_name.setdefault(name, set())
             if item.get("cid"):
                 cids.add(int(item["cid"]))
@@ -266,6 +298,8 @@ class DataCleaner:
 
                 for row in reader:
                     name = row.get("search_card_name", "")
+                    if name not in targets_by_name:
+                        continue  # 搜尋之後從購物車移除的卡
                     product_id = row.get("product_id")
                     # 用不同卡號搜尋同一張卡，會搜到同一件商品
                     if product_id and (product_id, name) in seen:
@@ -278,7 +312,10 @@ class DataCleaner:
                         title = title.removesuffix(f" [{option}]")
 
                     targets = targets_by_name.get(name)
-                    if reason := self._find_exclusion(row, exclude_sellers, exclude_keywords):
+                    decision = EXCLUDED if product_id in exclude_products else ""
+                    if decision:
+                        judgement = Judgement(NO, "你排除的商品")
+                    elif reason := self._find_exclusion(row, exclude_sellers, exclude_keywords):
                         judgement = Judgement(NO, reason)
                     elif row.get("alt_price") == "True":
                         judgement = Judgement(UNCLEAR, "各選項價格不同，但抓不到選項內容")
@@ -315,6 +352,7 @@ class DataCleaner:
                         "warnings": "；".join(warnings),
                         "matched_card_number": judgement.card_number,
                         "matched_rarity_id": judgement.rarity_id,
+                        "decision": decision,
                     }
                     judged_rows.append(judged_row)
                     if judgement.assumes_original_art:
@@ -325,6 +363,9 @@ class DataCleaner:
             raise RuntimeError(f"處理 CSV 時發生錯誤: {e}")
 
         self._apply_photo_checks(need_photo_rows)
+        self._apply_confirmations(
+            judged_rows, cart_settings.get("confirmed_listings", []), targets_by_name
+        )
         self._add_price_warnings(judged_rows)
 
         # ============================================================

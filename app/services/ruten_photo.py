@@ -9,6 +9,7 @@ import logging
 import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor, wait
+from functools import lru_cache
 
 import requests
 
@@ -33,6 +34,7 @@ def photo_url(image_path: str) -> str:
     return (RUTEN_OLD_IMAGE_BASE_URL if is_old else RUTEN_IMAGE_BASE_URL) + image_path
 
 
+@lru_cache(maxsize=10000)  # 重新計算時不必再查一次。查詢失敗會丟出例外，不會記住
 def _is_missing(image_url: str) -> bool:
     if not image_url:
         return True

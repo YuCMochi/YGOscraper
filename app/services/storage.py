@@ -9,12 +9,14 @@ app/services/storage.py - 專案資料的統一讀寫管理
 - 未來要換成資料庫（SQLite/PostgreSQL），只需修改這個檔案即可
 """
 import copy  # 用於 deepcopy，確保預設結構每次回傳獨立的物件
+import csv
 import json
 import logging
 import os
 from datetime import datetime, timezone
 
 from app.paths import DATA_DIR, TRASH_DIR
+from app.services.cleaner_service import JUDGED_FILENAME
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +202,16 @@ def get_plan_time(project_name: str) -> str | None:
     except OSError:
         return None
     return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
+
+
+def get_judged_listings(project_name: str) -> list[dict]:
+    """讀取全部商品的判斷結果（judged_ruten_data.csv），還沒執行過就回傳空列表。"""
+    path = os.path.join(get_project_dir(project_name), JUDGED_FILENAME)
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+    except FileNotFoundError:
+        return []
 
 
 # ============================================================

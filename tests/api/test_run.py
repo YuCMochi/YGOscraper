@@ -34,7 +34,7 @@ class Steps:
 
     def optimize(self, cart, market, log, plan):
         self.solver_thread = threading.current_thread()
-        self._write(plan, "new")
+        self._write(plan, json.dumps({"missing_cards": [], "from": "new"}))
 
     @staticmethod
     def _write(path, text):
@@ -56,7 +56,7 @@ async def steps(monkeypatch, tmp_dir):
     for name in ("a", "b"):
         (tmp_dir / name).mkdir()
         (tmp_dir / name / "cart.json").write_text(json.dumps({}), encoding="utf-8")
-        (tmp_dir / name / "plan.json").write_text("old", encoding="utf-8")
+        (tmp_dir / name / "plan.json").write_text(json.dumps({"from": "old"}), encoding="utf-8")
     yield steps
     for name in ("a", "b"):
         await tasks.cancel_run(name)
@@ -68,7 +68,7 @@ async def _wait(name):
 
 
 def _plan(tmp_dir, name="a"):
-    return (tmp_dir / name / "plan.json").read_text(encoding="utf-8")
+    return json.loads((tmp_dir / name / "plan.json").read_text(encoding="utf-8"))["from"]
 
 
 async def test_run_reports_progress_then_replaces_results(steps, tmp_dir):
