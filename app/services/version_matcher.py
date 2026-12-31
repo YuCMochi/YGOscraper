@@ -386,3 +386,16 @@ def judge_listing(
         )
     [(number, rarity_id)] = possible
     return Judgement(MATCH, "卡號和罕貴度都符合", number, rarity_id, assumes_original_art)
+
+
+def is_ruled_out_by_title(title: str, targets: list[Target]) -> bool:
+    """
+    沒有選項的商品，光看標題能不能確定不符，不需要再查詳情。
+
+    標題任何地方（包括「搜:」「=」後面）出現目標卡號就不算確定。沒有出現時，
+    judge_listing 的結果和卡片出過哪些版本無關，所以不必先查版本。
+    """
+    numbers = {normalize(t.card_number) for t in targets}
+    if _find_numbers(normalize(title), numbers) & numbers:
+        return False
+    return judge_listing(title, "", "", targets, []).verdict == NO
