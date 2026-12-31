@@ -27,7 +27,7 @@ const ResultsPage = () => {
                 setResults(res.data);
             } catch (err) {
                 console.error("Failed to fetch results", err);
-                setError(err.response?.status === 404 ? '尚未找到爬蟲結果，請先執行專案。' : '載入結果失敗');
+                setError(err.response?.status === 404 ? '還沒有計算結果，請回專案按「執行爬蟲」。' : '載入結果失敗');
             } finally {
                 setLoading(false);
             }
@@ -112,6 +112,12 @@ const ResultsPage = () => {
                 </div>
             </div>
 
+            {results.plan.length > 0 && (
+                <p className="text-sm text-amber-400">
+                    運費沒有算進賣家自訂的合併運費和滿額免運，實際金額可能不同，請以露天結帳頁為準。
+                </p>
+            )}
+
             {/* 缺失卡片提示 */}
             {results.missing_cards && results.missing_cards.length > 0 && (
                 <div className="bg-rose-900/20 border border-rose-500/30 rounded-xl p-6 mb-8">
@@ -170,7 +176,6 @@ const ResultsPage = () => {
                                             <span>需求卡片: <span className="text-slate-300 font-medium">{item.card_name_zh}</span></span>
                                             <span>單價: NT$ {item.price}</span>
                                             <span>數量: <span className="text-white font-bold">{item.buy_count}</span></span>
-                                            <span className="font-mono bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded text-xs">{item.card_number}</span>
                                         </div>
                                         {item.warnings && (
                                             <div className="mt-1 text-sm text-amber-400">請先確認：{item.warnings}</div>
