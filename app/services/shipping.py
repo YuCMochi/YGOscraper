@@ -1,0 +1,60 @@
+"""
+app/services/shipping.py - 露天寄送方式與運費的共用工具
+=======================================================
+解析 items/v2 的 deliver_way 欄位，並把寄送方式代碼轉成中文名稱。
+"""
+from typing import Iterable
+
+# 不能用來寄到台灣本島的方式：面交自取（運費 0，會被誤認為免運）、只寄離島
+EXCLUDED_METHODS = {"SELF", "ISLAND"}
+
+# 顯示順序即此字典的順序
+METHOD_LABELS = {
+    "SEVEN": "7-11",
+    "FAMI": "全家",
+    "HILIFE": "萊爾富",
+    "SEVEN_COD": "7-11 取貨付款",
+    "FAMI_COD": "全家取貨付款",
+    "HILIFE_COD": "萊爾富取貨付款",
+    "SELF_SEVEN_COD": "7-11 取貨付款",
+    "SELF_FAMI_COD": "全家取貨付款",
+    "SELF_HILIFE_COD": "萊爾富取貨付款",
+    "POST": "郵寄",
+    "HOUSE": "宅配",
+    "TCAT": "黑貓宅急便",
+    "COD": "貨到付款",
+}
+
+# 多數使用者偏好超商取貨（見 openspec/specs/architecture-decisions.md 第 1 項）
+STORE_METHODS = {m for m in METHOD_LABELS if m.removeprefix("SELF_").startswith(("SEVEN", "FAMI", "HILIFE"))}
+
+
+def prefer_store_pickup(methods: dict[str, int]) -> dict[str, int]:
+    """有超商取貨就只留超商；沒有才用郵寄、宅配等其他方式。"""
+    return {m: fee for m, fee in methods.items() if m in STORE_METHODS} or methods
+
+
+def parse_deliver_way(deliver_way: object) -> dict[str, int]:
+    """
+    取出可寄到台灣本島的寄送方式與運費，例如 {"SEVEN": 60, "POST": 40}。
+
+    海外（eBay 轉賣）商品的運費是巢狀 dict，不列入。
+    回傳空 dict 代表沒有任何可寄送的方式（例如只能面交）。
+    """
+    if not isinstance(deliver_way, dict):
+        return {}
+    return {
+        method: int(fee)
+        for method, fee in deliver_way.items()
+        if method not in EXCLUDED_METHODS and isinstance(fee, (int, float))
+    }
+
+
+def describe_methods(methods: Iterable[str]) -> str:
+    """把同運費的寄送方式代碼合併成一行中文，例如 "7-11、全家"。"""
+    methods = set(methods)
+    # 同一家超商的「取貨」與「取貨付款」同價時，只顯示前者
+    shown = {m for m in methods if not (m.endswith("_COD") and m.removesuffix("_COD") in methods)}
+    labels = [label for method, label in METHOD_LABELS.items() if method in shown]
+    labels += sorted(m for m in shown if m and m not in METHOD_LABELS)
+    return "、".join(dict.fromkeys(labels))

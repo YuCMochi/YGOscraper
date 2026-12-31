@@ -224,7 +224,7 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                             {/* 預設運費 */}
                             <div>
                                 <label className="block text-sm font-medium text-text-muted mb-2">
-                                    🚚 預設運費（元）
+                                    🚚 預設運費（元，抓不到賣家運費時使用）
                                 </label>
                                 <NumericStepper
                                     strValue={shippingStr}

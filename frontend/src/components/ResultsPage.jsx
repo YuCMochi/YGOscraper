@@ -123,7 +123,7 @@ const ResultsPage = () => {
                             </div>
                             <div className="text-sm bg-slate-900 px-4 py-2 rounded-lg border border-slate-700">
                                 <span className="text-text-muted mr-3">商品: <span className="text-white font-medium">{seller.items.length}件</span></span>
-                                <span className="text-text-muted">運費: <span className="text-rose-400 font-medium">NT$ {seller.shipping_cost}</span></span>
+                                <span className="text-text-muted">運費: <span className="text-rose-400 font-medium">NT$ {seller.shipping_cost}</span>{seller.shipping_method && `（${seller.shipping_method}）`}</span>
                             </div>
                         </div>
 
