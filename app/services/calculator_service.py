@@ -278,6 +278,8 @@ class PurchaseOptimizer:
 
             for i in seller_indices:
                 stock = data[i]["stock_qty"]
+                # 購買量不能超過庫存（同賣家選了多個寄送方案時，下一條的上限會加倍）
+                prob += buy_qty[i] <= stock, f"Stock_{i}"
                 # 購買量 <= 庫存量 * 是否選了能寄這個商品的方案
                 prob += (
                     buy_qty[i] <= stock * pulp.lpSum(

@@ -118,3 +118,16 @@ def test_optimize_reads_methods_and_project_override(tmp_dir, override, expected
         str(cart), str(market), str(tmp_dir / "o.log"), str(tmp_dir / "o.json")
     )
     assert result["summary"]["total_shipping_cost"] == expected
+
+
+def test_two_parcels_do_not_double_stock(solve):
+    """同賣家選兩個寄送方案時，購買量仍不能超過庫存"""
+    cheap = _listing("A", "s1", 10, {"SEVEN": 40}, stock=1)
+    result = solve(
+        [cheap, _listing("B", "s1", 10, {"SEVEN": 45}, stock=1),
+         _listing("A", "s2", 200, {"SEVEN": 60}, stock=9)],
+        {"A": 2, "B": 1},
+    )
+    bought = {i["product_id"]: i["buy_qty"] for s in result["sellers"].values() for i in s["items"]}
+    assert bought == {"s1-A": 1, "s1-B": 1, "s2-A": 1}
+    assert result["summary"]["grand_total"] == 10 + 10 + 200 + 45 + 60
