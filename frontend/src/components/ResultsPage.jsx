@@ -6,7 +6,7 @@ import api from '../lib/api';
 /** 說明一張卡為什麼買不齊，可能同時有兩種原因 */
 const describeShortage = (card) => {
     const reasons = [];
-    if (!card.has_listing) reasons.push('沒有符合條件的商品');
+    if (!card.has_listing) reasons.push('沒有符合條件或取貨方式的商品');
     else if (card.out_of_stock > 0) reasons.push(`庫存少 ${card.out_of_stock} 張`);
     if (card.below_min_purchase > 0) reasons.push(`${card.below_min_purchase} 張因為賣家未達最低消費`);
     return reasons.join('、');
@@ -135,6 +135,9 @@ const ResultsPage = () => {
                             <div className="text-sm bg-slate-900 px-4 py-2 rounded-lg border border-slate-700">
                                 <span className="text-text-muted mr-3">商品: <span className="text-white font-medium">{seller.items.length}件</span></span>
                                 <span className="text-text-muted">運費: <span className="text-rose-400 font-medium">NT$ {seller.shipping_cost}</span>{seller.shipping_method && `（${seller.shipping_method}）`}</span>
+                                {seller.shipping_estimated && (
+                                    <p className="text-amber-400 mt-1">運費是估計值，賣家的寄送方式不明，下單前請確認</p>
+                                )}
                             </div>
                         </div>
 

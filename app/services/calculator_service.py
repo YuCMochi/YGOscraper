@@ -102,8 +102,11 @@ class PurchaseOptimizer:
                 listings.append({**listing, "shipping_methods": methods})
         logger.info(f"已排除 {len(market_data) - len(listings)} 筆不支援所選取貨方式的商品。")
 
-        if cart_s.get("shipping_cost") is not None:
-            for listing in listings:
+        has_fixed_fee = cart_s.get("shipping_cost") is not None
+        for listing in listings:
+            # 抓不到運費時用預設值計算，也不知道賣家支援哪些方式，結果頁要提醒使用者
+            listing["shipping_unknown"] = not listing["shipping_methods"] and not has_fixed_fee
+            if has_fixed_fee:
                 listing["shipping_methods"] = {}
         return listings
 
@@ -486,6 +489,10 @@ class PurchaseOptimizer:
                 "shipping_cost": int(seller_shipping),
                 "shipping_method": " + ".join(
                     describe_methods(option["methods"]) for option in chosen
+                ),
+                "shipping_estimated": any(
+                    data[i].get("shipping_unknown")
+                    for i in bought.intersection(seller_to_indices[seller_id])
                 ),
             }
 

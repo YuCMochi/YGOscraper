@@ -469,7 +469,7 @@ const ProjectDetail = () => {
                             <div>
                                 <label className="text-sm block mb-1">📦 可接受的取貨方式</label>
                                 <p className="text-xs text-slate-500 mb-2">
-                                    賣家都不支援的商品不會列入；有超商時優先用超商
+                                    賣家都不支援的商品不會列入。有超商時優先用超商，不一定最便宜；想用較便宜的郵寄可取消超商
                                 </p>
                                 <ShippingMethodPicker
                                     value={cart.cart_settings?.accepted_shipping ?? cart.global_settings?.accepted_shipping ?? ['store', 'post', 'home']}

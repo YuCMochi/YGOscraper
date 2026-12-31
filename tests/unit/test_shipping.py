@@ -217,3 +217,28 @@ def test_card_is_missing_when_no_seller_supports_method(optimize):
     )
     assert [card["card_name_zh"] for card in result["missing_cards"]] == ["A"]
     assert result["summary"]["grand_total"] == 70
+
+
+@pytest.mark.parametrize("method, accepted, label", [
+    ("POST_IBOX", "post", "i郵箱"),
+    ("R_POSTCOD", "post", "郵局貨到付款"),
+    ("MAPLE", "home", "便利帶"),
+    ("SELF_FAMI_COD", "store", "全家取貨付款"),
+])
+def test_methods_are_grouped_and_named(optimize, method, accepted, label):
+    listings = [_listing("A", "s", 10, {method: 60})]
+    result = optimize(listings, {"A": 1}, {"accepted_shipping": [accepted]})
+    assert result["sellers"]["s"]["shipping_method"] == label
+    others = [group for group in ("store", "post", "home") if group != accepted]
+    assert optimize(listings, {"A": 1}, {"accepted_shipping": others})["missing_cards"]
+
+
+@pytest.mark.parametrize("methods, cart_settings, estimated", [
+    (None, {"accepted_shipping": ["post"]}, True),  # 抓不到運費：照樣列入，但要提醒
+    ({"POST": 60}, {"accepted_shipping": ["post"]}, False),
+    (None, {"shipping_cost": 60}, False),  # 使用者自己填的金額不是估計值
+])
+def test_unknown_shipping_is_kept_and_marked(optimize, methods, cart_settings, estimated):
+    result = optimize([_listing("A", "s", 10, methods)], {"A": 1}, cart_settings)
+    assert result["summary"]["grand_total"] == 70
+    assert result["sellers"]["s"]["shipping_estimated"] is estimated

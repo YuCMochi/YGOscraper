@@ -240,8 +240,11 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                             {/* 可接受的取貨方式 */}
                             <div>
                                 <label className="block text-sm font-medium text-text-muted mb-2">
-                                    📦 可接受的取貨方式（有超商時優先用超商）
+                                    📦 可接受的取貨方式
                                 </label>
+                                <p className="text-xs text-slate-500 mb-2">
+                                    有超商時優先用超商，不一定最便宜；想用較便宜的郵寄可取消超商
+                                </p>
                                 <ShippingMethodPicker
                                     value={settings.accepted_shipping}
                                     onChange={(v) => setSettings(p => ({ ...p, accepted_shipping: v }))}
