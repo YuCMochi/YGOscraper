@@ -39,6 +39,7 @@ DEFAULT_TIMEOUT = 10       # 預設連線超時秒數
 DEFAULT_RETRY_DELAY = 1    # 重試連線前的等待秒數
 MAX_RETRIES = 3            # 最大重試次數
 ITEMS_PER_PAGE = 110       # 每次搜尋抓取的商品數量
+DETAIL_CONCURRENCY = 3     # items/v2 同時查詢的批次數
 DETAIL_BATCH_SIZE = 20     # items/v2 每次查詢的商品數量（實測 20 筆可用）
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -220,32 +221,37 @@ class RutenScraper:
         """
         url = f"{RUTEN_ITEMS_API_BASE_URL}/items/v2/list"
         details = {}
+        semaphore = asyncio.Semaphore(DETAIL_CONCURRENCY)
+
+        async def fetch_batch(session: aiohttp.ClientSession, batch: List[str]) -> None:
+            params = {"gno": ",".join(batch), "level": "detail"}
+            for attempt in range(1, MAX_RETRIES + 1):
+                try:
+                    async with semaphore, session.get(
+                        url,
+                        params=params,
+                        headers=self._get_headers(),
+                        timeout=DEFAULT_TIMEOUT,
+                    ) as response:
+                        response.raise_for_status()
+                        result = await response.json()
+                    details.update(
+                        {str(item["id"]): item for item in result.get("data") or []}
+                    )
+                    return
+                except Exception as e:
+                    logger.warning(
+                        f"取得 {len(batch)} 筆商品詳情失敗"
+                        f"（第 {attempt}/{MAX_RETRIES} 次）: {e!r}"
+                    )
+                    if attempt < MAX_RETRIES:
+                        await asyncio.sleep(DEFAULT_RETRY_DELAY)
 
         async with aiohttp.ClientSession() as session:
-            for start in range(0, len(product_ids), DETAIL_BATCH_SIZE):
-                batch = product_ids[start:start + DETAIL_BATCH_SIZE]
-                params = {"gno": ",".join(batch), "level": "detail"}
-                for attempt in range(1, MAX_RETRIES + 1):
-                    try:
-                        async with session.get(
-                            url,
-                            params=params,
-                            headers=self._get_headers(),
-                            timeout=DEFAULT_TIMEOUT,
-                        ) as response:
-                            response.raise_for_status()
-                            result = await response.json()
-                        details.update(
-                            {str(item["id"]): item for item in result.get("data") or []}
-                        )
-                        break
-                    except Exception as e:
-                        logger.warning(
-                            f"取得 {len(batch)} 筆商品詳情失敗"
-                            f"（第 {attempt}/{MAX_RETRIES} 次）: {e}"
-                        )
-                        if attempt < MAX_RETRIES:
-                            await asyncio.sleep(DEFAULT_RETRY_DELAY)
+            await asyncio.gather(*(
+                fetch_batch(session, product_ids[start:start + DETAIL_BATCH_SIZE])
+                for start in range(0, len(product_ids), DETAIL_BATCH_SIZE)
+            ))
         return details
 
     def _apply_item_detail(self, product: Dict, detail: dict) -> None:
@@ -345,7 +351,7 @@ class RutenScraper:
                         if product_data:
                             page_products.append(product_data)
 
-                # 補上真正的剩餘庫存與各寄送方式運費，並展開有複數選項的商品
+                # 補上真正的剩餘庫存與各寄送方式運費，並展開有複數選項的商品（含各選項同價的）
                 details = await self._fetch_item_details_async(
                     [product["product_id"] for product in page_products]
                 )
@@ -353,16 +359,14 @@ class RutenScraper:
                     item_detail = details.get(product["product_id"])
                     if item_detail:
                         self._apply_item_detail(product, item_detail)
-                    if not product.get("alt_price"):
-                        all_products.append(product)
-                        continue
                     variants = self._expand_variants(product, item_detail) if item_detail else []
                     if variants:
                         all_products.extend(variants)
                     else:
-                        logger.warning(
-                            f"商品 {product.get('product_id')} 選項展開失敗，保留原始資料列"
-                        )
+                        if product.get("alt_price"):
+                            logger.warning(
+                                f"商品 {product.get('product_id')} 選項展開失敗，保留原始資料列"
+                            )
                         all_products.append(product)
 
                 # 如果這頁不滿，代表沒有下一頁了

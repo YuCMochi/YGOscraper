@@ -25,6 +25,14 @@ METHOD_LABELS = {
     "COD": "貨到付款",
 }
 
+# 多數使用者偏好超商取貨（見 openspec/specs/architecture-decisions.md 第 1 項）
+STORE_METHODS = {m for m in METHOD_LABELS if m.removeprefix("SELF_").startswith(("SEVEN", "FAMI", "HILIFE"))}
+
+
+def prefer_store_pickup(methods: dict[str, int]) -> dict[str, int]:
+    """有超商取貨就只留超商；沒有才用郵寄、宅配等其他方式。"""
+    return {m: fee for m, fee in methods.items() if m in STORE_METHODS} or methods
+
 
 def parse_deliver_way(deliver_way: object) -> dict[str, int]:
     """

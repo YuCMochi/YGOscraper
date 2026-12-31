@@ -15,7 +15,7 @@ import os
 import pandas as pd
 import pulp
 
-from app.services.shipping import describe_methods
+from app.services.shipping import describe_methods, prefer_store_pickup
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -78,6 +78,12 @@ class PurchaseOptimizer:
 
         return needed_cards, shipping_fee, min_purchase_limit
 
+    def _has_shipping_override(self, cart_path: str) -> bool:
+        """專案設定填了運費時，所有賣家都用該金額，不看實際運費。"""
+        with open(cart_path, "r", encoding="utf-8") as f:
+            cart_data = json.load(f)
+        return cart_data.get("cart_settings", {}).get("shipping_cost") is not None
+
     def _load_market_data(self, needed_cards: dict, market_data_path: str) -> list:
         """
         讀取清理後的市場資料 CSV。
@@ -117,6 +123,15 @@ class PurchaseOptimizer:
 
         # 轉成字典列表格式
         card_listings = market_data.to_dict("records")
+
+        # CSV 中的 shipping_methods 是 JSON 字串；空值（未知）或舊版 CSV 沒有此欄位
+        for listing in card_listings:
+            raw_methods = listing.get("shipping_methods")
+            listing["shipping_methods"] = (
+                prefer_store_pickup(json.loads(raw_methods))
+                if isinstance(raw_methods, str)
+                else {}
+            )
 
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
 
@@ -430,6 +445,9 @@ class PurchaseOptimizer:
             cart_path
         )
         market_data = self._load_market_data(needed_cards, input_csv)
+        if self._has_shipping_override(cart_path):
+            for listing in market_data:
+                listing["shipping_methods"] = {}
 
         # 執行計算
         return self._solve(
