@@ -125,3 +125,25 @@ jobs:
           name: e2e-screenshots
           path: e2e-screenshots
           retention-days: 14
+
+  tmp-migration:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:PYTHONUTF8 = 1
+          pip install -q -r requirements.txt
+          git worktree add ../old d72beba
+          Copy-Item installer/tmp_migration.py ..
+          Push-Location ../old; python ../tmp_migration.py old; Pop-Location
+          Copy-Item -Recurse ../old/data data
+          python ../tmp_migration.py new
+          python ../tmp_migration.py new
+          Get-ChildItem -Recurse -File $env:LOCALAPPDATA/YGOscraper | ForEach-Object FullName
