@@ -115,7 +115,7 @@ jobs:
           Remove-Item -Recurse -Force C:\hostedtoolcache\windows\Python -ErrorAction SilentlyContinue
       - name: Test installer
         run: |
-          npm install --no-save --prefix installer playwright-core@1.56.1
+          npm install --no-save --prefix installer playwright-core@1.66.1
           node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }}
       - name: Show app log
         if: always()
@@ -125,9 +125,6 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-CimInstance Win32_Process | Where-Object { $_.Name -match "YGO|webview" } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }
-          reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-          Get-Content e2e-screenshots/*.log | Select-String -Pattern "WebView|Run as|exit code|Exit code"
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = New-Object Drawing.Bitmap 1024,768
           [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size)

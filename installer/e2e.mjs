@@ -72,13 +72,19 @@ function snapshot(dir) {
     );
 }
 
+/** 每半秒檢查一次，直到 check 回傳有內容的值；check 出錯時當作還沒完成 */
 async function waitUntil(description, check, seconds = 60) {
+    let cause;
     for (let i = 0; i < seconds * 2; i++) {
-        const result = await check();
-        if (result) return result;
+        try {
+            const result = await check();
+            if (result) return result;
+        } catch (error) {
+            cause = error;
+        }
         await sleep(500);
     }
-    throw new Error(`等了 ${seconds} 秒仍未完成：${description}`);
+    throw new Error(`等了 ${seconds} 秒仍未完成：${description}`, { cause });
 }
 
 async function launch(dir, env = {}) {
@@ -92,7 +98,11 @@ async function launch(dir, env = {}) {
     app.exited = new Promise((resolve) => app.on('exit', resolve));
     app.browser = await waitUntil('開啟視窗', () => {
         assert.equal(app.exitCode, null, '程式一開啟就結束了');
-        return chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`).catch(() => null);
+        return chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`, { timeout: 10000 });
+    }).catch((e) => {  // TMP
+        console.log(e);
+        console.log(spawnSync('powershell', ['-c', "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'YGO|webview' } | ForEach-Object { \"$($_.ProcessId) $($_.Name) $($_.CommandLine)\" }; netstat -ano | findstr 9222; curl.exe -s http://127.0.0.1:9222/json/list"]).stdout.toString());
+        throw e;
     });
     app.page = await waitUntil('載入畫面', () =>
         app.browser.contexts()[0].pages().find((p) => p.url().startsWith('http://127.0.0.1')));
