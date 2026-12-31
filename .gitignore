@@ -32,5 +32,6 @@ output/
 !frontend/package.json
 !frontend/package-lock.json
 !data/cart.json
+!exam/listings.json
 !.claude/**/*.json
 .claude/settings.local.json
