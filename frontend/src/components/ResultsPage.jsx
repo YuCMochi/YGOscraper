@@ -98,12 +98,15 @@ const ResultsPage = () => {
                 <div className="bg-rose-900/20 border border-rose-500/30 rounded-xl p-6 mb-8">
                     <h3 className="text-lg font-bold text-rose-400 mb-3 flex items-center gap-2">
                         <AlertCircle size={20} />
-                        無法找到最佳組合的卡片 ({results.missing_cards.length})
+                        買不齊的卡片 ({results.missing_cards.length})
                     </h3>
+                    <p className="text-text-muted text-sm mb-3">以上金額不含這些缺少的張數。</p>
                     <div className="flex flex-wrap gap-2">
-                        {results.missing_cards.map((cardName, i) => (
-                            <span key={i} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
-                                {cardName}
+                        {results.missing_cards.map((card) => (
+                            <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
+                                {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張
+                                {card.reason === 'min_purchase' ? '（賣家未達最低消費）' : '（符合條件的庫存不足）'}
+                                {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，沒有列入`}
                             </span>
                         ))}
                     </div>
