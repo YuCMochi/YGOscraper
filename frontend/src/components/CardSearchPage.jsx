@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Search, Loader2, ShoppingCart, Check, Database, FileUp } from 'lucide-react';
 import api from '../lib/api';
+import { updateCart } from '../lib/cart';
 import ApiErrorBanner from './ApiErrorBanner';
 
 // 從共用的 cardTypes.js 引入所有卡片常數與 helper 函數
@@ -136,15 +137,10 @@ const CardSearchPage = () => {
     }, [searchQuery, dbReady]);
 
     // ============================================================
-    // 加入購物車：兩階段設計（並行爬取 + 序列寫入）
+    // 加入購物車：兩階段設計（並行爬取 + 依序寫入）
     // ============================================================
     // Stage 1: 按下按鈕 → 開始爬 CID 卡號（可並行）
-    // Stage 2: 爬完後排入 queue → 依序 GET cart → push → POST（互斥鎖）
-    //
-    // 這樣避免 race condition：多張卡同時 GET → 各自 push → POST 時互相覆蓋
-
-    const writeQueue = useRef([]);       // 等待寫入的卡片資料佇列
-    const isWriting = useRef(false);     // 互斥鎖：是否有人正在寫入購物車
+    // Stage 2: 爬完後用 updateCart 寫入，它會排隊，多張卡同時加入也不會互相覆蓋
 
     /**
      * 建構卡片的 cart item 物件
@@ -176,51 +172,32 @@ const CardSearchPage = () => {
     );
 
     /**
-     * Stage 2: 從 queue 取出卡片，依序寫入購物車
-     * 使用互斥鎖確保同一時間只有一個寫入操作
+     * Stage 2: 寫入購物車。已有同一張卡時只增加數量，保留使用者調整過的目標卡號
      */
-    const processWriteQueue = async () => {
-        if (isWriting.current) return;  // 已經有人在處理了
-        isWriting.current = true;
+    const writeToCart = async (card, cartItem) => {
+        const addItem = (cart) => {
+            const index = cart.shopping_cart.findIndex((item) => isSameCard(item, cartItem));
+            if (index < 0) return { ...cart, shopping_cart: [...cart.shopping_cart, cartItem] };
 
-        while (writeQueue.current.length > 0) {
-            const { card, cartItem } = writeQueue.current.shift();
-            try {
-                // 每次都重新 GET 最新的購物車（序列化，不會衝突）
-                const cartRes = await api.get(`/projects/${projectId}/cart`);
-                const cartData = cartRes.data;
-
-                if (!cartData.global_settings) {
-                    cartData.global_settings = {
-                        default_shipping_cost: 60,
-                        min_purchase_limit: 0,
-                        global_exclude_keywords: [],
-                        global_exclude_seller: [],
-                    };
-                }
-
-                // 購物車已有同一張卡時只增加數量，保留使用者調整過的目標卡號
-                const existing = cartData.shopping_cart.find(item => isSameCard(item, cartItem));
-                if (existing) {
-                    existing.required_amount = (existing.required_amount || 0) + cartItem.required_amount;
-                    // 上次爬卡號失敗時會留下空清單，這次有拿到就補上
-                    if (!existing.target_card_numbers?.length) {
-                        const { cid, cid_guessed, target_card_numbers } = cartItem;
-                        Object.assign(existing, { cid, cid_guessed, target_card_numbers });
-                    }
-                } else {
-                    cartData.shopping_cart.push(cartItem);
-                }
-                await api.post(`/projects/${projectId}/cart`, cartData);
-
-                setAddingCards(prev => ({ ...prev, [card.id]: 'done' }));
-            } catch (err) {
-                console.error(`寫入購物車失敗（${card.tw_name}）:`, err);
-                setAddingCards(prev => ({ ...prev, [card.id]: 'error' }));
+            const existing = cart.shopping_cart[index];
+            const merged = {
+                ...existing,
+                required_amount: (existing.required_amount || 0) + cartItem.required_amount,
+            };
+            // 上次爬卡號失敗時會留下空清單，這次有拿到就補上
+            if (!existing.target_card_numbers?.length) {
+                const { cid, cid_guessed, target_card_numbers } = cartItem;
+                Object.assign(merged, { cid, cid_guessed, target_card_numbers });
             }
+            return { ...cart, shopping_cart: cart.shopping_cart.with(index, merged) };
+        };
+        try {
+            await updateCart(projectId, addItem);
+            setAddingCards(prev => ({ ...prev, [card.id]: 'done' }));
+        } catch (err) {
+            console.error(`寫入購物車失敗（${card.tw_name}）:`, err);
+            setAddingCards(prev => ({ ...prev, [card.id]: 'error' }));
         }
-
-        isWriting.current = false;
     };
 
     /**
@@ -272,8 +249,7 @@ const CardSearchPage = () => {
 
         // Stage 2: 排入寫入佇列
         const cartItem = buildCartItem({ ...card, cid, cid_guessed: cidGuessed }, cardNumbers);
-        writeQueue.current.push({ card, cartItem });
-        processWriteQueue();  // 嘗試啟動佇列處理（若已在處理中則由互斥鎖跳過）
+        writeToCart(card, cartItem);
         return true;
     };
 

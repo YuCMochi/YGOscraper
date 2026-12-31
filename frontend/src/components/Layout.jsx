@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { LayoutDashboard, Settings } from 'lucide-react';
 import GlobalSettingsModal from './GlobalSettingsModal';
 import DependencyStatus from './DependencyStatus';
@@ -38,7 +39,7 @@ const Layout = ({ children }) => {
 
                 {/* 導航區 */}
                 <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-                    <NavItem icon={<LayoutDashboard size={20} />} label="專案列表" active />
+                    <NavItem icon={<LayoutDashboard size={20} />} label="專案列表" to="/" active />
                 </nav>
 
                 {/* 底部：服務狀態 + 版本號 */}
@@ -77,9 +78,10 @@ const Layout = ({ children }) => {
     );
 };
 
-const NavItem = ({ icon, label, active = false }) => {
+const NavItem = ({ icon, label, to, active = false }) => {
     return (
-        <div
+        <Link
+            to={to}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-colors ${active
                 ? 'bg-primary/20 text-primary border border-primary/20'
                 : 'text-text-muted hover:bg-slate-700/50 hover:text-white'
@@ -87,7 +89,7 @@ const NavItem = ({ icon, label, active = false }) => {
         >
             {icon}
             <span className="font-medium">{label}</span>
-        </div>
+        </Link>
     );
 };
 

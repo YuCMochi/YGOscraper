@@ -67,11 +67,8 @@ const DependencyStatus = () => {
     return (
         <div className="px-4 py-2 border-t border-slate-700">
             {/* 摘要行（可展開） */}
-            <button
-                onClick={() => setExpanded(!expanded)}
-                className="flex items-center justify-between w-full text-xs group"
-            >
-                <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between text-xs">
+                <button onClick={() => setExpanded(!expanded)} className="flex-1 flex items-center gap-2">
                     {status.all_ok ? (
                         <>
                             <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
@@ -85,21 +82,20 @@ const DependencyStatus = () => {
                             </span>
                         </>
                     )}
-                </div>
+                </button>
                 <div className="flex items-center gap-1 text-text-muted">
                     <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            checkDependencies();
-                        }}
+                        onClick={checkDependencies}
                         className="p-0.5 hover:text-white transition-colors"
                         title="重新檢查"
                     >
                         <RefreshCw size={11} />
                     </button>
-                    {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    <button onClick={() => setExpanded(!expanded)} title="顯示各項服務">
+                        {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    </button>
                 </div>
-            </button>
+            </div>
 
             {/* 展開的詳細列表 */}
             {expanded && (

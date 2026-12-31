@@ -31,26 +31,32 @@ const classifyError = (error) => {
         if (!error.response) {
             return {
                 type: 'network',
-                message: '無法連線到伺服器，請確認後端是否正在運作。',
+                message: '連不上這台電腦上的 YGOscraper，請關掉程式後重新開啟。',
             };
         }
 
         // 有收到 response → 後端回報錯誤
         const status = error.response.status;
-        const detail = error.response.data?.detail || '';
+        // 422 的 detail 是物件列表，不能直接顯示
+        const rawDetail = error.response.data?.detail;
+        const detail = typeof rawDetail === 'string' ? rawDetail : '';
 
         if (status >= 500) {
             return {
                 type: 'server',
-                message: detail || `伺服器內部錯誤 (${status})`,
+                message: detail || `程式內部發生錯誤 (${status})`,
             };
         }
 
         if (status === 404) {
             return {
                 type: 'general',
-                message: detail || '找不到請求的資源 (404)',
+                message: detail || '找不到這份資料 (404)',
             };
+        }
+
+        if (status === 422) {
+            return { type: 'general', message: '有欄位的內容格式不對，請檢查剛才修改的地方。' };
         }
 
         return {
