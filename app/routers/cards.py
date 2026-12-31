@@ -5,16 +5,18 @@ app/routers/cards.py - 卡片搜尋與卡號查詢的 API 路由
 - GET  /api/cards/status                  : 卡庫能不能用、資料日期、更新是否失敗
 - POST /api/cards/update                  : 重新檢查卡庫更新
 - GET  /api/cards/search                  : 在本機卡庫中搜尋卡片
+- POST /api/cards/deck                    : 讀取 .ydk 牌組檔裡的卡片和張數
 - GET  /api/cards/{passcode}/card-numbers : 向 Konami 官網查詢指定卡片的所有版本卡號
 
 透過 FastAPI 的 Request.app.state 取得 card_db（CardDatabaseService 實例），
 不直接接觸底層的 SQLite 連線或全域變數，也不反向引用 server 模組。
 """
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 
 from app.services.card_db import CardDatabaseService
 from app.services.konami_scraper import KonamiError
 from app.services.konami_scraper_service import KonamiScraperService
+from app.services.ydk import read_deck
 
 router = APIRouter(prefix="/api", tags=["cards"])
 
@@ -52,6 +54,15 @@ async def search_cards(q: str, request: Request):
         q: 搜尋關鍵字
     """
     return _get_ready_db(request).search(q) if q else []
+
+
+@router.post("/cards/deck")
+async def read_deck_file(request: Request, content: str = Body(embed=True)):
+    """讀取 .ydk 的內容，回傳格式見 read_deck。只讀取，不會加入購物車。"""
+    try:
+        return read_deck(content, _get_ready_db(request))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 # 不用 async：查詢 Konami 要等好幾秒，放到執行緒才不會卡住其他請求

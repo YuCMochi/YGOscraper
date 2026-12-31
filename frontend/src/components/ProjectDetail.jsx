@@ -15,6 +15,9 @@ const RUN_STEPS = {
     solve: '正在計算最便宜的組合（4/4）',
 };
 
+// 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號約需要 1 到 5 分鐘，露天沒有要求放慢
+const MANY_NUMBERS = 60;
+
 const ProjectDetail = () => {
     const { projectId } = useParams();
     const navigate = useNavigate();
@@ -181,6 +184,11 @@ const ProjectDetail = () => {
 
     if (loading) return <div className="p-8 text-center text-text-muted">正在載入專案...</div>;
 
+    // 同卡號的不同罕貴度只搜尋一次
+    const numberCount = new Set(cart.shopping_cart.flatMap(
+        (item) => item.target_card_numbers.map((n) => (typeof n === 'string' ? n : n.card_number))
+    )).size;
+
     return (
         <div className="space-y-6 max-w-5xl mx-auto">
             {/* API 錯誤提示 */}
@@ -215,7 +223,10 @@ const ProjectDetail = () => {
                     </Link>
                     <div>
                         <h1 className="text-2xl font-bold">{projectId}</h1>
-                        <p className="text-text-muted text-sm">共 {cart.shopping_cart.length} 張目標卡片</p>
+                        <p className="text-text-muted text-sm">共 {cart.shopping_cart.length} 種目標卡片，要搜尋 {numberCount} 個卡號</p>
+                        {numberCount > MANY_NUMBERS && (
+                            <p className="text-amber-400 text-sm">卡號很多，會搜尋很久，露天也可能要求等幾分鐘。可以先刪掉不需要的卡號</p>
+                        )}
                     </div>
                 </div>
                 <div className="flex gap-3">
@@ -262,7 +273,7 @@ const ProjectDetail = () => {
                                 onClick={() => navigate(`/project/${projectId}/search`)}
                                 className="text-sm flex items-center gap-1 text-accent hover:underline bg-accent/10 px-3 py-1 rounded"
                             >
-                                <Search size={16} /> 搜尋卡片
+                                <Search size={16} /> 搜尋卡片／匯入牌組
                             </button>
                             <button onClick={addItem} className="text-sm flex items-center gap-1 text-primary hover:underline bg-primary/10 px-3 py-1 rounded">
                                 <Plus size={16} /> 手動新增
