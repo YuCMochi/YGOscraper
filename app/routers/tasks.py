@@ -70,7 +70,7 @@ async def get_results(project_name: str):
     轉換後回傳給前端的格式：
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
           "plan": [{ "seller": "ID", "store_name", "store_url", "subtotal": N, "shipping_cost": N,
-                     "items": [{ "name", "url", "card_name_zh", "price", "buy_count", "card_number" }] }],
+                     "items": [{ "name", "url", "card_name_zh", "price", "buy_count" }] }],
           "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數）。
               search_failed 代表是露天查詢失敗，不一定真的缺貨,
           "problems": 這次計算時沒查到的資料，逐項說明,
@@ -122,7 +122,6 @@ async def get_results(project_name: str):
                 "card_name_zh": item.get("search_card_name", ""),
                 "price": item.get("price", 0),
                 "buy_count": item.get("buy_qty", 0),
-                "card_number": "",  # plan.json 目前不含卡號資訊
                 "image_url": item.get("image_url", ""),
                 "warnings": item.get("warnings", ""),
             })

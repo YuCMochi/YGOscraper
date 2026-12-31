@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
+import { loadCart, onCartUpdate, saveCart as writeCart } from '../lib/cart';
 import { ArrowLeft, Save, Play, Trash2, Plus, Search, Loader2, ShoppingCart, BarChart3 } from 'lucide-react';
 import ApiErrorBanner from './ApiErrorBanner';
 import SellerBlockList from './SellerBlockList';
@@ -47,7 +48,12 @@ const ProjectDetail = () => {
     const [hasResults, setHasResults] = useState(false);
     const [shippingStr, setShippingStr] = useState('');
     const [minPurchaseStr, setMinPurchaseStr] = useState('');
-    const [globalSettings, setGlobalSettings] = useState(null);
+    const [loadError, setLoadError] = useState(null);
+    const [saveError, setSaveError] = useState(null);
+
+    // 改了就自動儲存。savedCart 是已經存好的那一份，和 cart 不同就代表還有沒存的修改
+    const savedCart = useRef(null);
+    const latestCart = useRef(null);
 
     // 正在輸入卡號的是第幾張卡（和卡名編輯分開，兩個輸入框才不會互相搶走焦點而關閉）
     const [numberInputIndex, setNumberInputIndex] = useState(null);
@@ -59,20 +65,17 @@ const ProjectDetail = () => {
     useEffect(() => {
         const fetchCart = async () => {
             try {
-                const [cartRes, settingsRes] = await Promise.all([
-                    api.get(`/projects/${projectId}/cart`),
-                    api.get('/settings'),
-                ]);
-                const data = cartRes.data;
+                const data = await loadCart(projectId);
+                savedCart.current = data;
+                latestCart.current = data;
                 setCart(data);
-                setGlobalSettings(settingsRes.data);
 
                 // 專案設定的數值欄位：null = 繼承全域（顯示空值 + placeholder）
                 const cs = data.cart_settings || {};
                 setShippingStr(cs.shipping_cost != null ? String(cs.shipping_cost) : '');
                 setMinPurchaseStr(cs.min_purchase != null ? String(cs.min_purchase) : '');
             } catch (error) {
-                console.error("取得購物車失敗", error);
+                setLoadError(error);
             } finally {
                 setLoading(false);
             }
@@ -118,17 +121,49 @@ const ProjectDetail = () => {
         };
     }, [running, projectId, navigate]);
 
+    // 存下目前的購物車。失敗的說明會留到下次存成功
+    const saveCart = useCallback(async () => {
+        try {
+            savedCart.current = await writeCart(projectId, () => latestCart.current);
+            setSaveError(null);
+        } catch (err) {
+            console.error('儲存失敗:', err);
+            setSaveError(err);
+            throw err;
+        }
+    }, [projectId]);
+
+    // 停止修改半秒後自動儲存
+    useEffect(() => {
+        if (!savedCart.current || cart === savedCart.current) return;
+        latestCart.current = cart;
+        const timer = setTimeout(() => saveCart().catch(() => {}), 500);
+        return () => clearTimeout(timer);
+    }, [cart, saveCart]);
+
+    // 從搜尋頁加入的卡片可能在回到這一頁之後才寫入，要加進正在編輯的購物車。
+    // 離開頁面時，還沒存的修改馬上存，存完才停止接收
+    useEffect(() => {
+        const stop = onCartUpdate((id, change) => {
+            if (id !== projectId || !latestCart.current) return;
+            latestCart.current = change(latestCart.current);
+            setCart(change);
+        });
+        return () => {
+            const isSaved = latestCart.current === savedCart.current;
+            (isSaved ? Promise.resolve() : saveCart()).catch(() => {}).finally(stop);
+        };
+    }, [projectId, saveCart]);
+
     // 儲存購物車
     const handleSave = async () => {
         setSaving(true);
-        setError(null);
         try {
-            await api.post(`/projects/${projectId}/cart`, cart);
+            await saveCart();
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 2000);
-        } catch (err) {
-            console.error('儲存失敗:', err);
-            setError(err);
+        } catch {
+            // 說明由 saveError 顯示
         } finally {
             setSaving(false);
         }
@@ -139,8 +174,8 @@ const ProjectDetail = () => {
         setSaving(true);
         setError(null);
         try {
-            // 先儲存
-            await api.post(`/projects/${projectId}/cart`, cart);
+            // 先儲存。失敗的說明由 saveError 顯示
+            if (!await saveCart().then(() => true, () => false)) return;
             // 在背景執行，進度由上面的 effect 查詢
             await api.post(`/projects/${projectId}/run`);
             setRunning(true);
@@ -219,6 +254,8 @@ const ProjectDetail = () => {
     };
 
     if (loading) return <div className="p-8 text-center text-text-muted">正在載入專案...</div>;
+    // 讀不到時不能顯示成空的購物車，否則一儲存就會蓋掉原本的內容
+    if (loadError) return <ApiErrorBanner error={loadError} />;
 
     // 同卡號的不同罕貴度只搜尋一次
     const numberCount = new Set(cart.shopping_cart.flatMap(
@@ -229,6 +266,7 @@ const ProjectDetail = () => {
         <div className="space-y-6 max-w-5xl mx-auto">
             {/* API 錯誤提示 */}
             <ApiErrorBanner error={error} onDismiss={() => setError(null)} />
+            <ApiErrorBanner error={saveError} onDismiss={() => setSaveError(null)} />
 
             {/* 儲存成功提示 */}
             {saveSuccess && (
@@ -582,7 +620,7 @@ const ProjectDetail = () => {
                                                 setCart(prev => ({ ...prev, cart_settings: { ...prev.cart_settings, shipping_cost: n } }));
                                             }
                                         }}
-                                        className="flex-1 text-center font-bold text-sm text-white bg-transparent outline-none placeholder:text-slate-600"
+                                        className="flex-1 min-w-0 text-center font-bold text-sm text-white bg-transparent outline-none placeholder:text-slate-600"
                                     />
                                     <button
                                         className="px-3 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full font-bold"
@@ -624,7 +662,7 @@ const ProjectDetail = () => {
                             <div>
                                 <label className="text-sm block mb-1">💰 最低消費覆寫</label>
                                 <p className="text-xs text-slate-500 mb-2">
-                                    空白 = 繼承全域設定{globalSettings ? ` (${globalSettings.min_purchase_limit} 元)` : ''}
+                                    空白 = 用建立專案時的全域設定（{cart.global_settings?.min_purchase_limit ?? 0} 元）
                                 </p>
                                 <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-9">
                                     <button
@@ -639,7 +677,7 @@ const ProjectDetail = () => {
                                         type="text"
                                         inputMode="numeric"
                                         value={minPurchaseStr}
-                                        placeholder={globalSettings ? String(globalSettings.min_purchase_limit) : '0'}
+                                        placeholder={String(cart.global_settings?.min_purchase_limit ?? 0)}
                                         onChange={(e) => {
                                             if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
                                                 setMinPurchaseStr(e.target.value);
@@ -656,7 +694,7 @@ const ProjectDetail = () => {
                                                 setCart(prev => ({ ...prev, cart_settings: { ...prev.cart_settings, min_purchase: n } }));
                                             }
                                         }}
-                                        className="flex-1 text-center font-bold text-sm text-white bg-transparent outline-none placeholder:text-slate-600"
+                                        className="flex-1 min-w-0 text-center font-bold text-sm text-white bg-transparent outline-none placeholder:text-slate-600"
                                     />
                                     <button
                                         className="px-3 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full font-bold"
@@ -673,7 +711,7 @@ const ProjectDetail = () => {
                             <div>
                                 <label className="text-sm block mb-1">🚫 專案排除關鍵字</label>
                                 <p className="text-xs text-slate-500 mb-2">
-                                    與全域設定合併使用（聯集）
+                                    建立專案時的全域設定也會一起套用
                                 </p>
                                 <div className="flex gap-2">
                                     <input
@@ -698,7 +736,7 @@ const ProjectDetail = () => {
                                             }
                                         }}
                                         placeholder="例如：卡套"
-                                        className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-text
+                                        className="flex-1 min-w-0 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-text
                                                 placeholder:text-slate-500 focus:outline-none focus:border-primary
                                                 focus:ring-1 focus:ring-primary/50 transition-colors"
                                     />
@@ -743,7 +781,7 @@ const ProjectDetail = () => {
                             <div>
                                 <label className="text-sm block mb-1">🛑 專案封鎖賣家</label>
                                 <p className="text-xs text-slate-500 mb-2">
-                                    與全域設定合併使用（聯集）
+                                    建立專案時的全域設定也會一起套用
                                 </p>
                                 <SellerBlockList
                                     sellers={cart.cart_settings?.exclude_seller || []}

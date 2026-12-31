@@ -5,6 +5,44 @@ import ApiErrorBanner from './ApiErrorBanner';
 import SellerBlockList from './SellerBlockList';
 import ShippingMethodPicker from './ShippingMethodPicker';
 
+// 要放在 GlobalSettingsModal 外面，否則每次重畫都會變成新的元件，打一個字就失去焦點
+const NumericStepper = ({ strValue, setStrValue, onUpdate, step = 10, min = 0 }) => (
+    <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-10">
+        <button
+            className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
+            onClick={() => {
+                const v = Math.max(min, (parseInt(strValue) || 0) - step);
+                setStrValue(String(v));
+                onUpdate(v);
+            }}
+        >−</button>
+        <input
+            type="text"
+            inputMode="numeric"
+            value={strValue}
+            onChange={(e) => {
+                if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
+                    setStrValue(e.target.value);
+                }
+            }}
+            onBlur={() => {
+                const n = parseInt(strValue) || 0;
+                setStrValue(String(n));
+                onUpdate(n);
+            }}
+            className="flex-1 text-center font-bold text-white bg-transparent outline-none text-sm"
+        />
+        <button
+            className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
+            onClick={() => {
+                const v = (parseInt(strValue) || 0) + step;
+                setStrValue(String(v));
+                onUpdate(v);
+            }}
+        >+</button>
+    </div>
+);
+
 /**
  * GlobalSettingsModal - 全域設定 Modal
  * ======================================
@@ -149,46 +187,6 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
         }
     };
 
-    // ============================================================
-    // 數字 Stepper 共用元件
-    // ============================================================
-    const NumericStepper = ({ strValue, setStrValue, onUpdate, step = 10, min = 0 }) => (
-        <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-10">
-            <button
-                className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
-                onClick={() => {
-                    const v = Math.max(min, (parseInt(strValue) || 0) - step);
-                    setStrValue(String(v));
-                    onUpdate(v);
-                }}
-            >−</button>
-            <input
-                type="text"
-                inputMode="numeric"
-                value={strValue}
-                onChange={(e) => {
-                    if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
-                        setStrValue(e.target.value);
-                    }
-                }}
-                onBlur={() => {
-                    const n = parseInt(strValue) || 0;
-                    setStrValue(String(n));
-                    onUpdate(n);
-                }}
-                className="flex-1 text-center font-bold text-white bg-transparent outline-none text-sm"
-            />
-            <button
-                className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
-                onClick={() => {
-                    const v = (parseInt(strValue) || 0) + step;
-                    setStrValue(String(v));
-                    onUpdate(v);
-                }}
-            >+</button>
-        </div>
-    );
-
     if (!isOpen) return null;
 
     return (
@@ -230,6 +228,7 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                         </div>
                     ) : (
                         <>
+                            <p className="text-sm text-text-muted">只會套用到之後新建的專案，已經建立的專案請在專案頁面修改。</p>
                             {/* 預設運費 */}
                             <div>
                                 <label className="block text-sm font-medium text-text-muted mb-2">
