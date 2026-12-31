@@ -48,7 +48,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build | Out-Null
-          Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/istrans-6_4_0/Files/Languages/Unofficial/ChineseTraditional.isl" -OutFile build/ChineseTraditional.isl
+          Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\" | Select-Object FullName; Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\Languages\Chinese*" | Select-Object FullName
+          foreach ($ref in "is-6_7_1", "is-6_7_0", "is-6_5_4", "is-6_4_3", "main") { foreach ($d in "", "Unofficial/") {
+            try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/$ref/Files/Languages/${d}ChineseTraditional.isl" -OutFile "build/ChineseTraditional.isl"; Write-Host "OK $ref $d"; Get-FileHash build/ChineseTraditional.isl | Format-List } catch { Write-Host "no $ref $d" } } }
           Get-FileHash build/ChineseTraditional.isl | Format-List
           # 微軟的 WebView2 安裝程式，給沒有內建的舊版 Windows 10 用
           Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile build/MicrosoftEdgeWebview2Setup.exe
@@ -125,25 +127,3 @@ jobs:
           name: e2e-screenshots
           path: e2e-screenshots
           retention-days: 14
-
-  tmp-migration:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          $env:PYTHONUTF8 = 1
-          pip install -q -r requirements.txt
-          git worktree add ../old d72beba
-          Copy-Item installer/tmp_migration.py ..
-          Push-Location ../old; python ../tmp_migration.py old; Pop-Location
-          Copy-Item -Recurse ../old/data data
-          python ../tmp_migration.py new
-          python ../tmp_migration.py new
-          Get-ChildItem -Recurse -File $env:LOCALAPPDATA/YGOscraper | ForEach-Object FullName
