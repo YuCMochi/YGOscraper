@@ -1,0 +1,161 @@
+"""version_matcher 的測試：什麼樣的標題和選項，應該判斷成哪一種答案"""
+import pytest
+
+from app.services import version_matcher
+from app.services.version_matcher import Target, judge_listing
+
+# 節錄自 Konami 官網的灰流麗。同卡號同罕貴度重複，代表有原圖和異圖
+VERSIONS = [
+    {"card_number": number, "rarity_id": rarity_id}
+    for number, rarity_id in [
+        ("SD47-JP015", "1"),
+        ("TT01-JPA09", "1"), ("TT01-JPB11", "1"),
+        ("RC04-JP009", "4"), ("RC04-JP009", "5"), ("RC04-JP009", "15"), ("RC04-JP009", "51"),
+        ("PAC1-JP016", "3"), ("PAC1-JP016", "5"), ("PAC1-JP016", "5"),
+        ("PAC1-JP016", "36"), ("PAC1-JP016", "36"),
+        ("20TH-JPC85", "5"), ("20TH-JPC85", "11"),
+        ("RC03-JP010", "5"), ("RC03-JP010", "38"),
+    ]
+]
+
+
+def verdict(title, *targets, option="", versions=VERSIONS, card_name="灰流麗"):
+    targets = [Target(*target) for target in targets]
+    return judge_listing(title, option, card_name, targets, versions).verdict
+
+
+@pytest.mark.parametrize("title, target, expected", [
+    # 只出過一種罕貴度，卡號對就能確定
+    ("SD47-JP015 灰流麗", ("SD47-JP015", "1"), "match"),
+    # 出過好幾種，要看關鍵字
+    ("RC04-JP009 灰流麗 半鑽", ("RC04-JP009", "5"), "match"),
+    ("RC04-JP009 灰流麗 SER", ("RC04-JP009", "5"), "match"),
+    ("RC04-JP009 灰流麗 半鑽", ("RC04-JP009", "4"), "no"),
+    ("RC04-JP009 灰流麗", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 灰流麗 金亮/半鑽", ("RC04-JP009", "5"), "unclear"),
+    ("rc04-jp009 灰流麗（25th 金鑽）", ("RC04-JP009", "51"), "match"),
+    ("RC04 JP009 灰流麗 半鑽", ("RC04-JP009", "5"), "match"),
+    # 較長的詞優先
+    ("20TH-JPC85 灰流麗 鑽面金亮", ("20TH-JPC85", "11"), "match"),
+    # 這個卡號的金亮只有鑽面金亮；RC03 的黃金只有高級黃金
+    ("20TH-JPC85 灰流麗 金亮", ("20TH-JPC85", "11"), "match"),
+    ("RC03-JP010 灰流麗 黃金", ("RC03-JP010", "38"), "match"),
+    ("20TH-JPC85 灰流麗 金亮彩鑽", ("20TH-JPC85", "11"), "match"),
+    # 寫了這個卡號沒出過的罕貴度
+    ("RC04-JP009 灰流麗 古文鑽", ("RC04-JP009", "5"), "unclear"),
+])
+def test_rarity(title, target, expected):
+    assert verdict(title, target) == expected
+
+
+@pytest.mark.parametrize("title, target, expected", [
+    ("SD47-JP015 灰流麗 搜:RC04-JP009", ("RC04-JP009", "5"), "no"),
+    ("RC04-JP009 灰流麗 金亮 搜:半鑽 SD47-JP015", ("RC04-JP009", "4"), "match"),
+    ("PAC1-JP016 灰流麗 亮面 非RC04-JP009 半鑽", ("RC04-JP009", "5"), "no"),
+    # 罕貴度能區分是哪一個卡號
+    ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("SD47-JP015", "1"), "match"),
+    ("SD47-JP015 RC04-JP009 灰流麗 普卡", ("RC04-JP009", "5"), "no"),
+    ("TT01-JPA09 SD47-JP015 灰流麗 普卡", ("SD47-JP015", "1"), "unclear"),
+    ("TT01-JPA09/B11 灰流麗 普卡", ("TT01-JPA09", "1"), "unclear"),
+    # 別張卡的卡號，可能是一起賣或寫錯
+    ("SD47-JP015 SD47-JP016 灰流麗 增殖的G 普卡", ("SD47-JP015", "1"), "unclear"),
+])
+def test_several_numbers_in_title(title, target, expected):
+    assert verdict(title, target) == expected
+
+
+@pytest.mark.parametrize("option, target, expected", [
+    ("SD47-JP015 普卡", ("SD47-JP015", "1"), "match"),
+    ("SD47-JP015 普卡", ("RC04-JP009", "5"), "no"),
+    ("RC04 半鑽", ("RC04-JP009", "5"), "match"),
+    ("半鑽", ("RC04-JP009", "5"), "unclear"),  # PAC1 也有半鑽
+    ("SD47-JP016 增殖的G", ("SD47-JP015", "1"), "no"),
+    ("98分", ("RC04-JP009", "5"), "unclear"),
+])
+def test_option_overrides_title(option, target, expected):
+    title = "SD47-JP015 RC04-JP009 PAC1-JP016 灰流麗 普卡/半鑽 各版本"
+    assert verdict(title, target, option=option) == expected
+
+
+@pytest.mark.parametrize("words, rarity_id", [
+    ("普卡", "1"), ("普鑽", "9"), ("普卡碎鑽", "9"), ("半鑽", "5"), ("紅字半鑽", "50"),
+])
+def test_number_with_similar_rarity_names(words, rarity_id):
+    """23PP-JP020 有普卡和普鑽、半鑽和紅字半鑽，俗稱很像但是不同版本"""
+    versions = [{"card_number": "23PP-JP020", "rarity_id": r} for r in ("1", "3", "5", "9", "50")]
+    for target in ("1", "3", "5", "9", "50"):
+        expected = "match" if target == rarity_id else "no"
+        assert verdict(f"23PP-JP020 閃刀姬-零 {words}", ("23PP-JP020", target),
+                       versions=versions, card_name="閃刀姬-零") == expected
+
+
+def test_any_accepted_version_is_enough():
+    title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
+    assert verdict(title, ("TT01-JPA09", "1"), ("SD47-JP015", "1")) == "match"
+
+
+@pytest.mark.parametrize("title, art, expected", [
+    ("PAC1-JP016 灰流麗 半鑽 異圖", "異圖", "match"),
+    ("PAC1-JP016 灰流麗 半鑽 異圖", "原圖", "no"),
+    ("PAC1-JP016 灰流麗 半鑽 異圖", "", "match"),
+    ("PAC1-JP016 灰流麗 半鑽", "原圖", "match"),
+    ("PAC1-JP016 灰流麗 半鑽", "異圖", "unclear"),
+    ("PAC1-JP016 灰流麗 半鑽 原圖/異圖", "原圖", "unclear"),
+])
+def test_art(title, art, expected):
+    assert verdict(title, ("PAC1-JP016", "5", art)) == expected
+
+
+def test_art_is_ignored_when_only_one_was_printed():
+    assert verdict("RC04-JP009 灰流麗 半鑽 異圖", ("RC04-JP009", "5", "原圖")) == "match"
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("亞英 RC04-AE009 灰流麗 半鑽 RC04-JP009", "no"),
+    ("RC04-JP009 灰流麗 半鑽 簡中", "no"),
+    ("RC04-JP009 灰流麗 半鑽 日紙 非亞英", "match"),
+    ("RC04-JP009 灰流麗 半鑽 三張一組", "no"),
+    ("RC04-JP009 灰流麗 半鑽 三張一組，可單買", "match"),
+    ("RC04-JP009 灰流麗 半鑽 x3", "unclear"),
+    ("RC04-JP009 灰流麗 半鑽 同人卡", "no"),
+    ("RC04-JP009 灰流麗 半鑽 附卡套", "match"),
+    ("RC04-JP009 灰流麗 半鑽 版本隨機", "unclear"),
+    ("RC04-JP009 灰流麗 半鑽 卡況隨機", "match"),
+    ("灰流麗 半鑽 =RC04-JP009", "unclear"),
+])
+def test_language_and_what_is_sold(title, expected):
+    assert verdict(title, ("RC04-JP009", "5")) == expected
+
+
+@pytest.mark.parametrize("title, option, accepted, expected", [
+    ("韓紙 RC04-JP009 灰流麗 半鑽", "", True, "match"),
+    ("韓紙 RC04-JP009 灰流麗 半鑽", "", False, "no"),
+    ("RC04-JP009 灰流麗 半鑽 日紙/韓紙", "日紙", False, "match"),
+    ("RC04-JP009 灰流麗 半鑽 日紙/韓紙", "韓紙", False, "no"),
+    ("RC04-JP009 灰流麗 半鑽 日紙/韓紙", "", False, "unclear"),
+])
+def test_korean_print_can_be_switched(monkeypatch, title, option, accepted, expected):
+    monkeypatch.setattr(version_matcher, "KOREAN_PRINT_MATCHES", accepted)
+    assert verdict(title, ("RC04-JP009", "5"), option=option) == expected
+
+
+@pytest.mark.parametrize("title, target, expected", [
+    ("RC04-JP009 灰流麗 半鑽", ("RC04-JP009", "5"), "match"),
+    ("RC04-JP009 灰流麗 半鑽", ("RC04-JP009", "4"), "no"),
+    ("RC04-JP009 灰流麗", ("RC04-JP009", "5"), "unclear"),
+    ("RC04-JP009 灰流麗", ("RC04-JP009", ""), "match"),
+    ("20TH-JPC85 灰流麗 金亮", ("20TH-JPC85", "11"), "unclear"),
+])
+def test_unknown_versions_fall_back_to_title(title, target, expected):
+    """查不到 Konami 資料，或卡號是使用者手動輸入時"""
+    assert verdict(title, target, versions=[]) == expected
+
+
+def test_card_name_is_not_read_as_rarity():
+    versions = [
+        {"card_number": "SR08-JP001", "rarity_id": "1"},
+        {"card_number": "SR08-JP001", "rarity_id": "8"},
+    ]
+    title = "SR08-JP001 黃金卿 黃金國巫妖 普卡"
+    target = ("SR08-JP001", "1")
+    assert verdict(title, target, versions=versions, card_name="黃金卿 黃金國巫妖") == "match"

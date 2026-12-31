@@ -1,7 +1,7 @@
 """
 exam/score.py - 卡片判斷準確度評分
 ==================================
-把考卷裡的每件商品交給 DataCleaner，看它保留或刪掉，再和標註答案比對。
+把考卷裡的每件商品交給 DataCleaner 判斷，再和標註答案比對。
 
 使用方法（在專案根目錄執行）：
     python -m exam.score              # 開發用 200 題
@@ -14,30 +14,38 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from app.services.cleaner_service import DataCleaner
+from app.services.cleaner_service import JUDGED_FILENAME, DataCleaner
 
 DEFAULT_EXAM = Path(__file__).parent / "listings.json"
+# 每張卡出過的（卡號, rarity_id），2026-12-31 用 app 的 Konami 爬蟲抓的。
+# 存成檔案，評分時就不用連線，每次成績也相同
+VERSIONS = json.loads((Path(__file__).parent / "versions.json").read_text(encoding="utf-8"))
 PRECISION_MIN = 0.98
 WRONGLY_REMOVED_MAX = 0.05
 
 
 def judge(question: dict) -> str:
-    """
-    回傳程式對這一題的判斷：match（符合）、no（不符）或 unclear（無法判斷）。
-
-    目前的程式只有保留和刪除兩種結果。之後程式能回答「無法判斷」時，改這裡。
-    """
+    """回傳程式對這一題的判斷：match（符合）、no（不符）或 unclear（無法判斷）。"""
     target = question["target"]
     cart = {
         "shopping_cart": [
             {
                 "card_name_zh": target["card"],
+                "cid": 1,  # 版本固定從 versions.json 讀，編號不影響結果
                 "target_card_numbers": [
-                    {"card_number": target["card_number"], "rarity_id": target["rarity_id"]}
+                    {
+                        "card_number": target["card_number"],
+                        "rarity_id": target["rarity_id"],
+                        "art": target.get("art"),
+                    }
                 ],
             }
         ]
     }
+    versions = [
+        {"card_number": number, "rarity_id": rarity_id}
+        for number, rarity_id in VERSIONS[target["card"]]
+    ]
     row = {"search_card_name": target["card"], **question["listing"]}
 
     with tempfile.TemporaryDirectory() as folder:
@@ -49,9 +57,11 @@ def judge(question: dict) -> str:
             writer = csv.DictWriter(f, fieldnames=row)
             writer.writeheader()
             writer.writerow(row)
-        DataCleaner().clean(str(raw_path), str(cleaned_path), str(cart_path))
-        with open(cleaned_path, encoding="utf-8", newline="") as f:
-            return "match" if list(csv.DictReader(f)) else "no"
+        cleaner = DataCleaner(get_versions=lambda cid: versions)
+        cleaner.clean(str(raw_path), str(cleaned_path), str(cart_path))
+        with open(Path(folder) / JUDGED_FILENAME, encoding="utf-8", newline="") as f:
+            [judged] = csv.DictReader(f)
+        return judged["verdict"]
 
 
 def score(results: list[tuple[str, str]]) -> dict:
