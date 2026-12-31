@@ -2,7 +2,10 @@
 tests/unit/test_migration.py - 舊版 data/ 搬到使用者資料夾
 """
 import json
-import shutil
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -63,25 +66,78 @@ def test_deleted_or_edited_projects_are_not_restored(dirs):
     storage.delete_project("20260101_120000")
     storage.save_cart("20260102_120000", {"shopping_cart": []})
 
-    assert migrate(dirs) == []
+    assert migrate(dirs) is None
     assert [p["id"] for p in storage.list_projects()] == ["20260102_120000"]
     assert names("20260102_120000") == []
 
 
 def test_failed_copy_leaves_no_partial_project_and_is_retried(dirs, monkeypatch):
-    def fail_halfway(source, target):
-        shutil.copytree(source, target, ignore=shutil.ignore_patterns("cart.json"))
-        raise OSError("disk full")
+    real_copy = migration.shutil.copyfile
 
-    # 換掉 migration 看到的 shutil，fail_halfway 裡用的仍是真正的 copytree
-    fake_shutil = type("S", (), {**vars(shutil), "copytree": staticmethod(fail_halfway)})
+    def disk_full_on_plan(source, target):
+        if source.endswith("plan.json"):
+            raise OSError("disk full")
+        real_copy(source, target)
+
     with monkeypatch.context() as m:
-        m.setattr(migration, "shutil", fake_shutil)
-        migrate(dirs)
+        m.setattr(migration.shutil, "copyfile", disk_full_on_plan)
+        error = migrate(dirs)
+    assert "20260101_120000" in error and str(dirs[0]) in error
     assert storage.list_projects() == []
 
-    migrate(dirs)
+    assert migrate(dirs) is None
     assert names("20260101_120000") == ["青眼白龍"]
+
+
+def test_read_only_legacy_data_is_writable_after_migration(dirs):
+    """直接檢查權限，用 root 執行測試時也有效（root 會略過唯讀）"""
+    leftover = dirs[2].parent / "migrating.tmp"
+    write_project(dirs[2].parent, "migrating.tmp", "上次中斷的暫存")
+    for root in (dirs[0], leftover):
+        for path in [*root.rglob("*"), root]:
+            path.chmod(0o555 if path.is_dir() else 0o444)
+    try:
+        assert migrate(dirs) is None
+        copied = [dirs[1], *dirs[1].rglob("*")]
+        assert len(copied) == 5
+        assert [p for p in copied if not p.stat().st_mode & 0o200] == []
+        assert names("20260101_120000") == ["青眼白龍"]
+        storage.save_cart("20260101_120000", {"shopping_cart": []})
+        assert not leftover.exists()
+    finally:
+        for path in [dirs[0], *dirs[0].rglob("*")]:
+            path.chmod(0o755)
+
+
+def test_two_programs_starting_together_migrate_everything_once(dirs):
+    for i in range(30):
+        write_project(dirs[0], f"20260102_1200{i:02d}", f"卡 {i}")
+    code = (
+        "import sys; from app.services.migration import migrate_legacy_data as m;"
+        "print('ready', flush=True); sys.stdin.readline(); assert m(*sys.argv[1:]) is None"
+    )
+    programs = [
+        subprocess.Popen(
+            [sys.executable, "-c", code, *map(str, dirs)],
+            cwd=Path(__file__).parents[2], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        )
+        for _ in range(3)
+    ]
+    for p in programs:
+        p.stdout.readline()
+    for p in programs:  # 全部準備好才一起開始
+        p.stdin.write(b"go\n")
+        p.stdin.flush()
+    for p in programs:
+        p.communicate(timeout=60)
+    assert [p.returncode for p in programs] == [0, 0, 0]
+
+    def contents(root):
+        return {
+            os.path.relpath(p, root): p.read_bytes() for p in root.rglob("*") if p.is_file()
+        }
+
+    assert contents(dirs[1]) == contents(dirs[0])
 
 
 def test_unreadable_record_does_not_duplicate_projects(dirs):

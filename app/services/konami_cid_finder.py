@@ -5,13 +5,13 @@ app/services/konami_cid_finder.py - 從 Konami 官網找出新卡的 CID
 不能直接用卡名搜尋，所以改成比對卡片內容：
 
 1. 用種類、屬性、攻守在 Konami 搜尋，去掉已經知道是哪張卡的 CID
-2. 種族、等級等數值要完全相同
+2. 種族、等級、融合或連結等種類也要完全相同
 3. 比較卡名和效果文字裡共同的漢字與數字，夠像、而且明顯比第二名像，才算找到
 
 寧可找不到讓使用者自己輸入，也不要配到別張卡。
 
 門檻的依據（2026-12-31 實測）：拿 1,200 張已知 CID 的卡比對，領先第二名 0.05 以上時
-沒有配錯。怪獸有五項數值一起把關，所以相似度門檻比魔法、陷阱低。
+沒有配錯。怪獸有多項數值一起把關，所以相似度門檻比魔法、陷阱低。
 """
 import re
 import unicodedata
@@ -40,6 +40,11 @@ _SPELL_TRAP_KINDS = {
     0x40000: ("23", "装備"), 0x80000: ("22", "フィールド"), 0x100000: ("21", "カウンター"),
 }
 _NORMAL_KIND = ("20", "")
+# cards.cdb 的怪獸種類旗標 → 頁面上的名稱
+_MONSTER_KINDS = {
+    0x40: "融合", 0x80: "儀式", 0x2000: "シンクロ", 0x800000: "エクシーズ",
+    0x1000000: "ペンデュラム", TYPE_LINK: "リンク",
+}
 # 依照 cards.cdb 種族旗標的順序（0x1, 0x2, 0x4, ...）
 _RACES = (
     "戦士族 魔法使い族 天使族 悪魔族 アンデット族 機械族 水族 炎族 岩石族 鳥獣族 植物族 "
@@ -80,6 +85,7 @@ def _card_stats(card: dict) -> tuple:
         _ATTRIBUTES.get(card["attribute"], ("", ""))[1],
         _RACES[race_index] if 0 <= race_index < len(_RACES) else "",
         str(card["level"] & 0xFF),
+        frozenset(name for flag, name in _MONSTER_KINDS.items() if card["type"] & flag),
         "?" if card["atk"] < 0 else str(card["atk"]),
         "-" if card["type"] & TYPE_LINK else "?" if card["def"] < 0 else str(card["def"]),
     )
@@ -101,11 +107,15 @@ def parse_search_results(html: str) -> list[dict]:
         if attribute in ("魔法", "罠"):
             stats = (attribute, text_of(row, ".box_card_effect"))
         else:
+            species, *kinds = re.split(
+                r"\s*／\s*", text_of(row, ".card_info_species_and_other_item").strip("【】 \n\t")
+            )
             level = text_of(row, ".box_card_level_rank") or text_of(row, ".box_card_linkmarker")
             stats = (
                 attribute,
-                re.sub(r"【\s*|[／】\s].*", "", text_of(row, ".card_info_species_and_other_item")),
+                species.strip(),
                 re.sub(r"\D", "", level) or "0",
+                frozenset(kinds) & frozenset(_MONSTER_KINDS.values()),
                 text_of(row, ".atk_power").removeprefix("攻撃力").strip().replace("？", "?"),
                 text_of(row, ".def_power").removeprefix("守備力").strip().replace("？", "?"),
             )

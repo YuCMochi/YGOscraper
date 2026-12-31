@@ -11,12 +11,18 @@ import json
 import logging
 import os
 import shutil
+import stat
+
+from filelock import FileLock, Timeout
 
 from app.paths import DATA_DIR, LEGACY_DATA_DIR, MIGRATION_RECORD, write_atomic
 
 logger = logging.getLogger(__name__)
 
 _LEGACY_FILES = ("global_settings.json", "cart.json")
+
+# 等另一個程式搬完的秒數上限
+LOCK_TIMEOUT = 60
 
 
 def _is_legacy_item(path: str) -> bool:
@@ -47,60 +53,98 @@ def _free_name(directory: str, name: str) -> str:
     return candidate
 
 
+def _copy(source: str, target: str) -> None:
+    """只複製內容，不複製權限。舊資料是唯讀時，搬過去的專案才能修改。"""
+    if not os.path.isdir(source):
+        shutil.copyfile(source, target)
+        return
+    os.makedirs(target)
+    for name in os.listdir(source):
+        _copy(os.path.join(source, name), os.path.join(target, name))
+
+
+def _remove(path: str) -> None:
+    """刪除上次中斷留下的暫存，唯讀的也要能刪。"""
+    if not os.path.isdir(path):
+        if os.path.exists(path):
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            os.remove(path)
+        return
+    os.chmod(path, stat.S_IRWXU)
+    for name in os.listdir(path):
+        _remove(os.path.join(path, name))
+    os.rmdir(path)
+
+
+def _read_record(record_path: str) -> dict:
+    try:
+        with open(record_path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        # 不知道搬過哪些就重新比對，內容相同的會略過，不同的會改名保留
+        logger.warning(f"讀取搬移紀錄失敗，重新比對: {e}")
+        return {}
+
+
 def migrate_legacy_data(
     legacy_dir: str = LEGACY_DATA_DIR,
     data_dir: str = DATA_DIR,
     record_path: str = MIGRATION_RECORD,
-) -> list[str]:
+) -> str | None:
     """
     把 legacy_dir 裡還沒搬過的項目複製到 data_dir。
 
-    單一項目失敗時記錄下來、繼續搬其他項目，下次啟動會再試。
+    單一項目失敗時繼續搬其他項目，下次啟動會再試。
+    同時啟動兩個程式時，後啟動的會等先啟動的搬完。
 
     Returns:
-        這次搬好的項目名稱
+        給使用者看的失敗說明，全部成功時是 None
     """
     if not os.path.isdir(legacy_dir) or os.path.realpath(legacy_dir) == os.path.realpath(data_dir):
-        return []
+        return None
 
     try:
-        with open(record_path, encoding="utf-8") as f:
-            record = json.load(f)
-    except FileNotFoundError:
-        record = {}
-    except (OSError, ValueError) as e:
-        # 不知道搬過哪些就重新比對，內容相同的會略過，不同的會改名保留
-        logger.warning(f"讀取搬移紀錄失敗，重新比對: {e}")
-        record = {}
+        os.makedirs(data_dir, exist_ok=True)
+        with FileLock(f"{record_path}.lock", timeout=LOCK_TIMEOUT):
+            failed = _migrate(legacy_dir, data_dir, record_path)
+    except (OSError, Timeout) as e:
+        logger.error(f"無法搬移 {legacy_dir}: {e}")
+        return f"舊版的資料還沒搬過來，仍保留在 {legacy_dir}。重新啟動程式會再試一次。"
+    if failed:
+        return (
+            f"有 {len(failed)} 個舊版的項目搬移失敗（{'、'.join(failed)}），"
+            f"仍保留在 {legacy_dir}。重新啟動程式會再試一次。"
+        )
+    return None
 
+
+def _migrate(legacy_dir: str, data_dir: str, record_path: str) -> list[str]:
+    """搬移並回傳失敗的項目名稱。呼叫前必須先取得鎖。"""
+    record = _read_record(record_path)
     done = record.setdefault(os.path.realpath(legacy_dir), [])
-    os.makedirs(data_dir, exist_ok=True)
-    moved = []
+    # 暫存位置在 data_dir 外面，複製到一半時不會被當成專案
+    temp = os.path.join(os.path.dirname(record_path), "migrating.tmp")
+    moved, failed = 0, []
 
     for name in sorted(os.listdir(legacy_dir)):
         source = os.path.join(legacy_dir, name)
         if name in done or not _is_legacy_item(source):
             continue
-        # 暫存位置在 data_dir 外面，複製到一半時不會被當成專案
-        temp = os.path.join(os.path.dirname(record_path), "migrating.tmp")
         try:
             target = os.path.join(data_dir, name)
             if not (os.path.exists(target) and _same_content(source, target)):
-                if os.path.isdir(temp):
-                    shutil.rmtree(temp)
-                elif os.path.exists(temp):
-                    os.remove(temp)
-                if os.path.isdir(source):
-                    shutil.copytree(source, temp)
-                else:
-                    shutil.copy2(source, temp)
+                _remove(temp)
+                _copy(source, temp)
                 os.rename(temp, os.path.join(data_dir, _free_name(data_dir, name)))
             done.append(name)
-            moved.append(name)
+            moved += 1
             write_atomic(record_path, json.dumps(record, ensure_ascii=False).encode("utf-8"))
         except OSError as e:
-            logger.error(f"搬移 {source} 失敗，舊資料仍在原處，下次啟動會再試: {e}")
+            logger.error(f"搬移 {source} 失敗: {e}")
+            failed.append(name)
 
     if moved:
-        logger.info(f"已把 {len(moved)} 個舊項目複製到 {data_dir}")
-    return moved
+        logger.info(f"已把 {moved} 個舊項目複製到 {data_dir}")
+    return failed

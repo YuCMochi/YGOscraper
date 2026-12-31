@@ -28,8 +28,8 @@ def results():
 def test_parses_every_card_kind(results):
     stats = {r["cid"]: r["stats"] for r in results}
     assert len(stats) == 7
-    assert stats["22706"] == ("闇属性", "サイバース族", "7", "2500", "2000")
-    assert stats["22702"] == ("闇属性", "ドラゴン族", "7", "2500", "2000")
+    assert stats["22706"] == ("闇属性", "サイバース族", "7", {"儀式"}, "2500", "2000")
+    assert stats["22702"] == ("闇属性", "ドラゴン族", "7", {"ペンデュラム"}, "2500", "2000")
     assert stats["23872"] == ("魔法", "フィールド")
     assert stats["23552"] == ("魔法", "永続")
     assert stats["23025"] == ("罠", "")
@@ -46,6 +46,8 @@ def test_never_returns_a_cid_that_belongs_to_another_card(results):
 
 def test_different_stats_are_rejected(results):
     assert pick_cid({**CYBERSE_CODE, "atk": 2400}, results, set()) is None
+    fusion = {**CYBERSE_CODE, "type": 0x61}
+    assert pick_cid(fusion, results, set()) is None
 
 
 def test_different_text_is_rejected(results):

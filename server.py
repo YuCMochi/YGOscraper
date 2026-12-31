@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI):
     透過 app.state 把 card_db 共享給所有 router，
     這樣 router 就不需要反向 import server 來取得它（消除循環引用）。
     """
-    migrate_legacy_data()
+    app.state.migration_error = migrate_legacy_data()
     card_db.initialize()
 
     # 掛載到 app.state，讓 router 透過 request.app.state.card_db 取用

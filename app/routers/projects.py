@@ -4,10 +4,11 @@ app/routers/projects.py - 專案管理的 API 路由
 負責處理所有關於「專案」的操作：
 - GET  /api/projects : 取得所有專案的列表
 - POST /api/projects : 建立一個全新的專案
+- GET  /api/migration : 舊版資料是否搬移失敗
 """
 import os
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.services import storage
 from app.services.project_service import ProjectService
@@ -30,6 +31,12 @@ async def get_project_list():
     ]
     """
     return storage.list_projects()
+
+
+@router.get("/migration")
+async def get_migration_status(request: Request):
+    """回傳這次啟動搬移舊版資料的失敗說明，沒有問題時 error 是 None。"""
+    return {"error": request.app.state.migration_error}
 
 
 @router.post("/projects")

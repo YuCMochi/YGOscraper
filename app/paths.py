@@ -31,7 +31,8 @@ MIGRATION_RECORD = os.path.join(APP_HOME, "migrated.json")
 def write_atomic(path: str, content: bytes) -> None:
     """先寫到暫存檔再換上去，中途當掉也不會留下寫到一半的檔案。"""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    temp_path = f"{path}.tmp"
+    # 檔名加上程序編號，同時開兩個程式時才不會寫到同一個暫存檔
+    temp_path = f"{path}.{os.getpid()}.tmp"
     with open(temp_path, "wb") as f:
         f.write(content)
     os.replace(temp_path, path)
