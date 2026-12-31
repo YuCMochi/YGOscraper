@@ -6,7 +6,7 @@ import pytest
 import requests
 
 from app.services import ruten_photo
-from app.services.ruten_photo import find_missing_photos, photo_url
+from app.services.ruten_photo import check_photos, photo_url
 
 DEFAULT_PICTURE = {"X-Fallback": "/images/no-product.png"}
 
@@ -38,20 +38,23 @@ def test_only_default_pictures_are_missing(monkeypatch):
         lambda url, **kwargs: _response({} if url in stored else DEFAULT_PICTURE),
     )
     urls = ["/s6/1.jpg", "/g2/1.jpg", "/s6/lost.jpg", "/g2/lost.jpg", ""]
-    assert find_missing_photos(urls) == {"/s6/lost.jpg", "/g2/lost.jpg", ""}
+    assert check_photos(urls) == ({"/s6/lost.jpg", "/g2/lost.jpg", ""}, set())
 
 
 def test_404_is_missing(monkeypatch):
     monkeypatch.setattr(ruten_photo.requests, "get", lambda url, **kw: _response(status=404))
-    assert find_missing_photos(["/g2/1.jpg"]) == {"/g2/1.jpg"}
+    assert check_photos(["/g2/1.jpg"]) == ({"/g2/1.jpg"}, set())
 
 
-def test_connection_failure_does_not_reject_listing(monkeypatch):
+def test_failed_checks_are_unknown(monkeypatch):
     def fail(url, **kwargs):
-        raise requests.ConnectionError("連不上")
+        if "timeout" in url:
+            raise requests.Timeout("逾時")
+        return _response(status=503)
 
     monkeypatch.setattr(ruten_photo.requests, "get", fail)
-    assert find_missing_photos(["/g2/1.jpg"]) == set()
+    urls = {"/g2/timeout.jpg", "/g2/503.jpg"}
+    assert check_photos(urls) == (set(), urls)
 
 
 def test_total_waiting_time_is_limited(monkeypatch):
@@ -62,5 +65,6 @@ def test_total_waiting_time_is_limited(monkeypatch):
     monkeypatch.setattr(ruten_photo.requests, "get", slow)
     monkeypatch.setattr(ruten_photo, "TOTAL_TIMEOUT", 0.05)
     start = time.monotonic()
-    assert find_missing_photos([f"/g2/{i}.jpg" for i in range(50)]) == set()
+    urls = {f"/g2/{i}.jpg" for i in range(50)}
+    assert check_photos(urls) == (set(), urls)
     assert time.monotonic() - start < 0.25

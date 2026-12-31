@@ -22,7 +22,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 
 from app.services.konami_scraper_service import KonamiScraperService
-from app.services.ruten_photo import find_missing_photos
+from app.services.ruten_photo import check_photos
 from app.services.version_matcher import (
     MATCH,
     NO,
@@ -60,14 +60,14 @@ class DataCleaner:
     def __init__(
         self,
         get_versions: Callable[[int], list[dict]] | None = None,
-        find_missing_photos: Callable[[Iterable[str]], set[str]] = find_missing_photos,
+        check_photos: Callable[[Iterable[str]], tuple[set[str], set[str]]] = check_photos,
     ):
         """
         Args:
             get_versions: 用 Konami 編號查卡片所有版本的函式，預設用本機快取，沒有才連線
-            find_missing_photos: 從圖片網址中找出沒有自己的圖的，預設向露天查詢
+            check_photos: 從圖片網址中找出（沒有圖的, 無法檢查的），預設向露天查詢
         """
-        self._find_missing_photos = find_missing_photos
+        self._check_photos = check_photos
         self._get_versions = get_versions or KonamiScraperService().get_versions
 
     def _load_versions(self, cids: set[int]) -> list[dict]:
@@ -121,11 +121,11 @@ class DataCleaner:
             warnings.append(f"標題還寫了別張卡：{'、'.join(others)}")
         return warnings
 
-    def _reject_missing_photos(self, rows: list[dict]) -> None:
-        """標題沒寫是哪種圖案，又沒有商品圖可以確認的，改判為無法判斷。"""
+    def _apply_photo_checks(self, rows: list[dict]) -> None:
+        """標題沒寫是哪種圖案時，沒有商品圖的改判為無法判斷，圖無法檢查的加上提醒。"""
         if not rows:
             return
-        missing = self._find_missing_photos({row.get("image_url") or "" for row in rows})
+        missing, unknown = self._check_photos({row.get("image_url") or "" for row in rows})
         for row in rows:
             if (row.get("image_url") or "") in missing:
                 row.update(
@@ -134,6 +134,12 @@ class DataCleaner:
                     matched_card_number="",
                     matched_rarity_id="",
                 )
+            elif (row.get("image_url") or "") in unknown:
+                self._add_warning(row, "無法確認是原圖還是異圖，請看商品圖")
+
+    @staticmethod
+    def _add_warning(row: dict, warning: str) -> None:
+        row["warnings"] = "；".join(filter(None, [row["warnings"], warning]))
 
     def _add_price_warnings(self, rows: list[dict]) -> None:
         """「符合」的商品和同版本其他商品的價格差太多時，加上提醒。"""
@@ -154,8 +160,7 @@ class DataCleaner:
             median = statistics.median(price for price, _ in group)
             for price, row in group:
                 if price * PRICE_OUTLIER_RATIO < median or price > median * PRICE_OUTLIER_RATIO:
-                    note = f"價格和同版本的中位數 {median:g} 元差很多"
-                    row["warnings"] = "；".join(filter(None, [row["warnings"], note]))
+                    self._add_warning(row, f"價格和同版本的中位數 {median:g} 元差很多")
 
     def clean(self, input_csv: str, output_csv: str, cart_path: str) -> None:
         """
@@ -288,7 +293,7 @@ class DataCleaner:
         except Exception as e:
             raise RuntimeError(f"處理 CSV 時發生錯誤: {e}")
 
-        self._reject_missing_photos(need_photo_rows)
+        self._apply_photo_checks(need_photo_rows)
         self._add_price_warnings(judged_rows)
 
         # ============================================================

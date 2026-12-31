@@ -154,6 +154,9 @@ const ResultsPage = () => {
                                             <span>數量: <span className="text-white font-bold">{item.buy_count}</span></span>
                                             <span className="font-mono bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded text-xs">{item.card_number}</span>
                                         </div>
+                                        {item.warnings && (
+                                            <div className="mt-1 text-sm text-amber-400">請先確認：{item.warnings}</div>
+                                        )}
                                     </div>
                                     <div className="text-right flex-shrink-0">
                                         <div className="font-bold text-emerald-400">NT$ {item.price * item.buy_count}</div>

@@ -38,14 +38,19 @@ def _is_missing(image_url: str) -> bool:
         return True
     # 露天的圖片伺服器對 HEAD 一律回 404，只能用 GET；stream 讓內容不必下載
     with requests.get(photo_url(image_url), stream=True, timeout=REQUEST_TIMEOUT) as response:
-        return response.status_code == 404 or "x-fallback" in response.headers
+        if response.status_code == 404 or "x-fallback" in response.headers:
+            return True
+        response.raise_for_status()  # 其他錯誤碼看不出有沒有圖
+        return False
 
 
-def find_missing_photos(image_urls: Iterable[str]) -> set[str]:
+def check_photos(image_urls: Iterable[str]) -> tuple[set[str], set[str]]:
     """
-    找出沒有自己的圖的商品圖網址。
+    檢查商品有沒有自己的圖。
 
-    連不上或來不及檢查的當成有圖，避免網路問題影響全部商品。
+    Returns:
+        （沒有圖的網址, 無法檢查的網址）。連不上、伺服器出錯或來不及檢查的
+        都算無法檢查
     """
     executor = ThreadPoolExecutor(max_workers=CONCURRENCY)
     checks = {executor.submit(_is_missing, url): url for url in set(image_urls)}
@@ -53,6 +58,7 @@ def find_missing_photos(image_urls: Iterable[str]) -> set[str]:
     executor.shutdown(wait=False, cancel_futures=True)
 
     failed = {check for check in done if check.exception()}
-    if failed or unfinished:
-        logger.warning(f"{len(failed) + len(unfinished)} 張商品圖無法檢查，當成有圖")
-    return {checks[check] for check in done - failed if check.result()}
+    unknown = {checks[check] for check in failed | unfinished}
+    if unknown:
+        logger.warning(f"{len(unknown)} 張商品圖無法檢查")
+    return {checks[check] for check in done - failed if check.result()}, unknown

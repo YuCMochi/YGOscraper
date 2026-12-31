@@ -135,6 +135,9 @@ class PurchaseOptimizer:
             listing["shipping_methods"] = (
                 json.loads(raw_methods) if isinstance(raw_methods, str) else {}
             )
+            # 沒有提醒時 pandas 讀到的是 NaN，不能寫進 JSON
+            if not isinstance(listing.get("warnings"), str):
+                listing["warnings"] = ""
 
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
 
@@ -439,6 +442,7 @@ class PurchaseOptimizer:
                     "shipping_cost": listing.get("shipping_cost", shipping_fee),
                     "post_time": listing.get("post_time"),
                     "image_url": listing.get("image_url"),
+                    "warnings": listing.get("warnings", ""),
                 }
                 temp_sellers[seller_id].append(item_details)
 
