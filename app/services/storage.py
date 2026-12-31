@@ -186,7 +186,8 @@ def get_plan(project_name: str) -> dict:
 
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            # 舊版會把空的文字欄位寫成 NaN，API 無法回傳，改成 null
+            return json.load(f, parse_constant=lambda _: None)
     except (json.JSONDecodeError, IOError) as e:
         raise RuntimeError(f"讀取計算結果 {path} 失敗: {e}") from e
 
