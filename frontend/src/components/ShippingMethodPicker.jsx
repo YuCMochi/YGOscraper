@@ -8,11 +8,11 @@ const METHODS = [
 
 /** 勾選可接受的取貨方式，至少要留一種 */
 const ShippingMethodPicker = ({ value, onChange }) => (
-    <div className="flex gap-4">
+    <div className="flex flex-wrap gap-x-4 gap-y-1">
         {METHODS.map(({ id, label }) => {
             const checked = value.includes(id);
             return (
-                <label key={id} className="flex items-center gap-1.5 text-sm">
+                <label key={id} className="flex items-center gap-1.5 text-sm whitespace-nowrap">
                     <input
                         type="checkbox"
                         checked={checked}
