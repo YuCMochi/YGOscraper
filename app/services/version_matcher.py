@@ -85,8 +85,9 @@ _SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入
 # 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
 _SEARCH_TAG = re.compile(r"(?:收尋|搜+(?:尋|索)?)(?:\s*:|\s*(?=[(A-Z0-9]))")
 _NUMBER_AHEAD = r"(?=[A-Z0-9]{2,5}-[A-Z]{2})"
-# 「非RC04-JP009」：賣家明講不是這張
-_NEGATED_NUMBER = re.compile(rf"非\s*{_NUMBER_AHEAD}")
+# 「非RC04-JP009」「非:RC04-JP009」「非正刻 RC04-JP009」：賣家明講不是這張。
+# 中間不能是任意文字，「非亞英 RC04-JP009」賣的就是 RC04-JP009
+_NEGATED_NUMBER = re.compile(r"(?:非|不是)\s*(?:[正副新舊]刻)?\s*:?\s*(?=[A-Z0-9]{2,5}-[A-Z0-9])")
 # 「同人卡=PAC1-JP034」「BLMR-EN084=PHRA-JP045」：等號後面是對應的卡號，不一定是商品本身
 _REFERENCE_TAG = re.compile(rf"=\s*{_NUMBER_AHEAD}")
 

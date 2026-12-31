@@ -97,6 +97,22 @@ def test_same_card_with_uncertain_number(title, option, target, expected):
     assert ("卡號不一定" in judgement.warning) == (expected == "match")
 
 
+@pytest.mark.parametrize("negation", [
+    "非TT01-JPA09", "非:TT01-JPA09", "非：TT01-JPA09", "（非正刻 TT01-JPA09）", "非副刻:TT01-JPA09",
+    "不是TT01-JPA09",
+])
+def test_negated_number_is_not_what_is_sold(negation):
+    title = f"SD47-JP015 灰流麗 普卡 {negation}"
+    assert verdict(title, ("TT01-JPA09", "1")) == "no"
+    # 前面的卡號才是商品，而且很確定，不用提醒
+    judgement = judge_listing(title, "", "灰流麗", [Target("SD47-JP015", "1")], VERSIONS)
+    assert (judgement.verdict, judgement.warning) == ("match", "")
+
+
+def test_negated_language_is_not_a_negated_number():
+    assert verdict("灰流麗 普卡 非亞英 SD47-JP015", ("SD47-JP015", "1")) == "match"
+
+
 def test_uncertain_number_needs_card_data():
     """查不到版本資料時，沒辦法確認是不是同一張卡"""
     title = "TT01-JPA09 SD47-JP015 灰流麗 普卡"
