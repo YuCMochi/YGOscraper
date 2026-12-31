@@ -50,7 +50,7 @@ class KonamiScraperService:
             if not cid:
                 return {"cid": None, "card_numbers": [], "cached_at": None}
             try:
-                versions = self._scraper.get_versions(cid)
+                card_numbers = self._fetch_versions(cid)
             except KonamiError as e:
                 cached = self._read_cache(cid)
                 if cached is None:
@@ -62,13 +62,31 @@ class KonamiScraperService:
                     "cached_at": cached["fetched_at"],
                 }
 
-        card_numbers = [
-            {k: v[k] for k in ("card_number", "rarity_id", "pack_name")}
-            for v in versions
-            if v["card_number"]
-        ]
         self._write_cache(cid, card_numbers)
         return {"cid": cid, "card_numbers": card_numbers, "cached_at": None}
+
+    def get_versions(self, cid: int | str) -> list[dict]:
+        """
+        取得一張卡的所有版本，有快取就不連線。
+
+        使用者加入卡片時已經查過並存下快取，計算時不需要每張卡再查一次。
+
+        Raises:
+            KonamiError: 沒有快取，Konami 也連不上
+        """
+        cached = self._read_cache(str(cid))
+        if cached:
+            return cached["card_numbers"]
+        card_numbers = self._fetch_versions(str(cid))
+        self._write_cache(str(cid), card_numbers)
+        return card_numbers
+
+    def _fetch_versions(self, cid: str) -> list[dict]:
+        return [
+            {k: v[k] for k in ("card_number", "rarity_id", "pack_name")}
+            for v in self._scraper.get_versions(cid)
+            if v["card_number"]
+        ]
 
     def _find_cid(self, card: dict, card_db: CardDatabaseService) -> Optional[str]:
         html = self._scraper.search(konami_cid_finder.search_params(card))
