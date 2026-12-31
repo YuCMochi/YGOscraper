@@ -6,12 +6,15 @@ app/routers/projects.py - 專案管理的 API 路由
 - POST /api/projects : 建立一個全新的專案
 - GET  /api/migration : 舊版資料是否搬移失敗
 """
+import logging
 import os
 
 from fastapi import APIRouter, HTTPException, Request
 
 from app.services import storage
 from app.services.project_service import ProjectService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["projects"])
 
@@ -48,6 +51,7 @@ async def create_project():
         new_path = _project_service.create_project()
         return {"path": new_path, "name": os.path.basename(new_path)}
     except Exception as e:
+        logger.exception("建立專案失敗")
         raise HTTPException(status_code=500, detail=str(e))
 
 

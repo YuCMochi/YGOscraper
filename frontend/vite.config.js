@@ -8,9 +8,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // 產生 dist/.vite/license.md，安裝檔要附上前端套件的授權
+  build: { license: true },
   server: {
     proxy: {
-      '/api': 'http://localhost:8000',
+      '/api': 'http://127.0.0.1:8000',
     },
   },
 })
