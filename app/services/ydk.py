@@ -21,12 +21,18 @@ def read_deck(content: str, card_db: CardDatabaseService) -> dict:
     牌組裡的異圖只是外觀，不代表要買異圖，所以和原圖算同一張卡。
 
     Returns:
-        {"cards": 卡片和張數 amount, "unknown": 卡庫裡沒有的 passcode}
+        {"cards": 卡片和張數 amount, "unknown": 卡庫裡沒有的 passcode, "unreadable": 看不懂而略過的行}
     Raises:
         ValueError: 檔案裡沒有任何卡片
     """
-    lines = (line.strip() for line in content.lstrip("\ufeff").splitlines())
-    counts = Counter(int(line) for line in lines if line.isascii() and line.isdigit() and len(line) <= 12)
+    counts = Counter()
+    unreadable = []
+    for line in content.lstrip("\ufeff").splitlines():
+        code = line.split("#")[0].strip()  # # 後面是分區名稱或註解
+        if code.isascii() and code.isdigit() and len(code) <= 12:
+            counts[int(code)] += 1
+        elif code and not code.startswith("!"):
+            unreadable.append(code[:40])
     if not counts:
         raise ValueError("檔案裡沒有卡片，請確認是不是 .ydk 牌組檔")
 
@@ -40,4 +46,4 @@ def read_deck(content: str, card_db: CardDatabaseService) -> dict:
             unknown.append(str(passcode))
             continue
         cards.setdefault(card["passcode"], {**card, "amount": 0})["amount"] += amount
-    return {"cards": list(cards.values()), "unknown": unknown}
+    return {"cards": list(cards.values()), "unknown": unknown, "unreadable": unreadable}

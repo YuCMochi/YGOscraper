@@ -34,6 +34,14 @@ async def test_counts_all_sections_and_merges_alternate_art(client):
     assert {c["passcode"]: c["amount"] for c in data["cards"]} == {
         "89631139": 3, "5405694": 1, "5405695": 1, "64865": 1}
     assert data["unknown"] == ["99999999"]
+    assert data["unreadable"] == []
+
+
+async def test_unreadable_lines_are_reported(client):
+    """看不懂的行要告訴使用者，不能悄悄少買；卡號後面的註解不影響"""
+    data = (await _read(client, "#main\n89631139 #青眼白龍\n5405694,5405694\n!side\n89631139\n")).json()
+    assert {c["passcode"]: c["amount"] for c in data["cards"]} == {"89631139": 2}
+    assert data["unreadable"] == ["5405694,5405694"]
 
 
 @pytest.mark.parametrize("content", ["", "#main\n#extra\n!side\n", "<html>404</html>", "9" * 40, "１２３"])

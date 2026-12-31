@@ -55,10 +55,11 @@ const CardSearchPage = () => {
     const [searching, setSearching] = useState(false);
     const [searchError, setSearchError] = useState(null);
 
-    // 匯入的牌組：{ name, unknown }，卡片放在 searchResults
+    // 匯入的牌組：{ name, unknown, unreadable }，卡片放在 searchResults
     const [deck, setDeck] = useState(null);
     const [allNumbers, setAllNumbers] = useState(false);
     const [addingAll, setAddingAll] = useState(false);
+    const [deckStopped, setDeckStopped] = useState(false); // 查不到卡號而中途停下
     const isMounted = useRef(true);
     useEffect(() => {
         isMounted.current = true;
@@ -222,8 +223,10 @@ const CardSearchPage = () => {
 
     /**
      * Stage 1: 按下按鈕 → 爬取 CID 卡號 → 排入寫入佇列
+     *
+     * 查不到卡號時仍會加入，讓使用者手動輸入；requireNumbers 則不加入並回傳 false。
      */
-    const handleAddToCart = async (card) => {
+    const handleAddToCart = async (card, requireNumbers = false) => {
         setAddingCards(prev => ({ ...prev, [card.id]: 'loading' }));
 
         // Stage 1: 爬取卡號（並行，不阻塞其他卡片的爬取）
@@ -245,17 +248,26 @@ const CardSearchPage = () => {
         } catch (err) {
             console.error(`查詢卡號失敗（${card.tw_name}）:`, err);
             const reason = err.response?.data?.detail || '連不上本機伺服器';
+            if (requireNumbers) {
+                setAddingCards(prev => ({ ...prev, [card.id]: 'error' }));
+                setCardNotices(prev => ({
+                    ...prev,
+                    [card.id]: `查不到卡號（${reason}），還沒加入購物車。要自己輸入卡號的話，請按這張卡的「加入購物車」。`,
+                }));
+                return false;
+            }
             notice = `查不到卡號（${reason}），請到購物車手動輸入。`;
         }
         setCardNotices(prev => ({ ...prev, [card.id]: notice }));
 
         // 匯入牌組途中離開這一頁，使用者可能正在編輯購物車，就不寫入
-        if (card.amount && !isMounted.current) return;
+        if (card.amount && !isMounted.current) return false;
 
         // Stage 2: 排入寫入佇列
         const cartItem = buildCartItem({ ...card, cid }, cardNumbers);
         writeQueue.current.push({ card, cartItem });
         processWriteQueue();  // 嘗試啟動佇列處理（若已在處理中則由互斥鎖跳過）
+        return true;
     };
 
     // ============================================================
@@ -272,22 +284,31 @@ const CardSearchPage = () => {
             setSearchResults(data.cards.map(toResult));
             setAddingCards({});
             setCardNotices({});
-            setDeck({ name: file.name, unknown: data.unknown });
+            setDeckStopped(false);
+            setDeck({ name: file.name, unknown: data.unknown, unreadable: data.unreadable });
         } catch (err) {
             setSearchError(err);
         }
     };
 
-    // 一張一張加入，離開這一頁就停止，才不會改到使用者正在編輯的購物車
+    // 一張一張加入，離開這一頁就停止，才不會改到使用者正在編輯的購物車。
+    // 查不到卡號多半是 Konami 連不上，後面的也會失敗，所以停下來讓使用者稍後再繼續
     const handleAddDeck = async () => {
         setAddingAll(true);
+        setDeckStopped(false);
         for (const card of searchResults) {
             if (!isMounted.current) return;
             const state = addingCards[card.id];
-            if (state !== 'done' && state !== 'loading') await handleAddToCart(card);
+            if (state === 'done' || state === 'loading') continue;
+            if (!await handleAddToCart(card, true)) {
+                setDeckStopped(true);
+                break;
+            }
         }
         setAddingAll(false);
     };
+    // 還有卡片在加入時不能換牌組，否則新牌組裡的同一張卡會被當成已加入
+    const canImport = dbReady && !addingAll && !Object.values(addingCards).includes('loading');
     const addedCount = searchResults.filter((card) => addingCards[card.id] === 'done').length;
 
     // ============================================================
@@ -353,23 +374,23 @@ const CardSearchPage = () => {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                         placeholder="輸入中文卡名搜尋（例如：青眼白龍）"
-                        disabled={!dbReady}
+                        disabled={!dbReady || addingAll}
                         className="w-full bg-surface border border-slate-700 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-primary text-white placeholder-text-muted transition-colors disabled:opacity-50 text-lg"
                         autoFocus
                     />
                 </div>
                 <button
                     onClick={handleSearch}
-                    disabled={!dbReady || searching || !searchQuery.trim()}
+                    disabled={!dbReady || addingAll || searching || !searchQuery.trim()}
                     className="bg-primary hover:bg-primary-hover text-white px-8 py-3 rounded-xl font-bold transition-all disabled:opacity-50 flex items-center gap-2 shadow-lg shadow-blue-500/20"
                 >
                     {searching ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
                     搜尋
                 </button>
-                <label className={`px-4 py-3 rounded-xl border border-slate-600 flex items-center gap-2 whitespace-nowrap ${dbReady && !addingAll ? 'cursor-pointer hover:bg-slate-700' : 'opacity-50'}`}>
+                <label className={`px-4 py-3 rounded-xl border border-slate-600 flex items-center gap-2 whitespace-nowrap ${canImport ? 'cursor-pointer hover:bg-slate-700' : 'opacity-50'}`}>
                     <FileUp size={20} />
                     匯入牌組（.ydk）
-                    <input type="file" accept=".ydk" className="hidden" disabled={!dbReady || addingAll} onChange={handleDeckFile} />
+                    <input type="file" accept=".ydk" className="hidden" disabled={!canImport} onChange={handleDeckFile} />
                 </label>
             </div>
 
@@ -397,6 +418,14 @@ const CardSearchPage = () => {
                     </label>
                     {addingAll && (
                         <p className="text-sm text-text-muted">正在逐張查詢卡號，每張要幾秒。完成前請留在這一頁，離開就會停止。</p>
+                    )}
+                    {deckStopped && (
+                        <p className="text-sm text-amber-400">有一張卡查不到卡號，先停在這裡。已加入的不受影響，請稍後再按一次上面的按鈕繼續。</p>
+                    )}
+                    {deck.unreadable.length > 0 && (
+                        <p className="text-sm text-amber-400 break-words">
+                            檔案裡有 {deck.unreadable.length} 行看不懂，沒有匯入：{deck.unreadable.slice(0, 5).join('、')}{deck.unreadable.length > 5 && '……'}
+                        </p>
                     )}
                     {deck.unknown.length > 0 && (
                         <p className="text-sm text-amber-400">
@@ -480,8 +509,8 @@ const CardSearchPage = () => {
                                     {/* 加入購物車按鈕 */}
                                     <button
                                         onClick={() => handleAddToCart(card)}
-                                        disabled={addState === 'loading' || addState === 'done'}
-                                        className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${addState === 'done'
+                                        disabled={addingAll || addState === 'loading' || addState === 'done'}
+                                        className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all disabled:cursor-not-allowed ${addState === 'done'
                                             ? 'bg-success/20 text-success border border-success/30'
                                             : addState === 'loading'
                                                 ? 'bg-slate-700 text-text-muted'
