@@ -201,6 +201,8 @@ async def test_ruten_offline(client, monkeypatch):
     with socket.socket() as unused:  # 沒有人在聽的連接埠
         unused.bind(("127.0.0.1", 0))
         monkeypatch.setattr(ruten_scraper, "BASE_URL", f"http://127.0.0.1:{unused.getsockname()[1]}")
+        # Windows 被拒絕連線時會自己重試約 2 秒才回報，時間上限太短會變成逾時
+        monkeypatch.setattr(ruten_scraper, "DEFAULT_TIMEOUT", 10)
         run = await _run(client)
     assert (run["status"], run["error"]) == ("failed", "連不上露天，請確認網路是否正常。")
     assert (await client.get("/api/projects/a/results")).status_code == 404
