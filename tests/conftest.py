@@ -2,11 +2,15 @@
 tests/conftest.py - 共用 fixtures
 """
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
 
 import pytest
+
+# 必須在 import app 之前設定，測試才不會動到使用者真正的資料夾
+os.environ["YGOSCRAPER_HOME"] = tempfile.mkdtemp(prefix="ygoscraper-test-")
 
 # Fixtures 檔案目錄
 FIXTURES_DIR = Path(__file__).parent / "fixtures"

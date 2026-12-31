@@ -25,14 +25,18 @@ logger = logging.getLogger(__name__)
 MAX_RETRIES = 3  # 最大重試次數
 
 
+class KonamiError(Exception):
+    """Konami 官網連不上或格式改變，訊息會直接顯示給使用者"""
+
+
 class KonamiScraper:
     """
     Konami 官方卡片資料庫爬蟲。
 
     使用方法：
         scraper = KonamiScraper()
-        results = scraper.scrape_cids(["4007", "4008"])
-        # results = {"4007": [{"card_number": "DABL-JP035", ...}, ...], ...}
+        versions = scraper.get_versions("4007")
+        # versions = [{"card_number": "DABL-JP035", ...}, ...]
     """
 
     def __init__(self):
@@ -69,30 +73,50 @@ class KonamiScraper:
                 "Accept-Language": "ja",
             }
 
-    def fetch_data(self, cid):
+    def _get(self, params: dict) -> str:
         """
-        抓取指定 CID 的 Konami 網頁資料。
+        抓取 Konami 資料庫的一個頁面。
 
-        Args:
-            cid (str): Konami Card ID (例如: "4006")
-
-        Returns:
-            str: 網頁 HTML 內容，若失敗則回傳 None
+        Raises:
+            KonamiError: 連不上或回傳錯誤
         """
-        url = f"{KONAMI_DB_BASE_URL}?ope=2&cid={cid}&request_locale=ja"
-        logger.info(f"正在抓取 CID: {cid} - URL: {url}")
-
         try:
             # 加入隨機延遲 (1~3秒)，避免被伺服器視為惡意攻擊
-            delay = random.uniform(1, 3)
-            time.sleep(delay)
-
-            response = self.session.get(url, headers=self._get_headers(), timeout=10)
+            time.sleep(random.uniform(1, 3))
+            response = self.session.get(
+                KONAMI_DB_BASE_URL, params=params, headers=self._get_headers(), timeout=20
+            )
             response.raise_for_status()
             return response.text
         except requests.RequestException as e:
-            logger.error(f"抓取 CID {cid} 時發生錯誤: {e}")
-            return None
+            logger.error(f"抓取 Konami 頁面 {params} 時發生錯誤: {e}")
+            raise KonamiError("連不上 Konami 官網") from e
+
+    def search(self, params: dict) -> str:
+        """
+        取得搜尋結果頁的 HTML。
+
+        Raises:
+            KonamiError: 連不上，或頁面不是預期的格式
+        """
+        html = self._get(params)
+        if "検索結果" not in html:
+            raise KonamiError("Konami 搜尋頁的格式變了")
+        return html
+
+    def get_versions(self, cid: str) -> list[dict]:
+        """
+        取得指定 CID 的所有版本，欄位見 parse_html。
+
+        Raises:
+            KonamiError: 連不上，或頁面不是預期的格式
+        """
+        html = self._get({"ope": 2, "cid": cid, "request_locale": "ja"})
+        versions = self.parse_html(html)
+        # 沒有任何版本時，要分辨是真的沒收錄，還是網頁改版讀不到
+        if not versions and ('class="card_number"' in html or 'id="update_list"' not in html):
+            raise KonamiError("Konami 卡片頁的格式變了")
+        return versions
 
     def parse_html(self, html_content):
         """
@@ -182,29 +206,3 @@ class KonamiScraper:
             )
 
         return versions
-
-    def scrape_cids(self, cids):
-        """
-        處理多個 CID 的抓取流程。
-
-        Args:
-            cids (list): CID 列表 (例如: ["4007", "4008"])
-
-        Returns:
-            dict: {cid: [versions]} 格式的結果
-        """
-        results = {}
-        total = len(cids)
-
-        for index, cid in enumerate(cids, 1):
-            logger.info(f"進度 ({index}/{total}): 正在處理 CID {cid}")
-            html = self.fetch_data(cid)
-            if html:
-                versions = self.parse_html(html)
-                results[cid] = versions
-                logger.info(f"CID {cid} 成功提取 {len(versions)} 個版本")
-            else:
-                results[cid] = []
-                logger.warning(f"CID {cid} 抓取失敗或無資料")
-
-        return results

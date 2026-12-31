@@ -47,7 +47,7 @@ async def create_project():
 @router.delete("/projects/{project_id}")
 async def delete_project(project_id: str):
     """
-    軟刪除專案：將專案資料夾移到 _legacy/trash/（可手動恢復）。
+    軟刪除專案：將專案資料夾移到 使用者資料夾的 trash/（可手動恢復）。
     """
     try:
         storage.delete_project(project_id)

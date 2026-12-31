@@ -10,8 +10,8 @@
 |------|------|------|
 | **前端** | React + Vite + Tailwind CSS v4 | 使用者介面，提供搜尋卡片、管理購物車、全域設定管理等功能 |
 | **後端** | FastAPI (Python) | API 伺服器，負責資料查詢、爬蟲、價格計算與設定管理 |
-| **卡片資料庫** | SQLite (`cards.cdb`) | 啟動時自動從 GitHub 下載，載入記憶體供高速查詢 |
-| **CID 對照表** | JSON (`cid_table.json`) | 卡片密碼 ↔ Konami CID 的對照表，啟動時自動下載 |
+| **卡片資料庫** | SQLite (`cards.cdb`) | 存在本機，啟動時在背景檢查更新 |
+| **CID 對照表** | JSON (`cid_table.json`) | 卡片密碼 ↔ Konami CID 的對照表，更新方式同上；沒收錄的新卡會到 Konami 官網比對 |
 | **爬蟲** | Python (`ruten_scraper.py`, `konami_scraper.py`) | 分別負責露天拍賣比價與 Konami 官方卡號爬取 |
 
 ---
@@ -87,7 +87,7 @@ cd /Users/Mochi/Development/YGOscraper
 ==========================================
 ```
 
-> 💡 **提示**：後端伺服器啟動時會自動從 GitHub 下載最新版的 `cards.cdb` 和 `cid_table.json`，不需要手動下載任何檔案。
+> 💡 **提示**：第一次啟動時會自動下載卡庫並存在本機，之後沒有網路也能搜尋卡片。
 
 ### 步驟 2：打開瀏覽器
 
@@ -158,13 +158,25 @@ YGOscraper/
 │       ├── GlobalSettingsPanel.jsx  # 全域設定面板
 │       ├── DependencyStatus.jsx    # 外部服務狀態指示器
 │       └── ...
-├── data/
-│   └── global_settings.json  # 全域設定（跨專案共用）
 ├── docs/                 # 開發文件
 ├── requirements.txt      # Python 套件清單
 ├── _legacy/              # 舊版系統（已棄用）
 └── .venv/                # Python 虛擬環境
 ```
+
+### 使用者資料放在哪裡
+
+專案、設定、卡庫和卡號快取都在作業系統的標準資料夾，不在程式資料夾裡：
+
+| 系統 | 位置 |
+|------|------|
+| Windows | `%LOCALAPPDATA%\YGOscraper` |
+| macOS | `~/Library/Application Support/YGOscraper` |
+| Linux | `~/.local/share/YGOscraper` |
+
+舊版放在程式資料夾 `data/` 的專案和設定，啟動時會自動複製過去，舊檔案不會刪除。
+如果新版裝在別的資料夾，把舊的 `data` 資料夾複製到上面位置裡即可。
+開發時可以用環境變數 `YGOSCRAPER_HOME` 換成其他位置。
 
 ---
 
@@ -177,6 +189,9 @@ YGOscraper/
 | GET | `/api/cart/{project}` | 讀取購物車 |
 | PUT | `/api/cart/{project}` | 更新購物車 |
 | GET | `/api/cards/search?q=...` | 搜尋卡片 |
+| GET | `/api/cards/{passcode}/card-numbers` | 查詢一張卡的所有卡號 |
+| GET | `/api/cards/status` | 卡庫日期與更新狀態 |
+| POST | `/api/cards/update` | 重新檢查卡庫更新 |
 | POST | `/api/tasks/{project}/scrape` | 執行爬蟲 |
 | GET | `/api/tasks/{project}/results` | 讀取計算結果 |
 | GET | `/api/settings` | 讀取全域設定 |
@@ -219,8 +234,8 @@ npm install --prefix frontend
 sudo chown -R $(whoami):staff ~/.npm
 ```
 
-### 後端啟動時卡住或下載失敗
-後端需要在啟動時從 GitHub 下載 `cards.cdb`（約 6MB）和 `cid_table.json`。請確保網路暢通。
+### 卡庫下載失敗
+第一次使用需要從 GitHub 下載卡庫（約 6MB）。連上網路後，在搜尋頁按「重試」即可。
 
 ### Git 操作出現 `Operation not permitted`
 macOS 的 `com.apple.provenance` 屬性可能導致 Git 無法存取某些檔案。執行 `xattr -cr .` 可批量清除。

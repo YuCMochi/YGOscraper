@@ -20,6 +20,9 @@ const ProjectDetail = () => {
     const [minPurchaseStr, setMinPurchaseStr] = useState('');
     const [globalSettings, setGlobalSettings] = useState(null);
 
+    // 正在輸入卡號的是第幾張卡（和卡名編輯分開，兩個輸入框才不會互相搶走焦點而關閉）
+    const [numberInputIndex, setNumberInputIndex] = useState(null);
+
     // 專案設定 tag 輸入暫存
     const [kwInput, setKwInput] = useState('');
     const [sellerInput, setSellerInput] = useState('');
@@ -357,25 +360,25 @@ const ProjectDetail = () => {
 
                                             {/* 手動新增卡號 輸入框 */}
                                             <div className="relative flex items-center">
-                                                {item.ui_inputVisible ? (
+                                                {numberInputIndex === idx ? (
                                                     <input
                                                         type="text"
                                                         placeholder="輸入卡號..."
                                                         className="bg-slate-900 border border-primary/50 text-white text-xs px-2 py-1 rounded w-24 focus:outline-none focus:border-primary"
-                                                        onBlur={() => updateItem(idx, 'ui_inputVisible', false)}
+                                                        onBlur={() => setNumberInputIndex(null)}
                                                         onKeyDown={(e) => {
                                                             if (e.key === 'Enter' && e.target.value.trim()) {
                                                                 addCardId(idx, e.target.value.trim());
                                                                 e.target.value = '';
                                                             } else if (e.key === 'Escape') {
-                                                                updateItem(idx, 'ui_inputVisible', false);
+                                                                setNumberInputIndex(null);
                                                             }
                                                         }}
                                                         autoFocus
                                                     />
                                                 ) : (
                                                     <button
-                                                        onClick={() => updateItem(idx, 'ui_inputVisible', true)}
+                                                        onClick={() => setNumberInputIndex(idx)}
                                                         className="text-xs text-primary/70 hover:text-primary hover:bg-primary/10 px-2 py-1 rounded transition-colors flex items-center gap-1 border border-dashed border-primary/30"
                                                     >
                                                         <Plus size={12} /> 手動增刪
