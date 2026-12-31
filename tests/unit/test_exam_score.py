@@ -2,7 +2,42 @@
 import copy
 import json
 
+import pytest
+
+from exam import score as exam_score
 from exam.score import DEFAULT_EXAM, judge, score
+
+
+def test_mixed_results_match_hand_calculation():
+    results = (
+        [("match", "match")] * 6
+        + [("match", "no")]
+        + [("match", "unclear")] * 3
+        + [("no", "match")]
+        + [("no", "no")] * 5
+        + [("no", "unclear")] * 2
+        + [("unclear", "match"), ("unclear", "unclear")]
+    )
+    assert score(results) == pytest.approx(
+        {
+            "precision": 6 / 8,
+            "wrongly_removed": 1 / 10,
+            "correct_undecided": 3 / 10,
+            "undecided": 6 / 20,
+        }
+    )
+
+
+def test_conclusion_shows_correct_cards_left_undecided(monkeypatch, capsys):
+    questions = json.loads(DEFAULT_EXAM.read_text(encoding="utf-8"))
+    correct = [q["id"] for q in questions if q["verdict"] == "match"]
+    monkeypatch.setattr(
+        exam_score, "judge", lambda q: "match" if q["id"] == correct[0] else "unclear"
+    )
+    monkeypatch.setattr("sys.argv", ["score"])
+    exam_score.main()
+    conclusion = capsys.readouterr().out.strip().splitlines()[-1]
+    assert f"{(len(correct) - 1) / len(correct):.1%} 被答成無法判斷" in conclusion
 
 
 def test_unclear_listing_recommended_counts_as_wrong():

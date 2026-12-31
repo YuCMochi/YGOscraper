@@ -70,6 +70,7 @@ def score(results: list[tuple[str, str]]) -> dict:
     return {
         "precision": ratio(truths_of_recommended.count("match"), len(truths_of_recommended)),
         "wrongly_removed": ratio(guesses_of_correct.count("no"), len(guesses_of_correct)),
+        "correct_undecided": ratio(guesses_of_correct.count("unclear"), len(guesses_of_correct)),
         "undecided": ratio(sum(guess == "unclear" for _, guess in results), len(results)),
     }
 
@@ -100,11 +101,12 @@ def main() -> int:
             f"{question['listing']['product_name']}"
         )
 
-    print(f"\n{'推薦正確率':　<8}{'誤刪率':　<6}{'無法判斷':　<6}題數  情境")
+    print(f"\n{'推薦正確率':　<8}{'誤刪率':　<6}{'對的卡無法判斷':　<9}{'無法判斷':　<6}題數  情境")
     for scenario, group in [*by_scenario.items(), ("全部", results)]:
         s = score(group)
         print(
             f"{percent(s['precision']):<14}{percent(s['wrongly_removed']):<10}"
+            f"{percent(s['correct_undecided']):<16}"
             f"{percent(s['undecided']):<12}{len(group):<5} {scenario}"
         )
 
@@ -117,7 +119,8 @@ def main() -> int:
     )
     print(
         f"\n{'合格' if passed else '不合格'}"
-        f"（推薦正確率要 {PRECISION_MIN:.0%} 以上，誤刪率要 {WRONGLY_REMOVED_MAX:.0%} 以下）"
+        f"（推薦正確率要 {PRECISION_MIN:.0%} 以上，誤刪率要 {WRONGLY_REMOVED_MAX:.0%} 以下）。"
+        f"對的卡有 {percent(total['correct_undecided'])} 被答成無法判斷，這一項沒有門檻。"
     )
     return 0 if passed else 1
 

@@ -121,7 +121,9 @@
   "id": "Q008",
   "scenario": "韓紙或外文版",
   "verdict": "unclear",
-  "reasons": [],
+  "reasons": [
+   "conflict"
+  ],
   "korean_print": true,
   "note": "標題註明韓版；標題TT02-JPA26但圖片印SD47-JP031",
   "target": {
@@ -1731,7 +1733,9 @@
   "id": "Q086",
   "scenario": "韓紙或外文版",
   "verdict": "unclear",
-  "reasons": [],
+  "reasons": [
+   "conflict"
+  ],
   "korean_print": true,
   "note": "韓紙；標題TTP1-JP078但圖片印的卡號像QCDB-JP021",
   "target": {
