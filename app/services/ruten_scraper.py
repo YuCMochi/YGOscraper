@@ -79,11 +79,6 @@ class RutenScraper:
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
 
-        # 建立商品圖片資料夾
-        self.image_dir = "product_images"
-        if not os.path.exists(self.image_dir):
-            os.makedirs(self.image_dir)
-
     def _get_headers(self):
         """產生偽裝成瀏覽器的標頭資訊（隨機 User-Agent）"""
         try:

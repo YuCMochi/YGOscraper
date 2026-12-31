@@ -2,7 +2,7 @@
 server.py - YGOscraper API 應用程式入口點
 ==========================================
 這個檔案是整個後端的啟動入口，職責非常單純：
-1. 在伺服器啟動時，載入共用資源（cards.cdb 資料庫、CID 對應表）到記憶體
+1. 在伺服器啟動時，搬移舊版資料並載入本機卡庫
 2. 設定 CORS 允許前端存取
 3. 將各功能模組的 router 掛載到 FastAPI App 上
 
@@ -14,7 +14,6 @@ server.py - YGOscraper API 應用程式入口點
 
 所有 Pydantic 資料結構已移至 app/schemas.py 統一管理。
 """
-import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -22,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # 引入 CardDatabaseService，統一管理卡片資料庫的載入與查詢
 from app.services.card_db import CardDatabaseService
+from app.services.migration import migrate_legacy_data
 
 # ============================================================
 # 建立共用的 CardDatabaseService 實例
@@ -34,22 +34,18 @@ card_db = CardDatabaseService()
 async def lifespan(app: FastAPI):
     """
     伺服器的生命週期管理：
-    - 啟動時（yield 前）：初始化 CardDatabaseService（載入 cards.cdb + CID 對應表）
-    - 關閉時（yield 後）：關閉資料庫連線
+    啟動時搬移舊版資料，並載入本機卡庫（更新在背景進行，不會擋住啟動）。
 
     透過 app.state 把 card_db 共享給所有 router，
     這樣 router 就不需要反向 import server 來取得它（消除循環引用）。
     """
-    # 初始化卡片資料庫（內部會自動載入 cdb + cid_table.json）
+    app.state.migration_error = migrate_legacy_data()
     card_db.initialize()
 
     # 掛載到 app.state，讓 router 透過 request.app.state.card_db 取用
     app.state.card_db = card_db
 
     yield  # 伺服器在此運行，等待請求
-
-    # 伺服器關閉時清理資源
-    card_db.close()
 
 
 # ============================================================
@@ -94,5 +90,4 @@ app.include_router(settings.router)
 if __name__ == "__main__":
     import uvicorn
 
-    os.makedirs("data", exist_ok=True)
     uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -9,6 +9,7 @@ const ProjectList = () => {
     const [loading, setLoading] = useState(true);
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState(null);
+    const [migrationError, setMigrationError] = useState(null); // 舊版資料搬移失敗的說明
 
     const fetchProjects = async () => {
         try {
@@ -49,6 +50,9 @@ const ProjectList = () => {
 
     useEffect(() => {
         fetchProjects();
+        api.get('/migration')
+            .then((res) => setMigrationError(res.data.error))
+            .catch((err) => console.error('讀取搬移狀態失敗', err));
     }, []);
 
     if (loading) {
@@ -63,6 +67,7 @@ const ProjectList = () => {
         <div className="space-y-6">
             {/* API 錯誤提示 */}
             <ApiErrorBanner error={error} onDismiss={() => setError(null)} />
+            <ApiErrorBanner error={migrationError} onDismiss={() => setMigrationError(null)} />
             <div className="flex justify-between items-center">
                 <div>
                     <h3 className="text-2xl font-bold text-white">我的專案</h3>
