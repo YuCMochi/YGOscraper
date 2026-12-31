@@ -9,6 +9,7 @@ app/services/ruten_scraper.py - 露天拍賣爬蟲服務
 import asyncio
 import json
 import logging
+import math
 import os
 import time
 from datetime import datetime
@@ -39,6 +40,7 @@ ITEMS_PER_PAGE = 110       # 每次搜尋抓取的商品數量
 MAX_CONNECTIONS = 3        # 對露天同時最多幾個請求（搜尋和詳情合計）
 MAX_PAGES = 5              # 每個卡號最多搜尋幾頁，避免抓太久
 THROTTLED_DELAY = 10       # 露天要求放慢時，沒有指定秒數就等這麼久
+MAX_THROTTLED_DELAY = 60   # 要求等更久就直接停止，不讓使用者一直等
 DETAIL_BATCH_SIZE = 20     # items/v2 每次查詢的商品數量（實測 20 筆可用）
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -83,6 +85,11 @@ class RutenScraper:
         self._connections = asyncio.Semaphore(MAX_CONNECTIONS)
         self._resume_at = 0.0  # 露天要求放慢時，所有請求都等到這個時間（time.monotonic）
 
+    @property
+    def is_throttled(self) -> bool:
+        """露天要求放慢，正在等待。"""
+        return time.monotonic() < self._resume_at
+
     def _get_headers(self):
         """產生偽裝成瀏覽器的標頭資訊（隨機 User-Agent）"""
         try:
@@ -108,7 +115,7 @@ class RutenScraper:
         [非同步] 查詢露天 API。同時最多 MAX_CONNECTIONS 個請求，失敗時重試。
 
         Raises:
-            RutenBlockedError: 露天拒絕連線（403），或一直要求放慢
+            RutenBlockedError: 露天拒絕連線（403）、一直要求放慢，或要求等太久
             RuntimeError: 重試後仍然失敗
         """
         for attempt in range(1, MAX_RETRIES + 1):
@@ -130,6 +137,10 @@ class RutenScraper:
                 else:
                     throttled = True
                     delay = int(retry_after) if retry_after.isdigit() else THROTTLED_DELAY * attempt
+                    if delay > MAX_THROTTLED_DELAY:
+                        raise RutenBlockedError(
+                            f"露天要求等 {math.ceil(delay / 60)} 分鐘才能繼續，請到時候再試。"
+                        )
                     self._resume_at = max(self._resume_at, time.monotonic() + delay)
                     logger.warning(f"露天要求放慢，{delay} 秒後再試")
             if attempt < MAX_RETRIES:

@@ -199,6 +199,7 @@ const ProjectDetail = () => {
                     <span className="flex-1">
                         {RUN_STEPS[progress?.step] ?? '正在開始'}
                         {progress?.total > 0 && `：${progress.done} / ${progress.total}`}
+                        {progress?.throttled && '（露天要求放慢，等待中）'}
                     </span>
                     <button onClick={handleCancel} className="px-3 py-1 rounded border border-slate-600 hover:bg-slate-700">
                         取消執行

@@ -192,6 +192,26 @@ async def test_throttling_pauses_all_requests(scraper, server):
     assert all(t - server.times[0] >= 1 for t in server.times[1:])
 
 
+async def test_long_throttling_stops_immediately(scraper, server):
+    """露天要求等一小時時不能照等，畫面會像卡住"""
+    server.replies = [(429, {"Retry-After": "3600"})]
+    async with aiohttp.ClientSession() as session:
+        with pytest.raises(RutenBlockedError, match="60 分鐘"):
+            await asyncio.wait_for(scraper._get_json(session, server.url, {}), 5)
+    assert len(server.times) == 1
+
+
+async def test_short_throttling_is_visible(scraper, server):
+    server.replies = [(429, {"Retry-After": "1"})]
+    async with aiohttp.ClientSession() as session:
+        request = asyncio.create_task(scraper._get_json(session, server.url, {}))
+        assert not scraper.is_throttled
+        await asyncio.sleep(0.3)
+        assert scraper.is_throttled
+        await request
+    assert not scraper.is_throttled
+
+
 async def test_endless_throttling_is_reported_as_blocked(scraper, server):
     server.replies = [(503, {"Retry-After": "0"})] * 3
     async with aiohttp.ClientSession() as session:

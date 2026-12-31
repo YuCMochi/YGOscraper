@@ -41,8 +41,9 @@ async def start_run(project_name: str):
 @router.get("/projects/{project_name}/run")
 async def get_run(project_name: str):
     """
-    查詢執行進度：{ "status", "step", "done", "total", "error" }
+    查詢執行進度：{ "status", "step", "done", "total", "error", "throttled" }
 
+    throttled 是露天要求放慢，正在等待。
     status 是 running、completed、failed、cancelled，或 idle（這次開啟程式後沒有執行過）。
     """
     run = run_service.get(project_name)

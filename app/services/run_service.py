@@ -48,6 +48,7 @@ class Run:
     total: int = 0
     error: str = ""
     task: asyncio.Task | None = field(default=None, repr=False)
+    scraper: RutenScraper = field(default_factory=lambda: RutenScraper(), repr=False)
 
     def set_progress(self, step: str, done: int = 0, total: int = 0) -> None:
         self.step, self.done, self.total = step, done, total
@@ -56,6 +57,7 @@ class Run:
         return {
             "status": self.status, "step": self.step,
             "done": self.done, "total": self.total, "error": self.error,
+            "throttled": self.status == RUNNING and self.scraper.is_throttled,
         }
 
 
@@ -123,7 +125,7 @@ async def _run_steps(run: Run, work_dir: str) -> None:
     # 用開始時的購物車，執行中存檔不會讓前後步驟的設定不一致
     cart = shutil.copy(os.path.join(project_dir, "cart.json"), work_dir)
 
-    await RutenScraper().run(cart, raw, run.set_progress)
+    await run.scraper.run(cart, raw, run.set_progress)
     # 清洗和計算會佔住 CPU 或等網路，放到執行緒才不會讓其他 API 停住
     run.set_progress("filter")
     await asyncio.to_thread(DataCleaner().clean, raw, clean, cart)
