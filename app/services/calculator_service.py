@@ -98,7 +98,6 @@ class PurchaseOptimizer:
 
         Raises:
             FileNotFoundError: 找不到市場資料檔案
-            RuntimeError: 無有效商品可計算
         """
         logger.info(f"正在讀取市場行情資料: {market_data_path}...")
 
@@ -133,9 +132,6 @@ class PurchaseOptimizer:
             )
 
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
-
-        if not card_listings:
-            raise RuntimeError("市場資料中沒有任何有效商品，無法計算。")
 
         return card_listings
 
@@ -191,6 +187,23 @@ class PurchaseOptimizer:
             )
         ]
 
+    @staticmethod
+    def _run_solver(prob: pulp.LpProblem) -> bool:
+        """
+        求解（時間限制 300 秒）。有最佳解時回傳 True，條件無法滿足時回傳 False。
+
+        不用 PuLP 內建的 CBC：它的前處理偶爾會把較貴的組合當成最佳解。
+        """
+        prob.solve(pulp.HiGHS(timeLimit=300, msg=False, gapRel=0.0, gapAbs=0.0))
+        if prob.sol_status == pulp.LpSolutionInfeasible:
+            return False
+        # 超時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
+        if prob.sol_status != pulp.LpSolutionOptimal:
+            raise RuntimeError(
+                f"無法確認最便宜的組合，可能是運算超時。狀態: {pulp.LpSolution[prob.sol_status]}。"
+            )
+        return True
+
     def _solve(
         self,
         data: list,
@@ -203,6 +216,8 @@ class PurchaseOptimizer:
         """
         核心演算法：使用 PuLP（線性規劃）找出最省錢的買法。
 
+        買不齊時不會失敗：先買到最多張，再求最低總價，缺的卡列在 missing_cards。
+
         Args:
             data: 有效商品列表
             needed_cards: 需求清單
@@ -212,10 +227,10 @@ class PurchaseOptimizer:
             output_json_path: 結果 JSON 輸出路徑
 
         Returns:
-            dict: 最佳採購方案（包含 sellers 和 summary）
+            dict: 最佳採購方案（包含 sellers、missing_cards 和 summary）
 
         Raises:
-            RuntimeError: 計算失敗（庫存不足、條件太嚴苛等）
+            RuntimeError: 計算失敗（例如運算超時）
         """
         logger.info("正在計算最佳購買組合（啟動數學模型）...")
 
@@ -238,15 +253,11 @@ class PurchaseOptimizer:
 
         sellers = list(seller_to_indices.keys())
 
-        # --- 2. 預先檢查（防呆機制）---
-        for card, required in needed_cards.items():
-            indices = card_to_indices.get(card, [])
-            total_stock = sum(data[i]["stock_qty"] for i in indices)
-            if total_stock < required:
-                raise RuntimeError(
-                    f"卡片 '{card}' 市場總庫存 ({total_stock}) 不足，"
-                    f"您需要 ({required}) 張。"
-                )
+        # --- 2. 庫存不足的卡片，改成有幾張買幾張 ---
+        available = {
+            card: min(required, sum(data[i]["stock_qty"] for i in card_to_indices.get(card, [])))
+            for card, required in needed_cards.items()
+        }
 
         # --- 3. 設定數學題目（最小化問題）---
         prob = pulp.LpProblem("Card_Optimizer", pulp.LpMinimize)
@@ -274,12 +285,17 @@ class PurchaseOptimizer:
 
         # --- 4. 設定規則 (Constraints) ---
 
-        # 規則 A: 每種卡片買到的數量必須等於需求量
-        for card, required_amount in needed_cards.items():
-            indices = card_to_indices[card]
+        # 規則 A: 每種卡片買到的數量 + 買不到的數量 = 市場上買得到的需求量
+        # unmet 平常固定為 0，只有最低消費讓清單買不齊時才放寬（見第 6 步）
+        unmet = {
+            card: pulp.LpVariable(f"Unmet_{n}", lowBound=0, upBound=0, cat="Integer")
+            for n, card in enumerate(available)
+        }
+        for n, (card, amount) in enumerate(available.items()):
             prob += (
-                pulp.lpSum([buy_qty[i] for i in indices]) == required_amount,
-                f"Fulfill_{card}",
+                pulp.lpSum(buy_qty[i] for i in card_to_indices.get(card, [])) + unmet[card]
+                == amount,
+                f"Fulfill_{n}",
             )
 
         # 規則 B: 庫存與運費連動
@@ -333,7 +349,8 @@ class PurchaseOptimizer:
             for s_id in sellers
             for var, option in zip(use_shipping[s_id], shipping_options[s_id])
         )
-        prob += items_cost + shipping_total
+        total_cost = items_cost + shipping_total
+        prob += total_cost
 
         # --- 6. 開始求解 ---
         if not log_path:
@@ -344,25 +361,35 @@ class PurchaseOptimizer:
         logger.info(f"正在記錄計算過程: {log_path}")
         prob.writeLP(log_path)
 
-        # 呼叫求解器（時間限制 300 秒）。
-        # 不用 PuLP 內建的 CBC：它的前處理偶爾會把較貴的組合當成最佳解。
-        prob.solve(pulp.HiGHS(timeLimit=300, msg=False, gapRel=0.0, gapAbs=0.0))
+        if not self._run_solver(prob):
+            # 只有最低消費會讓清單買不齊：先求最少缺幾張，再固定缺的張數求最低總價
+            for card, var in unmet.items():
+                var.upBound = available[card]
+            total_unmet = pulp.lpSum(unmet.values())
+            prob.setObjective(total_unmet)
+            self._run_solver(prob)
+            prob += total_unmet == round(pulp.value(total_unmet)), "Fewest_Unmet"
+            prob.setObjective(total_cost)
+            self._run_solver(prob)
 
         # --- 7. 輸出結果 ---
-        # 超時時 status 仍是 Optimal，要看 sol_status 才知道是否已確認為最便宜
-        if prob.sol_status != pulp.LpSolutionOptimal:
-            raise RuntimeError(
-                f"無法找到最佳解。狀態: {pulp.LpSolution[prob.sol_status]}。"
-                "可能原因：條件太嚴苛（例如低消太高、庫存不足），或是運算超時。"
-            )
-
         total_price_with_shipping = pulp.value(prob.objective)
         logger.info(
             f"計算成功！最佳總金額（含運費）: ${round(total_price_with_shipping)}"
         )
 
         # 整理結果轉為 JSON
-        final_json_output = {"sellers": {}, "summary": {}}
+        final_json_output = {"sellers": {}, "missing_cards": [], "summary": {}}
+        for card, required in needed_cards.items():
+            blocked = round(unmet[card].varValue)
+            missing = required - available[card] + blocked
+            if missing:
+                final_json_output["missing_cards"].append({
+                    "card_name_zh": card,
+                    "required": required,
+                    "missing": missing,
+                    "reason": "min_purchase" if blocked else "stock",
+                })
 
         temp_sellers = {}
         bought = set()

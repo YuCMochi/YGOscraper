@@ -83,16 +83,57 @@ class TestMultiSellerOptimal:
         assert result["summary"]["grand_total"] == 200 + 100 + 60 * 2
 
 
-class TestInsufficientStock:
-    def test_insufficient_stock_raises_runtime_error(self, optimizer, tmp_dir):
-        """4.3 庫存不足時拋出 RuntimeError"""
-        data = [_make_listing(0, "青眼白龍", "seller_A", 200, 1)]
-        needed = {"青眼白龍": 3}  # 需要3張，但只有1張庫存
-        log_path = str(tmp_dir / "test.log")
-        json_path = str(tmp_dir / "result.json")
+class TestMissingCards:
+    def _solve(self, optimizer, tmp_dir, data, needed, min_purchase=0):
+        return optimizer._solve(
+            data, needed, 60, min_purchase, str(tmp_dir / "a.log"), str(tmp_dir / "a.json")
+        )
 
-        with pytest.raises(RuntimeError, match="庫存"):
-            optimizer._solve(data, needed, 60, 0, log_path, json_path)
+    def test_insufficient_stock_buys_what_is_available(self, optimizer, tmp_dir):
+        """4.3 庫存不足時有幾張買幾張，其他卡照算"""
+        data = [
+            _make_listing(0, "青眼白龍", "seller_A", 200, 1),
+            _make_listing(1, "黑魔術師", "seller_B", 100, 1),
+        ]
+        result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 3, "黑魔術師": 1})
+
+        assert result["missing_cards"] == [
+            {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "reason": "stock"}
+        ]
+        assert result["summary"]["grand_total"] == 200 + 60 + 100 + 60
+
+    def test_card_with_no_listing(self, optimizer, tmp_dir):
+        data = [_make_listing(0, "黑魔術師", "seller_B", 100, 1)]
+        result = self._solve(optimizer, tmp_dir, data, {"青眼白龍": 1, "黑魔術師": 1})
+
+        assert [(c["card_name_zh"], c["missing"]) for c in result["missing_cards"]] == [("青眼白龍", 1)]
+        assert result["summary"]["grand_total"] == 160
+
+    def test_min_purchase_blocks_only_one_card(self, optimizer, tmp_dir):
+        """唯一的賣家湊不到低消時，只缺那張卡"""
+        data = [
+            _make_listing(0, "青眼白龍", "seller_A", 50, 5),
+            _make_listing(1, "黑魔術師", "seller_B", 150, 5),
+        ]
+        result = self._solve(
+            optimizer, tmp_dir, data, {"青眼白龍": 1, "黑魔術師": 1}, min_purchase=100
+        )
+
+        assert result["missing_cards"] == [
+            {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "reason": "min_purchase"}
+        ]
+        assert result["summary"]["grand_total"] == 210
+
+    def test_nothing_available(self, optimizer, tmp_dir):
+        result = self._solve(optimizer, tmp_dir, [], {"青眼白龍": 2})
+
+        assert result["sellers"] == {}
+        assert result["missing_cards"][0]["missing"] == 2
+        assert result["summary"]["grand_total"] == 0
+
+    def test_complete_plan_has_no_missing_cards(self, optimizer, tmp_dir):
+        data = [_make_listing(0, "青眼白龍", "seller_A", 200, 3)]
+        assert self._solve(optimizer, tmp_dir, data, {"青眼白龍": 3})["missing_cards"] == []
 
 
 class TestMinPurchaseLimit:
