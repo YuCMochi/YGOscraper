@@ -50,7 +50,7 @@ python -m venv .venv
 
 # 啟動虛擬環境
 source .venv/bin/activate        # macOS / Linux
-# .venv\Scripts\activate         # Windows
+# .venv\Scripts\activate         # Windows，另外要執行 set PYTHONUTF8=1，否則計算時寫不出中文卡名
 
 # 安裝所有 Python 套件
 pip install -r requirements.txt

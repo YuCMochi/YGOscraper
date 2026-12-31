@@ -41,6 +41,9 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
       - name: Run unit tests (excluding integration)
+        env:
+          # Windows 安裝檔固定用 UTF-8 執行（installer/ygoscraper.spec），測試也用同樣的設定
+          PYTHONUTF8: "1"
         run: pytest -m "not integration"
 
   frontend-lint:
