@@ -101,9 +101,16 @@ _BUNDLE = re.compile(
 )
 _SOLD_SINGLY = re.compile(r"單張|單買|單賣|單售|可拆")
 # 整副預組、整盒或整包的商品。標題常會列出裡面有哪些卡號
-_SEALED = re.compile(r"未拆|未開封|原封|原盒")
+# 宣傳卡的「含紙袋未拆」「含書未拆」是在說包裝，賣的仍是單卡
+_SEALED = re.compile(r"(?<!紙袋)(?<!書)(?<!雜誌)未(?:拆|開封)|原封|原盒")
 _WHOLE_BOX = re.compile(r"(?<![A-Z0-9])[一1整]\s*[盒箱]")
-_DECK_OR_PACK = re.compile(r"套牌|預組|補充包|單包|散包|(?<!額外)(?<!主要)牌組|STRUCTURE DECK")
+# 「闇之牌組破壞病毒」「牌組封鎖」是卡名，賣家也會寫成「闇的牌組破壞病毒」
+_DECK_OR_PACK = re.compile(
+    r"套牌|預組|補充包|單包|散包|(?<!額外)(?<!主要)牌組(?!破壞|封鎖)|STRUCTURE DECK"
+)
+# 禮盒可能是整盒，也可能是在說單卡的出處
+_GIFT_BOX = re.compile(r"禮盒")
+_LUCKY_BAG = re.compile(r"福袋")
 # 「套牌拆出」「單卡」是從裡面拿出來單賣的
 _TAKEN_OUT = re.compile(r"單卡|散卡|(?<![未不])拆(?:出|卡|賣|售|下)")
 _MULTIPLE_COPIES = re.compile(r"(?<![A-Z0-9])[X×*]\s*[2-9](?!\d)")
@@ -198,13 +205,15 @@ def _judge_goods(text: str) -> Judgement | None:
 
 def _judge_sealed_product(text: str) -> Judgement | None:
     """賣的是整副預組、整盒或整包時回傳判斷，否則回傳 None。"""
+    if _LUCKY_BAG.search(text):
+        return Judgement(UNCLEAR, "福袋，不確定會拿到哪一張")
     if _SOLD_SINGLY.search(text) or _TAKEN_OUT.search(text):
         return None
     sealed, deck = _SEALED.search(text), _DECK_OR_PACK.search(text)
     if _WHOLE_BOX.search(text) or sealed and deck:
         return Judgement(NO, "賣的是整副預組、整盒或整包，不是單張卡")
     # 有些賣家賣單卡也會寫「套牌」，說明卡片來自預組。寫了罕貴度才像是單卡
-    if (sealed or deck) and not _find_rarities(text):
+    if (sealed or deck or _GIFT_BOX.search(text)) and not _find_rarities(text):
         return Judgement(UNCLEAR, "可能賣的是整副預組或整包，不是單張卡")
     return None
 
@@ -304,6 +313,7 @@ def judge_listing(
     for version in versions:
         known.setdefault(normalize(version["card_number"]), Counter())[version["rarity_id"]] += 1
 
+    name = normalize(card_name)
     option = normalize(option)
     title = _NEGATED_NUMBER.split(_SEARCH_TAG.split(normalize(title), maxsplit=1)[0])[0]
     title, *references = _REFERENCE_TAG.split(title)
@@ -314,9 +324,15 @@ def judge_listing(
 
     recognizable = target_numbers | set(known)
     option_numbers = _find_numbers(option, recognizable)
-    # 選項自己就說明賣的是什麼時，不看標題
-    option_decides_goods = option_numbers or _WHOLE_BOX.search(option) or _DECK_OR_PACK.search(option)
-    sealed_product = _judge_sealed_product(option if option_decides_goods else text)
+    # 選項自己就說明賣的是什麼時，不看標題。先去掉卡名，避免把卡名裡的「牌組」當成商品
+    goods_option = option.replace(name, " ")
+    option_decides_goods = option_numbers or any(
+        pattern.search(goods_option)
+        for pattern in (_WHOLE_BOX, _DECK_OR_PACK, _GIFT_BOX, _LUCKY_BAG)
+    )
+    sealed_product = _judge_sealed_product(
+        goods_option if option_decides_goods else text.replace(name, " ")
+    )
     if sealed_product and sealed_product.verdict == NO:
         return sealed_product
     numbers = option_numbers or _narrow_by_option(_find_numbers(title, recognizable), option)
@@ -328,7 +344,6 @@ def judge_listing(
             return Judgement(UNCLEAR, "目標卡號只出現在等號後面，不確定是不是商品本身")
         return Judgement(NO, "不是目標卡號")
 
-    name = normalize(card_name)
     option_rarities = _find_rarities(option.replace(name, " "))
     rarities = option_rarities or _find_rarities(title.replace(name, " "))
     possible = _possible_versions(numbers, rarities, targets, known)

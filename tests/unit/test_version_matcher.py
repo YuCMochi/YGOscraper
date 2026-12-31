@@ -194,6 +194,14 @@ def test_card_name_is_not_read_as_rarity():
     ("SD47-JP015 灰流麗 ＊拆封即入套＊", "", "match"),
     ("SD47-JP015 灰流麗 額外牌組 備牌", "", "match"),
     ("SD47-JP015 灰流麗 普卡 補充包 SD47", "", "match"),
+    # 福袋和禮盒，標題也會列出裡面的卡
+    ("福袋 內含 SD47-JP015 灰流麗", "", "unclear"),
+    ("福袋 隨機一張 單卡 SD47-JP015 灰流麗 普卡", "", "unclear"),
+    ("DIMENSION BOX 次元禮盒 (全新公司貨) SD47-JP015", "", "unclear"),
+    ("15周 禮盒 SD47-JP015 灰流麗 普卡", "", "match"),
+    # 宣傳卡的包裝
+    ("SD47-JP015 灰流麗 含紙袋未拆全新", "", "match"),
+    ("SD47-JP015 灰流麗 含書未拆", "", "match"),
     # 同一個賣場可以選單卡或整盒
     ("SD47 套牌 全新未拆封 / 單卡", "SD47-JP015 普卡", "match"),
     ("SD47 青眼的光臨 套牌 全新未拆封", "SD47-JP015", "match"),
@@ -202,3 +210,18 @@ def test_card_name_is_not_read_as_rarity():
 ])
 def test_decks_and_boxes_are_not_single_cards(title, option, expected):
     assert verdict(title, ("SD47-JP015", "1"), option=option) == expected
+
+
+@pytest.mark.parametrize("card_name, title", [
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒"),  # 賣家的俗寫
+    ("影之牌組破壞病毒", "SR06-JP034 影之牌組破壞病毒 未拆封 普卡"),
+    ("影之牌組破壞病毒", "SR06-JP034 影的牌組破壞病毒 未拆封 普卡"),
+    ("牌組封鎖", "SR06-JP034 牌組封鎖 全新"),
+])
+def test_card_name_with_deck_in_it(card_name, title):
+    versions = [{"card_number": "SR06-JP034", "rarity_id": "1"}]
+    assert verdict(title, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "match"
+    # 整副預組仍然認得出來
+    deck = f"SR06 闇黑的咒縛 套牌 全新未拆封 {title}"
+    assert verdict(deck, ("SR06-JP034", "1"), versions=versions, card_name=card_name) == "no"
