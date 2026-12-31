@@ -100,7 +100,8 @@ class TestMissingCards:
 
         assert result["missing_cards"] == [
             {"card_name_zh": "青眼白龍", "required": 3, "missing": 2, "out_of_stock": 2,
-             "below_min_purchase": 0, "has_listing": True, "unclear_listings": 0}
+             "below_min_purchase": 0, "has_listing": True, "unclear_listings": 0, "not_choice_listings": 0,
+             "unknown_choice_listings": 0}
         ]
         assert result["summary"]["grand_total"] == 200 + 60 + 100 + 60
 
@@ -124,7 +125,8 @@ class TestMissingCards:
 
         assert result["missing_cards"] == [
             {"card_name_zh": "青眼白龍", "required": 1, "missing": 1, "out_of_stock": 0,
-             "below_min_purchase": 1, "has_listing": True, "unclear_listings": 0}
+             "below_min_purchase": 1, "has_listing": True, "unclear_listings": 0, "not_choice_listings": 0,
+             "unknown_choice_listings": 0}
         ]
         assert result["summary"]["grand_total"] == 210
 

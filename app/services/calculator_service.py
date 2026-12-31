@@ -15,7 +15,11 @@ import os
 import pandas as pd
 import pulp
 
-from app.services.cleaner_service import JUDGED_FILENAME
+from app.services.cleaner_service import (
+    JUDGED_FILENAME,
+    NOT_CHOICE_SELLER,
+    UNKNOWN_CHOICE_SELLER,
+)
 from app.services.shipping import STORE_METHODS, describe_methods, filter_accepted
 from app.services.version_matcher import UNCLEAR
 
@@ -26,7 +30,7 @@ logger = logging.getLogger(__name__)
 NUMBER_COLUMNS = ("price", "stock_qty", "shipping_cost")
 TEXT_COLUMNS = (
     "search_card_name", "product_id", "product_name", "seller_id", "shipping_methods",
-    "option_name", "post_time", "image_url", "warnings",
+    "option_name", "post_time", "image_url", "warnings", "store_name", "seller_account",
 )
 
 
@@ -173,11 +177,14 @@ class PurchaseOptimizer:
 
         return card_listings
 
-    def _count_unclear(self, market_data_path: str) -> dict:
+    def _count_left_out(self, market_data_path: str) -> dict:
         """
-        數每張卡有幾件還有庫存、但無法判斷版本的商品。
+        數每張卡有幾件還有庫存、但沒有列入計算的商品，缺卡時要告訴使用者。
 
-        這些商品沒有列入計算，缺卡時要告訴使用者可以自己去確認。
+        Returns:
+            {卡片名稱: {"unclear_listings": 無法判斷版本,
+                        "not_choice_listings": 只因為不是露天心選賣家,
+                        "unknown_choice_listings": 查不到是不是露天心選賣家}}，0 件的不列
         """
         path = os.path.join(os.path.dirname(market_data_path), JUDGED_FILENAME)
         if not os.path.exists(path):
@@ -185,8 +192,17 @@ class PurchaseOptimizer:
         df = pd.read_csv(path)
         if df.empty:
             return {}
-        unclear = df[(df["verdict"] == UNCLEAR) & (df["stock_qty"] > 0)]
-        return {card: int(n) for card, n in unclear["search_card_name"].value_counts().items()}
+        df = df[df["stock_qty"] > 0]
+        unknown_choice = df["reason"] == UNKNOWN_CHOICE_SELLER
+        counts = {}
+        for key, rows in (
+            ("unclear_listings", df[(df["verdict"] == UNCLEAR) & ~unknown_choice]),
+            ("not_choice_listings", df[df["reason"] == NOT_CHOICE_SELLER]),
+            ("unknown_choice_listings", df[unknown_choice]),
+        ):
+            for card, n in rows["search_card_name"].value_counts().items():
+                counts.setdefault(card, {})[key] = int(n)
+        return counts
 
     def _shipping_options(
         self, data: list, seller_indices: list, shipping_fee: int
@@ -265,7 +281,7 @@ class PurchaseOptimizer:
         min_purchase_limit: int,
         log_path: str,
         output_json_path: str,
-        unclear_counts: dict | None = None,
+        left_out: dict | None = None,
     ) -> dict:
         """
         核心演算法：使用 PuLP（線性規劃）找出最省錢的買法。
@@ -279,7 +295,7 @@ class PurchaseOptimizer:
             min_purchase_limit: 最低消費門檻
             log_path: 運算日誌輸出路徑
             output_json_path: 結果 JSON 輸出路徑
-            unclear_counts: {卡片名稱: 有幾件商品無法判斷版本}，附在缺卡資訊裡
+            left_out: _count_left_out 的結果，附在缺卡資訊裡
 
         Returns:
             dict: 最佳採購方案（包含 sellers、missing_cards 和 summary）
@@ -446,7 +462,10 @@ class PurchaseOptimizer:
                     "out_of_stock": out_of_stock,
                     "below_min_purchase": blocked,
                     "has_listing": available[card] > 0,
-                    "unclear_listings": (unclear_counts or {}).get(card, 0),
+                    "unclear_listings": 0,
+                    "not_choice_listings": 0,
+                    "unknown_choice_listings": 0,
+                    **(left_out or {}).get(card, {}),
                 })
 
         temp_sellers = {}
@@ -494,7 +513,13 @@ class PurchaseOptimizer:
                     remaining -= option["items"]
             seller_shipping = sum(option["cost"] for option in chosen)
             total_shipping_cost += seller_shipping
+            # 有些商品可能沒查到賣家資料，用查得到的那件
+            listings = [data[i] for i in seller_to_indices[seller_id]]
             final_json_output["sellers"][seller_id] = {
+                "store_name": next((x["store_name"] for x in listings if x.get("store_name")), ""),
+                "seller_account": next(
+                    (x["seller_account"] for x in listings if x.get("seller_account")), ""
+                ),
                 "items": items,
                 "items_subtotal": int(seller_items_cost),
                 "shipping_cost": int(seller_shipping),
@@ -572,5 +597,5 @@ class PurchaseOptimizer:
             min_purchase_limit,
             output_log,
             output_json,
-            self._count_unclear(input_csv),
+            self._count_left_out(input_csv),
         )
