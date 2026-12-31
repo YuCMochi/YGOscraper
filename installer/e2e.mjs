@@ -28,6 +28,7 @@ const SHOTS = path.resolve('e2e-screenshots');
 
 // 卡號少，爬得快
 const CARD = '海晶少女 藍水晶之心';
+const WEBVIEW2_KEY = 'Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
 // v0.4.3 實際產生的檔案內容
 const LEGACY_PROJECT = '20260101_120000';
@@ -54,7 +55,15 @@ function step(name) {
 
 function runSetup(file, ...args) {
     const log = path.join(SHOTS, `${path.basename(file)}-${Date.now()}.log`);
-    return spawnSync(file, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', `/LOG=${log}`, ...args]).status;
+    const { status, error } = spawnSync(
+        file, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', `/LOG=${log}`, ...args], { timeout: 180000 },
+    );
+    if (error) {
+        // 記錄的最後幾行會寫停在哪一步
+        console.error(fs.readFileSync(log, 'utf8').split('\n').slice(-15).join('\n'));
+        throw error;
+    }
+    return status;
 }
 
 function registryHas(key) {
@@ -110,7 +119,12 @@ async function close(app) {
     assert.equal(code, 0, `關閉視窗後的結束代碼是 ${code}`);
 }
 
-/** 在畫面上建立專案、搜尋、加入購物車、計算，回傳專案 ID */
+/** 露天或 Konami 沒有正常回應，不是安裝檔的問題：在 Actions 上顯示警告，跳過剩下的檢查 */
+function warnExternal(reason) {
+    console.log(`::warning title=外部網站沒有正常回應，沒有測到完整的計算::${reason}`);
+}
+
+/** 在畫面上建立專案、搜尋、加入購物車、計算。回傳專案 ID，以及有沒有算出結果 */
 async function buyOneCard(app, shot) {
     const { page } = app;
     const before = (await app.get('/api/projects')).map((p) => p.id);
@@ -133,18 +147,33 @@ async function buyOneCard(app, shot) {
     await page.reload();
     const [item] = (await app.get(`/api/projects/${project}/cart`)).shopping_cart;
     assert.equal(item.card_name_zh, CARD);
-    assert.ok(item.target_card_numbers.length > 0, '沒有查到卡號');
+    if (item.target_card_numbers.length === 0) {
+        warnExternal('Konami 沒有回傳卡號');
+        return { project, calculated: false };
+    }
 
     await page.getByRole('button', { name: '執行爬蟲' }).click();
-    await page.getByText('估計總花費').waitFor({ timeout: 240000 });
+    const run = await waitUntil('計算完成', async () => {
+        const status = await app.get(`/api/projects/${project}/run`);
+        return ['completed', 'failed'].includes(status.status) && status;
+    }, 240);
+    if (run.status === 'failed') {
+        warnExternal(run.error);
+        return { project, calculated: false };
+    }
+    await page.getByText('估計總花費').waitFor();
     await page.screenshot({ path: path.join(SHOTS, `${shot}-results.png`) });
     const result = await app.get(`/api/projects/${project}/results`);
     const items = result.plan.flatMap((s) => s.items);
     console.log(`總價 ${result.total_cost}：`, items.map((i) => `${i.name} ${i.price}x${i.buy_count}`));
-    assert.equal(items.reduce((n, i) => n + i.buy_count, 0), 1);
-    assert.equal(items[0].card_name_zh, CARD);
     assert.equal(result.total_cost, result.plan.reduce((n, s) => n + s.subtotal + s.shipping_cost, 0));
-    return project;
+    if (result.problems.length > 0 || result.missing_cards.length > 0) {
+        warnExternal(JSON.stringify([result.problems, result.missing_cards]));
+    } else {
+        assert.equal(items.reduce((n, i) => n + i.buy_count, 0), 1);
+        assert.equal(items[0].card_name_zh, CARD);
+    }
+    return { project, calculated: true };
 }
 
 async function assertLegacyData(app) {
@@ -193,7 +222,7 @@ const ports = execFileSync('netstat', ['-ano', '-p', 'TCP']).toString().split('\
 assert.ok(ports.length > 0 && ports.every((p) => p.startsWith('127.0.0.1:')), `開啟的連接埠：${ports}`);
 
 step('搜尋和計算');
-const project = await buyOneCard(app, 'old');
+const { project, calculated } = await buyOneCard(app, 'old');
 
 step('程式開著時，再開一次不會多一個視窗，也不能更新');
 assert.equal(spawnSync(path.join(INSTALL_DIR, 'YGOscraper.exe')).status, 0);
@@ -214,8 +243,12 @@ app = await launch(INSTALL_DIR);
 assert.equal((await app.get('/api/version')).version, newVersion);
 await assertLegacyData(app);
 await app.page.locator(`a[href="/project/${project}"]`).click();
-await app.page.getByRole('button', { name: '查看結果' }).click();
-await app.page.getByText('估計總花費').waitFor();
+if (calculated) {
+    await app.page.getByRole('button', { name: '查看結果' }).click();
+    await app.page.getByText('估計總花費').waitFor();
+} else {
+    await app.page.getByRole('button', { name: '執行爬蟲' }).waitFor();
+}
 await close(app);
 
 step('移除');
@@ -238,6 +271,17 @@ await buyOneCard(app, 'chinese-path');
 await close(app);
 assert.equal(runSetup(path.join(chineseDir, 'unins000.exe')), 0);
 await waitUntil('刪除程式資料夾', () => !fs.existsSync(chineseDir));
+
+step('電腦缺少 WebView2 時，安裝檔會補裝');
+// 只清掉版本號，讓安裝檔以為沒有裝過
+execFileSync('reg', ['delete', `HKLM\\SOFTWARE\\WOW6432Node\\${WEBVIEW2_KEY}`, '/v', 'pv', '/f']);
+assert.equal(runSetup(newSetup), 0);
+await waitUntil('補裝 WebView2', () =>
+    [`HKLM\\SOFTWARE\\WOW6432Node\\${WEBVIEW2_KEY}`, `HKCU\\Software\\${WEBVIEW2_KEY}`]
+        .some((key) => spawnSync('reg', ['query', key, '/v', 'pv']).status === 0));
+app = await launch(INSTALL_DIR);
+await assertLegacyData(app);
+await close(app);
 
 console.log('\n全部通過');
 process.exit(0);

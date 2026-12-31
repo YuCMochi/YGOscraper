@@ -15,6 +15,11 @@ on:
       - app/services/migration.py
       - requirements.txt
 
+# 每次都會連到露天，所以同一個分支有新的推送時，取消舊的執行
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -22,6 +27,7 @@ jobs:
   build:
     name: Build
     runs-on: windows-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.build.outputs.version }}
     steps:
@@ -97,6 +103,7 @@ jobs:
     name: Install, run, update, uninstall (no Python)
     needs: build
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -114,6 +121,7 @@ jobs:
           }
           Remove-Item -Recurse -Force C:\hostedtoolcache\windows\Python -ErrorAction SilentlyContinue
       - name: Test installer
+        timeout-minutes: 15
         run: |
           npm install --no-save --prefix installer playwright-core@1.66.1
           node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }}
@@ -121,17 +129,6 @@ jobs:
         if: always()
         shell: pwsh
         run: Get-Content "$env:LOCALAPPDATA\YGOscraper\logs\app.log" -Encoding utf8
-      - name: TMP webview2 missing
-        shell: pwsh
-        run: |
-          $key = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
-          Get-ItemProperty $key | Select-Object pv
-          Remove-ItemProperty $key -Name pv
-          $p = Start-Process setup/YGOscraper-0.4.3-setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/LOG=wv.log" -Wait -PassThru
-          "exit $($p.ExitCode)"
-          Select-String wv.log -Pattern "Bootstrap|WebView2Setup|exit code|-- Run" | ForEach-Object Line
-          Get-ItemProperty $key | Select-Object pv
-          Get-ItemProperty "HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue | Select-Object pv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
