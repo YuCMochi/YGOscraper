@@ -16,11 +16,18 @@ import pandas as pd
 import pulp
 
 from app.services.cleaner_service import JUDGED_FILENAME
-from app.services.shipping import STORE_METHODS, describe_methods
+from app.services.shipping import STORE_METHODS, describe_methods, filter_accepted
 from app.services.version_matcher import UNCLEAR
 
 # 設定日誌
 logger = logging.getLogger(__name__)
+
+# 市場資料 CSV 的欄位
+NUMBER_COLUMNS = ("price", "stock_qty", "shipping_cost")
+TEXT_COLUMNS = (
+    "search_card_name", "product_id", "product_name", "seller_id", "shipping_methods",
+    "option_name", "post_time", "image_url", "warnings",
+)
 
 
 class PurchaseOptimizer:
@@ -81,11 +88,34 @@ class PurchaseOptimizer:
 
         return needed_cards, shipping_fee, min_purchase_limit
 
-    def _has_shipping_override(self, cart_path: str) -> bool:
-        """專案設定填了運費時，所有賣家都用該金額，不看實際運費。"""
+    def _apply_shipping_settings(self, market_data: list, cart_path: str) -> list:
+        """
+        套用使用者的取貨設定：
+        - 只留可接受的取貨方式，賣家都不支援的商品就不列入（運費未知的商品無法判斷，照樣列入）
+        - 專案設定填了運費時，所有賣家都用該金額，不看實際運費
+        """
         with open(cart_path, "r", encoding="utf-8") as f:
             cart_data = json.load(f)
-        return cart_data.get("cart_settings", {}).get("shipping_cost") is not None
+        cart_s = cart_data.get("cart_settings", {})
+        # 舊購物車沒有這個設定，視為全部接受
+        accepted = cart_s.get("accepted_shipping") or cart_data.get("global_settings", {}).get(
+            "accepted_shipping", ["store", "post", "home"]
+        )
+
+        listings = []
+        for listing in market_data:
+            methods = filter_accepted(listing["shipping_methods"], accepted)
+            if methods or not listing["shipping_methods"]:
+                listings.append({**listing, "shipping_methods": methods})
+        logger.info(f"已排除 {len(market_data) - len(listings)} 筆不支援所選取貨方式的商品。")
+
+        has_fixed_fee = cart_s.get("shipping_cost") is not None
+        for listing in listings:
+            # 抓不到運費時用預設值計算，也不知道賣家支援哪些方式，結果頁要提醒使用者
+            listing["shipping_unknown"] = not listing["shipping_methods"] and not has_fixed_fee
+            if has_fixed_fee:
+                listing["shipping_methods"] = {}
+        return listings
 
     def _load_market_data(self, needed_cards: dict, market_data_path: str) -> list:
         """
@@ -106,8 +136,13 @@ class PurchaseOptimizer:
         if not os.path.exists(market_data_path):
             raise FileNotFoundError(f"找不到市場資料檔案: {market_data_path}")
 
-        # 讀取 CSV，確保賣家 ID 是文字格式（避免變成科學記號）
-        df = pd.read_csv(market_data_path, dtype={"seller_id": str})
+        # 文字欄位照原文讀取：ID 不會變成科學記號，空值是空字串而不是 NaN（不能寫進 JSON）
+        df = pd.read_csv(
+            market_data_path,
+            dtype=dict.fromkeys(TEXT_COLUMNS, str),
+            keep_default_na=False,
+            na_values=dict.fromkeys(NUMBER_COLUMNS, ""),
+        )
         # 露天完全搜不到時，爬蟲寫的是沒有商品欄位的空檔案
         if df.empty:
             return []
@@ -132,9 +167,7 @@ class PurchaseOptimizer:
         # CSV 中的 shipping_methods 是 JSON 字串；空值（未知）或舊版 CSV 沒有此欄位
         for listing in card_listings:
             raw_methods = listing.get("shipping_methods")
-            listing["shipping_methods"] = (
-                json.loads(raw_methods) if isinstance(raw_methods, str) else {}
-            )
+            listing["shipping_methods"] = json.loads(raw_methods) if raw_methods else {}
 
         logger.info(f"有效商品數量: {len(card_listings)} 筆。")
 
@@ -439,6 +472,7 @@ class PurchaseOptimizer:
                     "shipping_cost": listing.get("shipping_cost", shipping_fee),
                     "post_time": listing.get("post_time"),
                     "image_url": listing.get("image_url"),
+                    "warnings": listing.get("warnings", ""),
                 }
                 temp_sellers[seller_id].append(item_details)
 
@@ -466,6 +500,10 @@ class PurchaseOptimizer:
                 "shipping_cost": int(seller_shipping),
                 "shipping_method": " + ".join(
                     describe_methods(option["methods"]) for option in chosen
+                ),
+                "shipping_estimated": any(
+                    data[i].get("shipping_unknown")
+                    for i in bought.intersection(seller_to_indices[seller_id])
                 ),
             }
 
@@ -524,9 +562,7 @@ class PurchaseOptimizer:
             cart_path
         )
         market_data = self._load_market_data(needed_cards, input_csv)
-        if self._has_shipping_override(cart_path):
-            for listing in market_data:
-                listing["shipping_methods"] = {}
+        market_data = self._apply_shipping_settings(market_data, cart_path)
 
         # 執行計算
         return self._solve(

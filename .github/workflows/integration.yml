@@ -10,7 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub 的排程只會執行 main 上的設定，所以由這裡啟動 dev 版本的檢查
+  start-daily-check-on-dev:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run integration.yml --repo "$GITHUB_REPOSITORY" --ref dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   scraper-smoke-test:
+    if: github.event_name != 'schedule'
     name: Scraper Smoke Tests
     runs-on: ubuntu-latest
     steps:
@@ -23,78 +35,40 @@ jobs:
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
       - name: Run integration tests
-        id: run-tests
-        run: pytest -m integration -v
-        continue-on-error: true
+        run: |
+          set -o pipefail
+          pytest -m integration -v -rf 2>&1 | tee result.txt
+        env:
+          COLUMNS: "300"
 
-      - name: Create GitHub Issue on failure
-        if: steps.run-tests.outcome == 'failure'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            // Ensure required labels exist before creating the issue
-            const requiredLabels = [
-              { name: 'integration-failure', color: 'd93f0b', description: 'Scheduled integration test failure' },
-              { name: 'external-api', color: '0075ca', description: 'Related to external API changes' },
-            ];
-            for (const label of requiredLabels) {
-              try {
-                await github.rest.issues.getLabel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  name: label.name,
-                });
-              } catch (e) {
-                if (e.status === 404) {
-                  await github.rest.issues.createLabel({
-                    owner: context.repo.owner,
-                    repo: context.repo.repo,
-                    name: label.name,
-                    color: label.color,
-                    description: label.description,
-                  });
-                } else {
-                  throw e;
-                }
-              }
-            }
+      - name: Report result
+        if: always() && github.ref_name == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open_issue=$(gh issue list --label integration-failure --state open --limit 1 --json number --jq '.[].number')
 
-            // Skip if there is already an open integration-failure issue
-            const existing = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              labels: 'integration-failure',
-              state: 'open',
-            });
-            if (existing.data.length > 0) {
-              console.log(`Open integration-failure issue already exists (#${existing.data[0].number}), skipping.`);
-              return;
-            }
+          if [ "$STATUS" = success ]; then
+            if [ -n "$open_issue" ]; then
+              gh issue close "$open_issue" --comment "檢查已恢復正常：$RUN_URL"
+            fi
+            exit 0
+          fi
 
-            const title = `External API format change detected (${new Date().toISOString().split('T')[0]})`;
-            const body = [
-              '## Integration Test Failure',
-              '',
-              'One or more external API smoke tests failed in the scheduled integration workflow.',
-              '',
-              `**Workflow run:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              '',
-              '### Possible causes',
-              '- Konami DB HTML structure changed',
-              '- Ruten API response schema changed',
-              '- salix5 resources unavailable or moved',
-              '',
-              'Please investigate and update the scrapers / integration tests accordingly.',
-            ].join('\n');
+          {
+            echo "每日檢查沒有通過，可能是外部網站故障或改了格式。執行紀錄：$RUN_URL"
+            echo
+            echo '```'
+            grep -E '^(FAILED|ERROR)' result.txt || tail -n 20 result.txt || echo "檢查還沒開始就失敗了，請看執行紀錄"
+            echo '```'
+          } > report.md
 
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title,
-              body,
-              labels: ['integration-failure', 'external-api'],
-            });
-
-      - name: Fail the job if tests failed
-        if: steps.run-tests.outcome == 'failure'
-        run: exit 1
+          if [ -n "$open_issue" ]; then
+            gh issue comment "$open_issue" --body-file report.md
+          else
+            gh label create integration-failure --color d93f0b --description "每日檢查失敗" --force
+            gh issue create --title "每日檢查失敗（$(date +%F)）" --label integration-failure --body-file report.md
+          fi

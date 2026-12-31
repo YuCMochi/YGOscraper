@@ -54,3 +54,8 @@ class TestCartData:
         cart = CartData(shopping_cart=[])
         assert cart.cart_settings.shipping_cost is None
         assert cart.cart_settings.min_purchase is None
+
+    @pytest.mark.parametrize("accepted", [[], ["drone"]])
+    def test_rejects_invalid_accepted_shipping(self, accepted):
+        with pytest.raises(ValidationError):
+            CartData(cart_settings={"accepted_shipping": accepted})

@@ -78,4 +78,5 @@ def test_judge_uses_the_real_cleaner():
 def test_exam_has_200_distinct_labelled_listings():
     questions = json.loads(DEFAULT_EXAM.read_text(encoding="utf-8"))
     assert len({q["listing"]["product_id"] for q in questions}) == 200
-    assert {q["verdict"] for q in questions} == {"match", "no", "unclear"}
+    # 目前沒有「看不出來」的題目，Mochi 判斷後都有了答案
+    assert {q["verdict"] for q in questions} == {"match", "no"}

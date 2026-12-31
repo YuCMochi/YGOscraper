@@ -157,6 +157,7 @@ async def get_results(project_name: str):
                 "buy_count": item.get("buy_qty", 0),
                 "card_number": "",  # plan.json 目前不含卡號資訊
                 "image_url": item.get("image_url", ""),
+                "warnings": item.get("warnings", ""),
             })
 
         # 舊版 plan.json 沒有賣家運費，退回取第一個商品的 shipping_cost
@@ -171,6 +172,7 @@ async def get_results(project_name: str):
             "subtotal": seller_data.get("items_subtotal", 0),
             "shipping_cost": seller_shipping,
             "shipping_method": seller_data.get("shipping_method", ""),
+            "shipping_estimated": seller_data.get("shipping_estimated", False),
             "items": items,
         })
 
