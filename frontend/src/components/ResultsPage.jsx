@@ -115,6 +115,8 @@ const ResultsPage = () => {
                             <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
                                 {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張（{describeShortage(card)}）
                                 {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，沒有列入`}
+                                {card.not_choice_listings > 0 && `，另有 ${card.not_choice_listings} 件可能符合的商品不是露天心選賣家，可以取消「只看露天心選賣家」再試`}
+                                {card.unknown_choice_listings > 0 && `，另有 ${card.unknown_choice_listings} 件商品查不到是不是露天心選賣家，沒有列入`}
                             </span>
                         ))}
                     </div>

@@ -64,7 +64,7 @@ async def get_results(project_name: str):
 
     plan.json 原始格式（calculator_service 輸出）：
         { "sellers": { "賣家ID": { "items": [...], "items_subtotal": N } },
-          "missing_cards": [{ "card_name_zh", "required", "missing", "out_of_stock", "below_min_purchase", "has_listing", "unclear_listings" }],
+          "missing_cards": [{ "card_name_zh", "required", "missing", "out_of_stock", "below_min_purchase", "has_listing", "unclear_listings", "not_choice_listings", "unknown_choice_listings" }],
           "summary": { "total_items_cost", "total_shipping_cost", "grand_total", "sellers_count" } }
 
     轉換後回傳給前端的格式：

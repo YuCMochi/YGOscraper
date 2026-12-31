@@ -41,11 +41,14 @@ def _parse(text: str) -> tuple[str, str]:
     # 從 app 分享時，連結前面會有其他文字
     if link := re.search(r"(?:https?://)?(?:\w+\.)*ruten\.com\.tw/\S*", text):
         url = urlsplit(re.sub(r"^(?:https?://)?", "https://", link[0]))
-        if match := re.match(r"/item/(?:show\?)?(\d+)", f"{url.path}?{url.query}"):
+        # 商品編號是一長串數字，分享的網址前面可能還有追蹤參數
+        if url.path.startswith(("/item/", "/goods/")) and (
+            match := re.search(r"(?<!\d)(\d{11,})(?!\d)", f"{url.path}?{url.query}")
+        ):
             return "item", match[1]
         if match := re.match(r"/store/([\w.-]+)", url.path, re.ASCII):
             return "account", match[1]
-        text = parse_qs(url.query).get("s", [""])[0]
+        text = parse_qs(url.query).get("s", [""])[0] if url.path.startswith("/user/") else ""
         if re.fullmatch(r"[\w.-]+", text, re.ASCII):
             return "account", text
     elif re.fullmatch(r"\d+", text, re.ASCII):
@@ -72,13 +75,13 @@ def lookup(text: str) -> dict:
             items = _get_json(f"items/v2/list?gno={value}&level=simple")["data"]
             if not items:
                 raise SellerNotFoundError("露天找不到這件商品，請改貼賣場網址")
-            return {"seller_id": str(items[0]["ctrl_rowid"]), "store_name": items[0]["store_name"]}
+            return {"seller_id": str(items[0]["ctrl_rowid"]), "store_name": items[0]["store_name"] or ""}
         result = _get_json(f"users/v1/index.php/{value}/storeinfo")
         if result["status"] != "success":
             raise SellerNotFoundError("露天找不到這個賣家，請確認網址或帳號")
         return {
             "seller_id": str(result["data"]["user_id"]),
-            "store_name": result["data"]["store_name"],
+            "store_name": result["data"]["store_name"] or "",
         }
     except (KeyError, TypeError) as e:
         raise RutenUnavailableError("露天回傳的賣家資料格式變了，需要更新程式") from e

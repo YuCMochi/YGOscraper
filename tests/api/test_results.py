@@ -29,8 +29,8 @@ async def test_missing_cards_reach_api(tmp_dir, monkeypatch, rows, missing, tota
     )
     # 青眼白龍有 2 件無法判斷，其中 1 件沒庫存；黑魔術師的都已判斷
     (tmp_dir / JUDGED_FILENAME).write_text(
-        "search_card_name,stock_qty,verdict\n"
-        f"青眼白龍,1,{UNCLEAR}\n青眼白龍,0,{UNCLEAR}\n黑魔術師,1,{MATCH}\n",
+        "search_card_name,stock_qty,verdict,reason\n"
+        f"青眼白龍,1,{UNCLEAR},\n青眼白龍,0,{UNCLEAR},\n黑魔術師,1,{MATCH},\n",
         encoding="utf-8",
     )
     plan = PurchaseOptimizer().optimize(
@@ -133,3 +133,26 @@ def test_store_name_and_link_reach_api(tmp_dir, monkeypatch):
     (tmp_dir / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
     (seller,) = client.get("/api/projects/test/results").json()["plan"]
     assert (seller["store_name"], seller["store_url"]) == ("", "")
+
+
+@pytest.mark.parametrize("is_choice, expected", [
+    ("False", {"unclear_listings": 0, "not_choice_listings": 1, "unknown_choice_listings": 0}),
+    ("", {"unclear_listings": 0, "not_choice_listings": 0, "unknown_choice_listings": 1}),
+])
+def test_missing_card_says_when_choice_sellers_only_is_the_reason(tmp_dir, is_choice, expected):
+    """卡片只因為「只看露天心選」而買不到時，要和缺貨、版本不明分開；本來就不符的不算"""
+    cart, raw, clean = (str(tmp_dir / name) for name in ("cart.json", "raw.csv", "clean.csv"))
+    with open(cart, "w", encoding="utf-8") as f:
+        json.dump({"cart_settings": {"choice_sellers_only": True}, "shopping_cart": [
+            {"card_name_zh": "增殖的G", "required_amount": 1, "target_card_numbers": ["RC04-JP005"]},
+        ]}, f)
+    with open(raw, "w", encoding="utf-8") as f:
+        f.write("search_card_name,product_id,product_name,seller_id,price,stock_qty,image_url,is_choice_seller\n")
+        f.write(f"增殖的G,1,RC04-JP005 增殖的G,s,10,1,,{is_choice}\n")
+        f.write(f"增殖的G,2,RC04-JP999 別張卡,s,10,1,,{is_choice}\n")
+
+    DataCleaner(get_versions=lambda cid: []).clean(raw, clean, cart)
+    plan = PurchaseOptimizer().optimize(cart, clean, str(tmp_dir / "a.log"), str(tmp_dir / "plan.json"))
+
+    (card,) = plan["missing_cards"]
+    assert {key: card[key] for key in expected} == expected

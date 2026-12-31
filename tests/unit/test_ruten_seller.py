@@ -41,10 +41,18 @@ def test_store_link_or_account(ruten, text):
 @pytest.mark.parametrize("text", [
     "https://www.ruten.com.tw/item/show?22000000000001",
     "https://www.ruten.com.tw/item/22000000000001/",
+    "https://www.ruten.com.tw/item/show?utm_source=line&22000000000001",
+    "https://m.ruten.com.tw/goods/show.php?g=22000000000001",
 ])
 def test_item_link(ruten, text):
     ruten["items/v2/list?gno=22000000000001&level=simple"] = (200, ITEM)
     assert ruten_seller.lookup(text) == {"seller_id": "12345", "store_name": "測試卡舖"}
+
+
+def test_seller_without_store_name(ruten):
+    ruten["users/v1/index.php/noname/storeinfo"] = (
+        200, {"status": "success", "data": {"store_name": None, "user_id": "12345"}})
+    assert ruten_seller.lookup("noname") == {"seller_id": "12345", "store_name": ""}
 
 
 def test_seller_id_does_not_need_network(ruten):
@@ -53,6 +61,7 @@ def test_seller_id_does_not_need_network(ruten):
 
 @pytest.mark.parametrize("text", [
     "", "測試卡舖", "https://example.com/store/abc", "https://www.ruten.com.tw/",
+    "https://www.ruten.com.tw/find/?q=x&s=abc",
     "https://www.ruten.com.tw.example.com/store/abc", "a/../b",
 ])
 def test_unreadable_input_never_reaches_ruten(ruten, text):
@@ -62,8 +71,8 @@ def test_unreadable_input_never_reaches_ruten(ruten, text):
 
 def test_not_found_and_broken_ruten_are_different_errors(ruten):
     ruten["users/v1/index.php/nobody/storeinfo"] = (400, {"status": "fail", "data": {"code": 3}})
-    ruten["items/v2/list?gno=1&level=simple"] = (200, {"status": "success", "data": []})
-    for text in ("nobody", "https://www.ruten.com.tw/item/show?1"):
+    ruten["items/v2/list?gno=22000000000009&level=simple"] = (200, {"status": "success", "data": []})
+    for text in ("nobody", "https://www.ruten.com.tw/item/show?22000000000009"):
         with pytest.raises(ruten_seller.SellerNotFoundError, match="找不到"):
             ruten_seller.lookup(text)
 

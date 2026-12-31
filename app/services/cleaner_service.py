@@ -39,6 +39,10 @@ logger = logging.getLogger(__name__)
 JUDGED_FILENAME = "judged_ruten_data.csv"
 JUDGED_FIELDS = ["verdict", "reason", "warnings", "matched_card_number", "matched_rarity_id"]
 
+# 開啟「只看露天心選」時的原因，缺卡說明會用這兩個字串統計件數
+NOT_CHOICE_SELLER = "不是露天心選賣家"
+UNKNOWN_CHOICE_SELLER = "查不到是不是露天心選賣家"
+
 # 價格和同版本的中位數差這麼多倍就提醒；件數太少時中位數不可靠
 PRICE_OUTLIER_RATIO = 4
 PRICE_OUTLIER_MIN_COUNT = 4
@@ -266,8 +270,6 @@ class DataCleaner:
                     targets = targets_by_name.get(name)
                     if reason := self._find_exclusion(row, exclude_sellers, exclude_keywords):
                         judgement = Judgement(NO, reason)
-                    elif choice_only and row.get("is_choice_seller") == "False":
-                        judgement = Judgement(NO, "不是露天心選賣家")
                     elif row.get("alt_price") == "True":
                         judgement = Judgement(UNCLEAR, "各選項價格不同，但抓不到選項內容")
                     elif not targets:
@@ -279,8 +281,12 @@ class DataCleaner:
                             title, option, name, targets, versions_by_name[name]
                         )
 
-                    if choice_only and judgement.verdict != NO and not row.get("is_choice_seller"):
-                        judgement = Judgement(UNCLEAR, "查不到是不是露天心選賣家")
+                    # 最後才看心選，才知道有幾件商品是只因為這個條件而不列入
+                    if choice_only and judgement.verdict != NO:
+                        if not row.get("is_choice_seller"):
+                            judgement = Judgement(UNCLEAR, UNKNOWN_CHOICE_SELLER)
+                        elif row["is_choice_seller"] == "False":
+                            judgement = Judgement(NO, NOT_CHOICE_SELLER)
 
                     warnings = []
                     if judgement.verdict != NO:
