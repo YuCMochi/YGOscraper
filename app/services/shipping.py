@@ -68,6 +68,18 @@ def parse_deliver_way(deliver_way: object) -> dict[str, int]:
     }
 
 
+def is_overseas(product_name: str, image_url: str) -> bool:
+    """是不是 eBay 代購。運費高且久，寄送方式的格式也和一般商品不同。"""
+    return "ebay" in product_name.lower() or "ebay" in image_url.lower()
+
+
+def is_unreadable(deliver_way: object) -> bool:
+    """有寄送方式的資料，卻看不出任何一種，而且不是只能面交或只寄離島。"""
+    if not isinstance(deliver_way, dict):
+        return bool(deliver_way)
+    return not parse_deliver_way(deliver_way) and not deliver_way.keys() <= EXCLUDED_METHODS
+
+
 def describe_methods(methods: Iterable[str]) -> str:
     """把同運費的寄送方式代碼合併成一行中文，例如 "7-11、全家"。"""
     methods = set(methods)

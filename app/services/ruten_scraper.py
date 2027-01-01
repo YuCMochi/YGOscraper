@@ -28,7 +28,7 @@ from app.config import (
     RUTEN_ITEMS_API_BASE_URL,
 )
 from app.services.ruten_photo import photo_url
-from app.services.shipping import parse_deliver_way
+from app.services.shipping import is_overseas, is_unreadable, parse_deliver_way
 from app.services.version_matcher import Target, is_ruled_out_by_title
 
 # 設定日誌
@@ -589,6 +589,18 @@ class RutenScraper:
                 session, need_detail, on_progress
             )
             logger.info(f"共查詢 {len(need_detail)} 件商品的詳情，{sum(need_detail.values())} 件有選項")
+
+        # 正常時只有極少數商品看不出寄送方式。大部分都看不出來就是格式變了，不能當成沒有人能寄
+        domestic = {
+            product["ProdId"]
+            for products in found.values()
+            for product in products
+            if product["ProdId"] in details
+            and not is_overseas(product["ProdName"], product.get("Image") or "")
+        }
+        unreadable = sum(is_unreadable(details[i]["deliver_way"]) for i in domestic)
+        if unreadable * 2 > len(domestic):
+            raise RutenError("看不懂露天的運費資料，可能改了格式。")
 
         all_products_list = [
             {**row, "search_card_name": card_name}

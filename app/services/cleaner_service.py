@@ -25,6 +25,7 @@ from collections.abc import Callable, Iterable
 
 from app.services.konami_scraper_service import KonamiScraperService
 from app.services.ruten_photo import check_photos
+from app.services.shipping import is_overseas
 from app.services.version_matcher import (
     MATCH,
     NO,
@@ -129,7 +130,7 @@ class DataCleaner:
                 return "超過 5000 元"
         except (ValueError, TypeError):
             pass  # 價格不是數字就保留
-        if "ebay" in product_name.lower() or "ebay" in (row.get("image_url") or "").lower():
+        if is_overseas(product_name, row.get("image_url") or ""):
             return "eBay 代購，運費高且久"
         for keyword in exclude_keywords:
             if keyword in product_name:
