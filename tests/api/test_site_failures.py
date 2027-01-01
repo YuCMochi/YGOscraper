@@ -183,6 +183,13 @@ async def test_healthy_sites_have_no_problems(client):
     ("/items/", _every("deliver_way", None), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _every("deliver_way", {"SEVEN": "60"}), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _every("deliver_way", {"SEVEN": {"fee": 60}}), "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _every("deliver_way", [{"method": "SEVEN", "fee": 60}]), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"store": {"SEVEN": 60}}), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"seven_new": "60", "SELF": 0}), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"seven_new": {"fee": 60}}), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"version": 2, "methods": {"SEVEN": 60}}), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"STORE_711": True}), "看不懂露天的運費資料"),
+    ("/items/", _every("deliver_way", {"SELF": "0"}), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", 500, "庫存和運費：露天的伺服器發生錯誤（500）"),
     ("/items/", _without("num"), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _without("deliver_way"), "庫存和運費：露天回傳的資料不完整"),
@@ -281,6 +288,18 @@ async def test_missing_shipping_fee_is_an_estimate_not_a_shortage(client, sites,
     results = await _results(client)
     assert results["missing_cards"] == []
     assert all(seller["shipping_estimated"] for seller in results["plan"])
+
+
+@pytest.mark.parametrize("image, deliver_way", [
+    ("", {"SELF": 0}),
+    ("https://i.ebayimg.com/a.jpg", {"Standard International Shipping": {"cost": 209}}),
+])
+async def test_listings_that_cannot_ship_are_not_a_format_change(client, sites, image, deliver_way):
+    """只能面交的商品和 eBay 代購，本來就沒有可用的寄送方式"""
+    sites.failures = [("/items/", _every("deliver_way", deliver_way)), ("/prod/", _every("Image", image))]
+    assert (await _run(client))["status"] == "completed"
+    results = await _results(client)
+    assert len(results["missing_cards"]) == 2 and results["problems"] == []
 
 
 async def test_real_shortage_is_not_blamed_on_ruten(client, sites):
