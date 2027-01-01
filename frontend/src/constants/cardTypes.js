@@ -127,16 +127,20 @@ export function printAD(x) {
     return x === -2 ? '?' : String(x);
 }
 
+/** 取得等級、階級或連結數（例如：「★4」「☆4」「LINK-2」）*/
+export function getLevelString(card) {
+    let symbol = '★';
+    if (card.type & TYPE_XYZ) symbol = '☆';
+    else if (card.type & TYPE_LINK) symbol = 'LINK-';
+    return `${symbol}${card.level == null ? '?' : card.level & 0xff}`;
+}
+
 /** 取得卡片的統計資訊字串（例如：「★4 / 光 / 戰士族 / 攻1500 / 守1200」）*/
 export function getStatString(card) {
     if (!(card.type & TYPE_MONSTER)) return '';
-    const level = card.level & 0xff;
     const scale = card.level >>> 24;
-    let lvSymbol = '★';
-    if (card.type & TYPE_XYZ) lvSymbol = '☆';
-    else if (card.type & TYPE_LINK) lvSymbol = 'LINK-';
 
-    let stat = `${lvSymbol}${level}`;
+    let stat = getLevelString(card);
     if (card.attribute) stat += ` / ${attrNames[card.attribute] || '？'}`;
     if (card.race) stat += ` / ${raceNames[card.race] || '？族'}`;
     stat += ` / 攻${printAD(card.atk)}`;

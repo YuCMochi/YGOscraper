@@ -53,7 +53,8 @@ async def lifespan(app: FastAPI):
 # ============================================================
 app = FastAPI(
     title="YGOscraper API",
-    version="0.4.3",
+    # 版本號只寫在這裡，畫面和安裝檔都從這裡讀取
+    version="1.0.0-rc.1",
     description="遊戲王卡片採購最佳化工具的後端 API",
     lifespan=lifespan,
 )
