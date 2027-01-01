@@ -90,6 +90,8 @@ def sites(monkeypatch, tmp_dir):
     monkeypatch.setattr(ruten_scraper, "RUTEN_ITEMS_API_BASE_URL", sites.url)
     monkeypatch.setattr(ruten_scraper, "DEFAULT_TIMEOUT", 0.2)
     monkeypatch.setattr(ruten_scraper, "DEFAULT_RETRY_DELAY", 0)
+    monkeypatch.setattr(ruten_scraper, "SEARCH_INTERVAL", 0)
+    monkeypatch.setattr(ruten_scraper, "DETAIL_INTERVAL", 0)
     monkeypatch.setattr(run_service, "_last_run", None)
 
     monkeypatch.setattr(konami_scraper, "KONAMI_DB_BASE_URL", f"{sites.url}/konami")

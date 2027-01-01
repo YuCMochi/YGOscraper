@@ -66,7 +66,7 @@ class Run:
         return {
             "status": self.status, "step": self.step,
             "done": self.done, "total": self.total, "error": self.error,
-            "throttled": self.status == RUNNING and self.scraper.is_throttled,
+            "wait_seconds": self.scraper.wait_seconds if self.status == RUNNING else 0,
         }
 
 

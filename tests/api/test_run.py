@@ -49,7 +49,7 @@ async def steps(monkeypatch, tmp_dir):
         fake = type(service, (), {method: staticmethod(
             {"run": steps.scrape, "clean": steps.clean, "optimize": steps.optimize}[method]
         )})
-        fake.is_throttled = False
+        fake.wait_seconds = 0
         monkeypatch.setattr(run_service, service, fake)
     monkeypatch.setattr(run_service, "_last_run", None)
     monkeypatch.setattr(storage, "get_project_dir", lambda name: str(tmp_dir / name))
@@ -77,10 +77,10 @@ async def test_run_reports_progress_then_replaces_results(steps, tmp_dir):
     await asyncio.sleep(0.01)
     assert await tasks.get_run("a") == {
         "status": "running", "step": "search", "done": 1, "total": 3, "error": "",
-        "throttled": False,
+        "wait_seconds": 0,
     }
-    run_service.get("a").scraper.is_throttled = True
-    assert (await tasks.get_run("a"))["throttled"]
+    run_service.get("a").scraper.wait_seconds = 170
+    assert (await tasks.get_run("a"))["wait_seconds"] == 170
     await tasks.start_run("a")  # 重複按不會再跑一次
     assert _plan(tmp_dir) == "old"
 
