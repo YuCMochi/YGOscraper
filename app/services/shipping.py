@@ -50,11 +50,17 @@ def parse_deliver_way(deliver_way: object) -> dict[str, int]:
     """
     取出可寄到台灣本島的寄送方式與運費，例如 {"SEVEN": 60, "POST": 40}。
 
-    海外（eBay 轉賣）商品的運費是巢狀 dict，不列入。
+    海外（eBay 轉賣）商品用的是英文寄送名稱，運費是巢狀 dict，不列入。
     回傳空 dict 代表沒有任何可寄送的方式（例如只能面交）。
+
+    Raises:
+        TypeError: 台灣的寄送方式，運費卻不是數字。露天可能改了格式，不能當成沒有這個寄送方式
     """
     if not isinstance(deliver_way, dict):
         return {}
+    for method, fee in deliver_way.items():
+        if method in METHOD_LABELS and not isinstance(fee, (int, float)):
+            raise TypeError(f"{method} 的運費不是數字：{fee!r}")
     return {
         method: int(fee)
         for method, fee in deliver_way.items()

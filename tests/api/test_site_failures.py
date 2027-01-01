@@ -181,6 +181,8 @@ async def test_healthy_sites_have_no_problems(client):
     ("/items/", lambda data: {"data": []}, "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _every("num", None), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _every("deliver_way", None), "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _every("deliver_way", {"SEVEN": "60"}), "庫存和運費：露天回傳的資料不完整"),
+    ("/items/", _every("deliver_way", {"SEVEN": {"fee": 60}}), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", 500, "庫存和運費：露天的伺服器發生錯誤（500）"),
     ("/items/", _without("num"), "庫存和運費：露天回傳的資料不完整"),
     ("/items/", _without("deliver_way"), "庫存和運費：露天回傳的資料不完整"),
