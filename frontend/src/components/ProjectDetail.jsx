@@ -8,7 +8,7 @@ import RunProgress from './RunProgress';
 import SellerBlockList from './SellerBlockList';
 import ShippingMethodPicker from './ShippingMethodPicker';
 import useRun from '../lib/useRun';
-import { attrNames, raceNames } from '../constants/cardTypes';
+import { attrNames, getLevelString, raceNames } from '../constants/cardTypes';
 import { getRarityInfo, getRarityStyle } from '../constants/rarityTypes';
 
 // 超過這麼多個卡號就提醒。20 種卡、每種 3 個卡號推算約 4 分鐘，露天要求等待時會更久
@@ -306,8 +306,7 @@ const ProjectDetail = () => {
                         // 計算屬性字串
                         let statStr = '';
                         if (item.type && (item.type & 0x1)) { // MONSTER
-                            const level = item.level ? item.level & 0xff : '?';
-                            statStr = `★${level}`;
+                            statStr = getLevelString(item);
                             if (item.attribute) statStr += ` / ${attrNames[item.attribute] || '？'}`;
                             if (item.race) statStr += ` / ${raceNames[item.race] || '？族'}`;
                             // 舊資料可能沒有 atk/def，先不強制顯示
