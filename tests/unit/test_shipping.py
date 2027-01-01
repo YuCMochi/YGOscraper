@@ -33,6 +33,12 @@ def test_parse_skips_pickup_island_and_overseas():
     assert parse_deliver_way({"SELF": 0}) == {}
 
 
+@pytest.mark.parametrize("fee", ["60", {"fee": 60}, None])
+def test_domestic_fee_that_is_not_a_number_is_an_error(fee):
+    with pytest.raises(TypeError):
+        parse_deliver_way({"SEVEN": fee})
+
+
 def test_store_pickup_preferred_over_cheaper_post(solve):
     result = solve([_listing("A", "s", 10, {"POST": 40, "SEVEN": 60})], {"A": 1})
     assert result["sellers"]["s"]["shipping_method"] == "7-11"
