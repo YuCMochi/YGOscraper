@@ -97,6 +97,67 @@ def test_same_card_with_uncertain_number(title, option, target, expected):
     assert ("卡號不一定" in judgement.warning) == (expected == "match")
 
 
+@pytest.mark.parametrize("title, option, target, expected", [
+    # 系列碼和編號中間只隔罕貴度或空白
+    ("RC04 半鑽 JP009 灰流麗", "", ("RC04-JP009", "5"), "match"),
+    ("RC04 (25th 金鑽) JP009 灰流麗", "", ("RC04-JP009", "51"), "match"),
+    ("RC04 半鑽 JP009 灰流麗", "", ("RC04-JP009", "4"), "no"),
+    ("RC04- JP009 灰流麗 半鑽", "", ("RC04-JP009", "5"), "match"),
+    ("20TH - JPC85 灰流麗 半鑽", "", ("20TH-JPC85", "5"), "match"),
+    ("RC04 灰流麗 RC04 JP009 半鑽", "", ("RC04-JP009", "5"), "match"),
+    ("灰流麗", "RC04 半鑽 JP009", ("RC04-JP009", "5"), "match"),
+    # 各自成對
+    ("RC04 半鑽 JP009 PAC1 半鑽 JP016 灰流麗", "", ("PAC1-JP016", "5"), "match"),
+    # 對不起來
+    ("RC04 PAC1 半鑽 JP009 JP016 灰流麗", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04 PAC1 半鑽 JP016 灰流麗", "", ("PAC1-JP016", "5"), "unclear"),
+    ("RC04 半鑽 JP009 JP016 灰流麗", "", ("RC04-JP009", "5"), "unclear"),
+    ("JP009 灰流麗 半鑽 RC04", "", ("RC04-JP009", "5"), "unclear"),
+    ("RC04 灰流麗 半鑽 JP009", "", ("RC04-JP009", "5"), "unclear"),
+    # 編號是別張卡，或只出現在「搜」「非」後面
+    ("RC04 半鑽 JP010 浮幽櫻", "", ("RC04-JP009", "5"), "no"),
+    ("SD47-JP015 灰流麗 普卡 搜:RC04 半鑽 JP009", "", ("RC04-JP009", "5"), "no"),
+    ("SD47-JP015 灰流麗 普卡 非RC04 半鑽 JP009", "", ("RC04-JP009", "5"), "no"),
+    # 已經有完整的卡號
+    ("RC04盒 PAC1-JP016 灰流麗 半鑽", "", ("PAC1-JP016", "5"), "match"),
+    ("TT01-JPA09.JPB11 灰流麗 普卡", "", ("TT01-JPB11", "1"), "match"),
+    ("TT01-JPA09 JPB11 灰流麗 普卡", "", ("TT01-JPB11", "1"), "match"),
+])
+def test_number_written_in_parts(title, option, target, expected):
+    assert verdict(title, target, option=option) == expected
+
+
+@pytest.mark.parametrize("words, option, expected", [
+    ("3張一起賣", "", "no"),
+    ("三張一起售", "", "no"),
+    ("3張合售 不拆賣", "", "no"),
+    ("3張一標", "", "no"),
+    ("一標3張", "", "no"),
+    ("一次賣3張", "", "no"),
+    ("不單賣", "", "no"),
+    ("10張一組", "", "no"),
+    ("", "3張合售不拆賣 數量請按3", "no"),
+    ("", "半鑽三張", "unclear"),
+    # 只是數量，或可以只買一張
+    ("庫存3張", "", "match"),
+    ("現貨3張", "", "match"),
+    ("可買3張", "", "match"),
+    ("3張免運", "", "match"),
+    ("3張一起寄", "", "match"),
+    ("1張", "", "match"),
+    ("3張一起賣 可單買", "", "match"),
+    ("", "半鑽 庫存3張", "match"),
+    ("", "半鑽 1張", "match"),
+])
+def test_several_copies_sold_together(words, option, expected):
+    assert verdict(f"RC04-JP009 灰流麗 半鑽 {words}", ("RC04-JP009", "5"), option=option) == expected
+
+
+def test_one_of_each_number_is_not_a_single_card():
+    title = "TT01-JPA09 SD47-JP015 灰流麗 普卡 各一張"
+    assert verdict(title, ("SD47-JP015", "1")) == "unclear"
+
+
 @pytest.mark.parametrize("negation", [
     "非TT01-JPA09", "非:TT01-JPA09", "非：TT01-JPA09", "（非正刻 TT01-JPA09）", "非副刻:TT01-JPA09",
     "不是TT01-JPA09",
