@@ -59,7 +59,8 @@ def parse_deliver_way(deliver_way: object) -> dict[str, int]:
     if not isinstance(deliver_way, dict):
         return {}
     for method, fee in deliver_way.items():
-        if method in METHOD_LABELS and not isinstance(fee, (int, float)):
+        known = method in METHOD_LABELS or method in EXCLUDED_METHODS
+        if known and (isinstance(fee, bool) or not isinstance(fee, (int, float))):
             raise TypeError(f"{method} 的運費不是數字：{fee!r}")
     return {
         method: int(fee)
@@ -74,10 +75,10 @@ def is_overseas(product_name: str, image_url: str) -> bool:
 
 
 def is_unreadable(deliver_way: object) -> bool:
-    """有寄送方式的資料，卻看不出任何一種，而且不是只能面交或只寄離島。"""
+    """有寄送方式的資料，卻沒有任何認得的代碼，而且不是只能面交或只寄離島。"""
     if not isinstance(deliver_way, dict):
         return bool(deliver_way)
-    return not parse_deliver_way(deliver_way) and not deliver_way.keys() <= EXCLUDED_METHODS
+    return not METHOD_LABELS.keys() & deliver_way.keys() and not deliver_way.keys() <= EXCLUDED_METHODS
 
 
 def describe_methods(methods: Iterable[str]) -> str:
