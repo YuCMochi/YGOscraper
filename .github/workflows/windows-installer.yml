@@ -1,0 +1,141 @@
+name: Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - .github/workflows/windows-installer.yml
+      - installer/**
+      - desktop.py
+      - server.py
+      - app/paths.py
+      - app/services/migration.py
+      - requirements.txt
+
+# 同一個分支有新的推送時，取消舊的執行
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            installer/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt -r installer/requirements.txt
+          npm ci --prefix frontend
+          npm run build --prefix frontend
+
+      - name: Download installer resources
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_1/Files/Languages/Unofficial/ChineseTraditional.isl" -OutFile build/ChineseTraditional.isl
+          if ((Get-FileHash build/ChineseTraditional.isl).Hash -ne "AB22B0EBF82969D1C9A7208E0E9F60E5119C0C95B9DACC00EB8E5582C7D3C604") {
+            throw "ChineseTraditional.isl 的內容和預期的不同"
+          }
+          # 微軟的 WebView2 安裝程式，給沒有內建的舊版 Windows 10 用
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile build/MicrosoftEdgeWebview2Setup.exe
+          $signature = Get-AuthenticodeSignature build/MicrosoftEdgeWebview2Setup.exe
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") {
+            throw "WebView2 安裝程式的簽章不對：$($signature.Status)"
+          }
+
+      - name: Build installers
+        id: build
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          function Build-Installer {
+            $version = python -c "import server; print(server.app.version)"
+            pyinstaller installer/ygoscraper.spec --noconfirm --log-level WARN
+            & $iscc /Qp "/DAppVersion=$version" installer/setup.iss
+            return $version
+          }
+          # 同一份程式改版本號，當作更新測試的舊版。故意用比較大的版本號，確認安裝程式不比較版本號，
+          # 這樣 1.0.0-rc.1 更新到 1.0.0 時不會因為字尾被當成舊版而略過
+          (Get-Content server.py -Raw) -replace 'version="[^"]+"', 'version="99.0.0"' | Set-Content server.py -NoNewline
+          Build-Installer
+          git checkout server.py
+          $version = (Build-Installer)[-1]
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Get-ChildItem dist/*.exe | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: old-version-for-update-test
+          path: dist/YGOscraper-99.0.0-setup.exe
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YGOscraper-setup
+          path: dist/YGOscraper-${{ steps.build.outputs.version }}-setup.exe
+          retention-days: 30
+          compression-level: 0
+
+  test:
+    name: Install, run, update, uninstall (no Python)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: setup
+          merge-multiple: true
+      - name: Remove Python from this machine
+        shell: pwsh
+        run: |
+          foreach ($name in "python", "python3", "py") {
+            while ($command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1) {
+              Write-Host "刪除 $($command.Source)"
+              Remove-Item -Force $command.Source
+            }
+          }
+          Remove-Item -Recurse -Force C:\hostedtoolcache\windows\Python -ErrorAction SilentlyContinue
+      - name: Test installer
+        timeout-minutes: 15
+        env:
+          # 平常用假的露天資料，只有手動執行和要合併到 main（發佈前）時才連真的露天
+          MODE: ${{ (github.event_name == 'workflow_dispatch' || github.base_ref == 'main') && '--live' || '' }}
+        run: |
+          npm install --no-save --prefix installer playwright-core@1.66.1
+          node installer/e2e.mjs setup/YGOscraper-99.0.0-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }} $env:MODE
+      - name: Show app log
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA\YGOscraper\logs\app.log" -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: e2e-screenshots
+          retention-days: 14

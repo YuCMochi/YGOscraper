@@ -44,11 +44,23 @@ KONAMI_DB_BASE_URL = (
 # 露天拍賣的 API Base URL
 RUTEN_API_BASE_URL = "https://rtapi.ruten.com.tw/api"
 
-# 露天拍賣商品圖片的 Base URL
+# 露天拍賣商品圖片的兩個主機，要用哪一個由 app/services/ruten_photo.py 判斷
 RUTEN_IMAGE_BASE_URL = "https://gcs.rimg.com.tw"
+RUTEN_OLD_IMAGE_BASE_URL = "https://a.rimg.com.tw"
 
 # 露天拍賣網站 Base URL（商品頁面、Referer 用）
 RUTEN_BASE_URL = "https://www.ruten.com.tw"
+
+
+def ruten_store_url(seller_account: str) -> str:
+    """賣場首頁的網址，網址用的是賣家帳號，不是數字的賣家 ID。"""
+    return f"{RUTEN_BASE_URL}/store/{seller_account}/" if seller_account else ""
+
+
+def ruten_item_url(product_id: str) -> str:
+    """露天商品頁的網址。選項商品的 ID 是 "{商品 ID}_{選項 ID}"，網址只需要商品 ID。"""
+    return f"{RUTEN_BASE_URL}/item/show?{product_id.split('_')[0]}" if product_id else ""
+
 
 # 露天拍賣 items API Base URL（商品詳細選項查詢用）
 RUTEN_ITEMS_API_BASE_URL = "https://rapi.ruten.com.tw/api"

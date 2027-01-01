@@ -2,15 +2,57 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Save, RotateCcw, Plus, X } from 'lucide-react';
 import api from '../lib/api';
 import ApiErrorBanner from './ApiErrorBanner';
+import SellerBlockList from './SellerBlockList';
+import ShippingMethodPicker from './ShippingMethodPicker';
+
+// 要放在 GlobalSettingsModal 外面，否則每次重畫都會變成新的元件，打一個字就失去焦點
+const NumericStepper = ({ strValue, setStrValue, onUpdate, step = 10, min = 0 }) => (
+    <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-10">
+        <button
+            className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
+            onClick={() => {
+                const v = Math.max(min, (parseInt(strValue) || 0) - step);
+                setStrValue(String(v));
+                onUpdate(v);
+            }}
+        >−</button>
+        <input
+            type="text"
+            inputMode="numeric"
+            value={strValue}
+            onChange={(e) => {
+                if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
+                    setStrValue(e.target.value);
+                }
+            }}
+            onBlur={() => {
+                const n = parseInt(strValue) || 0;
+                setStrValue(String(n));
+                onUpdate(n);
+            }}
+            className="flex-1 text-center font-bold text-white bg-transparent outline-none text-sm"
+        />
+        <button
+            className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
+            onClick={() => {
+                const v = (parseInt(strValue) || 0) + step;
+                setStrValue(String(v));
+                onUpdate(v);
+            }}
+        >+</button>
+    </div>
+);
 
 /**
  * GlobalSettingsModal - 全域設定 Modal
  * ======================================
- * 從右上角齒輪按鈕開啟，管理 4 項全域設定：
+ * 從右上角齒輪按鈕開啟，管理 6 項全域設定：
  * 1. 預設運費 (default_shipping_cost)
  * 2. 每家最低消費 (min_purchase_limit)
  * 3. 排除關鍵字 (global_exclude_keywords)
- * 4. 封鎖賣家 ID (global_exclude_seller)
+ * 4. 封鎖賣家 (global_exclude_seller)
+ * 5. 可接受的取貨方式 (accepted_shipping)
+ * 6. 只看露天心選賣家 (choice_sellers_only)
  *
  * v0.3.0: 從側邊欄嵌入改為獨立 Modal，解決空間不足的問題。
  */
@@ -20,6 +62,9 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
         min_purchase_limit: 0,
         global_exclude_keywords: [],
         global_exclude_seller: [],
+        accepted_shipping: ['store', 'post', 'home'],
+        choice_sellers_only: false,
+        seller_names: {},
     });
 
     const [loading, setLoading] = useState(false);
@@ -29,7 +74,6 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
 
     // Tag 輸入暫存
     const [keywordInput, setKeywordInput] = useState('');
-    const [sellerInput, setSellerInput] = useState('');
 
     // 數字輸入用字串狀態（修正「刪不掉開頭 0」的 bug）
     const [shippingStr, setShippingStr] = useState('60');
@@ -104,6 +148,9 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
             min_purchase_limit: 0,
             global_exclude_keywords: [],
             global_exclude_seller: [],
+            accepted_shipping: ['store', 'post', 'home'],
+            choice_sellers_only: false,
+            seller_names: {},
         });
         setShippingStr('60');
         setMinPurchaseStr('0');
@@ -139,46 +186,6 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
             addTag(field, value, setInputFn);
         }
     };
-
-    // ============================================================
-    // 數字 Stepper 共用元件
-    // ============================================================
-    const NumericStepper = ({ strValue, setStrValue, onUpdate, step = 10, min = 0 }) => (
-        <div className="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden h-10">
-            <button
-                className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
-                onClick={() => {
-                    const v = Math.max(min, (parseInt(strValue) || 0) - step);
-                    setStrValue(String(v));
-                    onUpdate(v);
-                }}
-            >−</button>
-            <input
-                type="text"
-                inputMode="numeric"
-                value={strValue}
-                onChange={(e) => {
-                    if (e.target.value === '' || /^\d+$/.test(e.target.value)) {
-                        setStrValue(e.target.value);
-                    }
-                }}
-                onBlur={() => {
-                    const n = parseInt(strValue) || 0;
-                    setStrValue(String(n));
-                    onUpdate(n);
-                }}
-                className="flex-1 text-center font-bold text-white bg-transparent outline-none text-sm"
-            />
-            <button
-                className="px-4 text-text-muted hover:text-white hover:bg-slate-800 transition-colors h-full text-lg font-bold"
-                onClick={() => {
-                    const v = (parseInt(strValue) || 0) + step;
-                    setStrValue(String(v));
-                    onUpdate(v);
-                }}
-            >+</button>
-        </div>
-    );
 
     if (!isOpen) return null;
 
@@ -221,10 +228,11 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                         </div>
                     ) : (
                         <>
+                            <p className="text-sm text-text-muted">只會套用到之後新建的專案，已經建立的專案請在專案頁面修改。</p>
                             {/* 預設運費 */}
                             <div>
                                 <label className="block text-sm font-medium text-text-muted mb-2">
-                                    🚚 預設運費（元）
+                                    🚚 預設運費（元，抓不到賣家運費時使用）
                                 </label>
                                 <NumericStepper
                                     strValue={shippingStr}
@@ -232,6 +240,33 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                                     onUpdate={(v) => setSettings(p => ({ ...p, default_shipping_cost: v }))}
                                 />
                             </div>
+
+                            {/* 可接受的取貨方式 */}
+                            <div>
+                                <label className="block text-sm font-medium text-text-muted mb-2">
+                                    📦 可接受的取貨方式
+                                </label>
+                                <p className="text-xs text-slate-500 mb-2">
+                                    有超商時優先用超商，不一定最便宜；想用較便宜的郵寄可取消超商
+                                </p>
+                                <ShippingMethodPicker
+                                    value={settings.accepted_shipping}
+                                    onChange={(v) => setSettings(p => ({ ...p, accepted_shipping: v }))}
+                                />
+                            </div>
+
+                            {/* 露天心選 */}
+                            <label className="flex items-center gap-2 text-sm font-medium text-text-muted">
+                                <input
+                                    type="checkbox"
+                                    checked={settings.choice_sellers_only ?? false}
+                                    onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setSettings(p => ({ ...p, choice_sellers_only: checked }));
+                                    }}
+                                />
+                                ⭐ 只看露天心選賣家
+                            </label>
 
                             {/* 每家最低消費 */}
                             <div>
@@ -288,47 +323,24 @@ const GlobalSettingsModal = ({ isOpen, onClose }) => {
                                 </div>
                             </div>
 
-                            {/* 封鎖賣家 ID */}
+                            {/* 封鎖賣家 */}
                             <div>
                                 <label className="block text-sm font-medium text-text-muted mb-2">
-                                    🛑 封鎖賣家 ID
+                                    🛑 封鎖賣家
                                 </label>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={sellerInput}
-                                        onChange={(e) => setSellerInput(e.target.value)}
-                                        onKeyDown={(e) => handleKeyDown(e, 'global_exclude_seller', sellerInput, setSellerInput)}
-                                        placeholder="輸入賣家 ID"
-                                        className="flex-1 px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-sm text-text
-                                                placeholder:text-slate-500 focus:outline-none focus:border-primary
-                                                focus:ring-1 focus:ring-primary/50 transition-colors font-mono"
-                                    />
-                                    <button
-                                        onClick={() => addTag('global_exclude_seller', sellerInput, setSellerInput)}
-                                        className="px-3 py-2.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors"
-                                        title="新增"
-                                    >
-                                        <Plus size={16} />
-                                    </button>
-                                </div>
-                                <div className="flex flex-wrap gap-2 mt-2.5">
-                                    {settings.global_exclude_seller.map((id, i) => (
-                                        <span
-                                            key={i}
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/20 text-amber-400
-                                                    text-xs rounded-full border border-amber-500/30 font-mono font-medium"
-                                        >
-                                            {id}
-                                            <button
-                                                onClick={() => removeTag('global_exclude_seller', i)}
-                                                className="hover:text-white transition-colors"
-                                            >
-                                                <X size={12} />
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
+                                <SellerBlockList
+                                    sellers={settings.global_exclude_seller}
+                                    names={settings.seller_names || {}}
+                                    onAdd={({ seller_id, store_name }) => setSettings(p => ({
+                                        ...p,
+                                        global_exclude_seller: [...p.global_exclude_seller, seller_id],
+                                        seller_names: { ...p.seller_names, [seller_id]: store_name },
+                                    }))}
+                                    onRemove={(id) => setSettings(p => ({
+                                        ...p,
+                                        global_exclude_seller: p.global_exclude_seller.filter((s) => s !== id),
+                                    }))}
+                                />
                             </div>
                         </>
                     )}

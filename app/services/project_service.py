@@ -10,10 +10,13 @@ app/services/project_service.py - 專案建立服務
 import copy
 import datetime
 import json
+import logging
 import os
 import shutil
 
 from app.services.storage import _DEFAULT_CART, DATA_DIR, get_global_settings
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectService:
@@ -28,10 +31,9 @@ class ProjectService:
     def __init__(self, base_dir: str = DATA_DIR):
         """
         Args:
-            base_dir: 專案資料夾的根目錄，預設為 'data'
+            base_dir: 專案資料夾的根目錄，預設為使用者資料夾
         """
         self.base_dir = base_dir
-        os.makedirs(self.base_dir, exist_ok=True)
 
     def create_project(self) -> str:
         """
@@ -48,8 +50,16 @@ class ProjectService:
         # 以時間戳作為專案 ID（例如：20231220_120000）
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         project_path = os.path.join(self.base_dir, timestamp)
-        os.makedirs(project_path, exist_ok=True)
-        print(f"已建立專案資料夾: {project_path}")
+        # 同一秒已經建過專案時加上流水號，例如 20231220_120000_2
+        n = 2
+        while True:
+            try:
+                os.makedirs(project_path)
+                break
+            except FileExistsError:
+                project_path = os.path.join(self.base_dir, f"{timestamp}_{n}")
+                n += 1
+        logger.info(f"已建立專案資料夾: {project_path}")
 
         target_cart_path = os.path.join(project_path, "cart.json")
         template_cart_path = os.path.join(self.base_dir, "cart.json")
@@ -57,13 +67,13 @@ class ProjectService:
         if os.path.exists(template_cart_path):
             # 若有模板購物車，直接複製
             shutil.copy(template_cart_path, target_cart_path)
-            print(f"已從模板複製購物車到: {target_cart_path}")
+            logger.info(f"已從模板複製購物車到: {target_cart_path}")
         else:
             # 建立空白購物車，但使用全域設定檔的值作為 global_settings
             cart = copy.deepcopy(_DEFAULT_CART)
             cart["global_settings"] = get_global_settings()
             with open(target_cart_path, "w", encoding="utf-8") as f:
                 json.dump(cart, f, ensure_ascii=False, indent=4)
-            print(f"已建立空白購物車（套用全域設定）: {target_cart_path}")
+            logger.info(f"已建立空白購物車（套用全域設定）: {target_cart_path}")
 
         return os.path.abspath(project_path)

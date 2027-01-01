@@ -1,0 +1,4 @@
+# 只有打包 Windows 安裝檔時才需要
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pywebview==6.2.1

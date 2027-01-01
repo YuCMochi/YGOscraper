@@ -2,7 +2,9 @@
 app/routers/tasks.py - 爬蟲執行與結果讀取的 API 路由
 ======================================================
 負責啟動完整的採購流程（爬蟲→清洗→計算），以及讀取計算結果：
-- POST /api/projects/{project_name}/run     : 依序執行三個步驟
+- POST /api/projects/{project_name}/run     : 在背景依序執行三個步驟
+- GET  /api/projects/{project_name}/run     : 查詢進度
+- DELETE /api/projects/{project_name}/run   : 取消執行
 - GET  /api/projects/{project_name}/results : 讀取 plan.json 計算結果
 
 已改為直接 import Service 類別，不再使用 subprocess。
@@ -12,11 +14,8 @@ import os
 
 from fastapi import APIRouter, HTTPException
 
-from app.config import RUTEN_BASE_URL
-from app.services import storage
-from app.services.calculator_service import PurchaseOptimizer
-from app.services.cleaner_service import DataCleaner
-from app.services.ruten_scraper import RutenScraper
+from app.config import ruten_item_url, ruten_store_url
+from app.services import run_service, storage
 
 # 設定日誌
 logger = logging.getLogger(__name__)
@@ -24,74 +23,38 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["tasks"])
 
 
-@router.post("/projects/{project_name}/run")
-async def run_process(project_name: str):
+@router.post("/projects/{project_name}/run", status_code=202)
+async def start_run(project_name: str):
     """
-    啟動完整的採購流程，依序執行：
-    1. RutenScraper   → 爬取露天拍賣的商品資料
-    2. DataCleaner    → 過濾不符合條件的商品
-    3. PurchaseOptimizer → 用線性規劃找出最省錢的購買組合
+    在背景依序執行爬蟲、清洗和計算，馬上回傳目前進度。
 
-    全部成功後回傳 {"status": "completed"}。
-    若其中任一步驟失敗，回傳 500 並說明哪個步驟出錯。
+    專案已經在執行時不會重複執行；別的專案正在執行時回傳 409。
     """
-    project_path = os.path.abspath(os.path.join("data", project_name))
-    if not os.path.exists(project_path):
+    if not os.path.exists(storage.get_project_dir(project_name)):
         raise HTTPException(status_code=404, detail="找不到此專案")
-
-    # 各步驟用到的檔案路徑
-    cart_path = os.path.join(project_path, "cart.json")
-    csv_path = os.path.join(project_path, "ruten_data.csv")
-    clean_csv_path = os.path.join(project_path, "cleaned_ruten_data.csv")
-    log_path = os.path.join(project_path, "caculate.log")
-    plan_path = os.path.join(project_path, "plan.json")
-
-    # ============================================================
-    # 步驟 1：露天爬蟲（非同步）
-    # ============================================================
     try:
-        logger.info("步驟 1/3：正在執行露天爬蟲...")
-        scraper = RutenScraper()
-        await scraper.run(cart_path, csv_path)
-        logger.info("步驟 1/3：露天爬蟲完成。")
-    except Exception as e:
-        logger.error(f"露天爬蟲失敗：{e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Scraper（露天爬蟲）執行失敗：{str(e)}",
-        )
+        return run_service.start(project_name).to_dict()
+    except run_service.AnotherRunningError as e:
+        raise HTTPException(status_code=409, detail=str(e))
 
-    # ============================================================
-    # 步驟 2：資料清洗
-    # ============================================================
-    try:
-        logger.info("步驟 2/3：正在執行資料清洗...")
-        cleaner = DataCleaner()
-        cleaner.clean(csv_path, clean_csv_path, cart_path)
-        logger.info("步驟 2/3：資料清洗完成。")
-    except Exception as e:
-        logger.error(f"資料清洗失敗：{e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Cleaner（資料清洗）執行失敗：{str(e)}",
-        )
 
-    # ============================================================
-    # 步驟 3：最佳組合計算
-    # ============================================================
-    try:
-        logger.info("步驟 3/3：正在執行最佳組合計算...")
-        optimizer = PurchaseOptimizer()
-        optimizer.optimize(cart_path, clean_csv_path, log_path, plan_path)
-        logger.info("步驟 3/3：最佳組合計算完成。")
-    except Exception as e:
-        logger.error(f"最佳組合計算失敗：{e}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Calculator（最佳組合計算）執行失敗：{str(e)}",
-        )
+@router.get("/projects/{project_name}/run")
+async def get_run(project_name: str):
+    """
+    查詢執行進度：{ "status", "step", "done", "total", "error", "wait_seconds" }
 
-    return {"status": "completed"}
+    wait_seconds 是露天要求放慢時還要等幾秒，等完會自動繼續；沒有在等是 0。
+    status 是 running、completed、failed、cancelled，或 idle（這次開啟程式後沒有執行過）。
+    """
+    run = run_service.get(project_name)
+    return run.to_dict() if run else {"status": "idle"}
+
+
+@router.delete("/projects/{project_name}/run")
+async def cancel_run(project_name: str):
+    """取消執行，上一次的結果會保留。沒有在執行就只回傳目前狀態。"""
+    run = await run_service.cancel(project_name)
+    return run.to_dict() if run else {"status": "idle"}
 
 
 @router.get("/projects/{project_name}/results")
@@ -101,12 +64,20 @@ async def get_results(project_name: str):
 
     plan.json 原始格式（calculator_service 輸出）：
         { "sellers": { "賣家ID": { "items": [...], "items_subtotal": N } },
+          "missing_cards": [{ "card_name_zh", "required", "missing", "out_of_stock", "below_min_purchase", "has_listing", "unclear_listings", "not_choice_listings", "unknown_choice_listings" }],
           "summary": { "total_items_cost", "total_shipping_cost", "grand_total", "sellers_count" } }
 
     轉換後回傳給前端的格式：
         { "total_cost": N, "total_item_cost": N, "total_shipping_cost": N,
-          "plan": [{ "seller": "ID", "subtotal": N, "shipping_cost": N,
-                     "items": [{ "name", "url", "card_name_zh", "price", "buy_count", "card_number" }] }] }
+          "plan": [{ "seller": "ID", "store_name", "store_url", "subtotal": N, "shipping_cost": N,
+                     "items": [{ "product_id", "name", "url", "card_name_zh", "price", "buy_count" }] }],
+          "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數）。
+              search_failed 代表是露天查詢失敗，不一定真的缺貨。
+              no_card_numbers 代表購物車裡沒有填卡號，所以沒有搜尋,
+          "problems": 這次計算時沒查到的資料，逐項說明,
+          "calculated_at": 算出這份結果的時間（ISO 8601）,
+          "searched_at": 商品資料是什麼時候搜尋到的（ISO 8601），舊的結果是 None,
+          "last_run_error": 之後又執行過但失敗時的原因，代表這是上一次的結果 }
 
     若結果檔案不存在（尚未執行爬蟲/計算），回傳 404。
     """
@@ -140,24 +111,20 @@ async def get_results(project_name: str):
         # 轉換每個商品的欄位名稱
         items = []
         for item in seller_data.get("items", []):
-            product_id = item.get("product_id")
+            product_id = str(item.get("product_id") or "")
             items.append({
+                "product_id": product_id,
                 "name": item.get("product_name", ""),
-                # 用 product_id 組合露天商品頁面網址
-                "url": (
-                    f"{RUTEN_BASE_URL}/item/show?{product_id}"
-                    if product_id
-                    else ""
-                ),
+                "url": ruten_item_url(product_id),
                 "card_name_zh": item.get("search_card_name", ""),
                 "price": item.get("price", 0),
                 "buy_count": item.get("buy_qty", 0),
-                "card_number": "",  # plan.json 目前不含卡號資訊
                 "image_url": item.get("image_url", ""),
+                "warnings": item.get("warnings", ""),
             })
 
-        # 取第一個商品的 shipping_cost 作為該賣家的運費，若無則用預設值
-        seller_shipping = (
+        # 舊版 plan.json 沒有賣家運費，退回取第一個商品的 shipping_cost
+        seller_shipping = seller_data["shipping_cost"] if "shipping_cost" in seller_data else (
             seller_data["items"][0].get("shipping_cost", default_shipping)
             if seller_data.get("items")
             else default_shipping
@@ -165,14 +132,24 @@ async def get_results(project_name: str):
 
         plan.append({
             "seller": seller_id,
+            "store_name": seller_data.get("store_name", ""),
+            "store_url": ruten_store_url(seller_data.get("seller_account", "")),
             "subtotal": seller_data.get("items_subtotal", 0),
             "shipping_cost": seller_shipping,
+            "shipping_method": seller_data.get("shipping_method", ""),
+            "shipping_estimated": seller_data.get("shipping_estimated", False),
             "items": items,
         })
 
+    run = run_service.get(project_name)
     return {
         "total_cost": summary.get("grand_total", 0),
         "total_item_cost": summary.get("total_items_cost", 0),
         "total_shipping_cost": summary.get("total_shipping_cost", 0),
         "plan": plan,
+        "missing_cards": raw.get("missing_cards", []),
+        "problems": raw.get("problems", []),
+        "calculated_at": storage.get_plan_time(project_name),
+        "searched_at": raw.get("searched_at"),
+        "last_run_error": run.error if run and run.status == run_service.FAILED else None,
     }

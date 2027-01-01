@@ -15,7 +15,7 @@ from server import app
 @pytest.fixture
 async def client():
     """Async test client with mocked lifespan."""
-    with patch("server.card_db.initialize"), patch("server.card_db.close"):
+    with patch("server.card_db.initialize"):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as c:

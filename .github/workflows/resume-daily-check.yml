@@ -1,0 +1,25 @@
+name: Resume Daily Check
+
+# repo 連續 60 天沒有動靜，GitHub 會停用每日檢查，而且恢復開發後不會自動重新啟用。
+# 所以每次有東西合併到 dev 時確認一次。手動停用的不會動。
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  actions: write
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          state=$(gh api "repos/$GH_REPO/actions/workflows/integration.yml" --jq .state)
+          echo "每日檢查目前的狀態：$state"
+          if [ "$state" = disabled_inactivity ]; then
+            gh workflow enable integration.yml
+            gh workflow run integration.yml --ref dev
+          fi

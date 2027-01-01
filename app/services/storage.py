@@ -9,16 +9,20 @@ app/services/storage.py - 專案資料的統一讀寫管理
 - 未來要換成資料庫（SQLite/PostgreSQL），只需修改這個檔案即可
 """
 import copy  # 用於 deepcopy，確保預設結構每次回傳獨立的物件
+import csv
 import json
 import logging
 import os
+from datetime import datetime, timezone
+
+from app.paths import DATA_DIR, TRASH_DIR
+from app.services.cleaner_service import JUDGED_FILENAME
 
 logger = logging.getLogger(__name__)
 
 # ============================================================
 # 常數設定
 # ============================================================
-DATA_DIR = "data"
 GLOBAL_SETTINGS_PATH = os.path.join(DATA_DIR, "global_settings.json")
 
 # 預設的空白購物車結構
@@ -43,7 +47,7 @@ _DEFAULT_GLOBAL_SETTINGS = _DEFAULT_CART["global_settings"]
 
 
 # ============================================================
-# 全域設定讀寫（獨立於專案的 data/global_settings.json）
+# 全域設定讀寫（獨立於專案的 global_settings.json）
 # ============================================================
 
 def get_global_settings() -> dict:
@@ -89,19 +93,19 @@ def save_global_settings(settings: dict) -> None:
         raise RuntimeError(f"儲存全域設定失敗: {e}") from e
 
 
-def _get_project_dir(project_name: str) -> str:
+def get_project_dir(project_name: str) -> str:
     """回傳專案資料夾的絕對路徑"""
     return os.path.abspath(os.path.join(DATA_DIR, project_name))
 
 
 def _get_cart_path(project_name: str) -> str:
     """回傳購物車檔案的絕對路徑"""
-    return os.path.join(_get_project_dir(project_name), "cart.json")
+    return os.path.join(get_project_dir(project_name), "cart.json")
 
 
 def _get_plan_path(project_name: str) -> str:
     """回傳採購計畫（計算結果）檔案的絕對路徑"""
-    return os.path.join(_get_project_dir(project_name), "plan.json")
+    return os.path.join(get_project_dir(project_name), "plan.json")
 
 
 # ============================================================
@@ -185,9 +189,29 @@ def get_plan(project_name: str) -> dict:
 
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            # 舊版會把空的文字欄位寫成 NaN，API 無法回傳，改成 null
+            return json.load(f, parse_constant=lambda _: None)
     except (json.JSONDecodeError, IOError) as e:
         raise RuntimeError(f"讀取計算結果 {path} 失敗: {e}") from e
+
+
+def get_plan_time(project_name: str) -> str | None:
+    """算出採購計畫的時間（ISO 8601），沒有計畫時回傳 None。"""
+    try:
+        timestamp = os.path.getmtime(_get_plan_path(project_name))
+    except OSError:
+        return None
+    return datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
+
+
+def get_judged_listings(project_name: str) -> list[dict]:
+    """讀取全部商品的判斷結果（judged_ruten_data.csv），還沒執行過就回傳空列表。"""
+    path = os.path.join(get_project_dir(project_name), JUDGED_FILENAME)
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+    except FileNotFoundError:
+        return []
 
 
 # ============================================================
@@ -232,12 +256,12 @@ def list_projects() -> list[dict]:
 
 
 # ============================================================
-# 專案刪除（軟刪除 → _legacy/trash/）
+# 專案刪除（軟刪除 → 使用者資料夾的 trash/）
 # ============================================================
 
 def delete_project(project_name: str) -> None:
     """
-    軟刪除專案：將專案資料夾移到 _legacy/trash/ 下（可手動恢復）。
+    軟刪除專案：將專案資料夾移到 trash/ 下（可手動恢復）。
 
     Args:
         project_name: 專案名稱
@@ -247,14 +271,13 @@ def delete_project(project_name: str) -> None:
     import datetime as dt
     import shutil
 
-    project_path = _get_project_dir(project_name)
+    project_path = get_project_dir(project_name)
     if not os.path.exists(project_path):
         raise FileNotFoundError(f"專案 '{project_name}' 不存在")
 
-    trash_dir = os.path.join("_legacy", "trash")
-    os.makedirs(trash_dir, exist_ok=True)
+    os.makedirs(TRASH_DIR, exist_ok=True)
 
-    dest = os.path.join(trash_dir, project_name)
+    dest = os.path.join(TRASH_DIR, project_name)
     if os.path.exists(dest):
         suffix = dt.datetime.now().strftime("%H%M%S")
         dest = f"{dest}_{suffix}"

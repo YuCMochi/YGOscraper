@@ -8,11 +8,11 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:8000/api', // FastAPI server URL
+    baseURL: '/api', // 開發時由 vite.config.js 轉給後端，桌面版則由後端直接提供前端
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 300000, // 5 分鐘（爬蟲可能跑很久）
+    timeout: 300000, // 5 分鐘（查卡片的所有版本可能很久）
 });
 
 // ============================================================
