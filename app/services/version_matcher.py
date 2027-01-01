@@ -72,22 +72,30 @@ _VARIANTS = str.maketrans(
 
 # 完整卡號，例如 RC04-JP009、20TH-JPC94、BLMR-EN084。前面可以直接黏著另一個卡號
 _NUMBER = re.compile(r"(?<![A-Z])([A-Z0-9]{2,5})-([A-Z]{2}[A-Z]{0,2}\d{1,3})(?!\d)")
-# 漏打連字號的日文卡號，例如「RC04 JP009」
+# 連字號漏打或旁邊多了空白的日文卡號，例如「RC04 JP009」「PAC1- JP028」「QCAC/JP005」
 _NUMBER_NO_HYPHEN = re.compile(
-    r"(?<![A-Z0-9\-])(?=\d*[A-Z])([A-Z0-9]{3,5})[ _]?(JP[A-Z]{0,2}\d{2,3})(?!\d)"
+    r"(?<![A-Z0-9\-])(?=\d*[A-Z])([A-Z0-9]{3,5})(?:[ _/]?|\s?-\s?)(JP[A-Z]{0,2}\d{2,3})(?!\d)"
 )
+# 沒有和系列碼連在一起的編號，例如「RC04 金亮 JP009」的「JP009」
+_LOOSE_SERIAL = re.compile(r"(?<![A-Z0-9\-])JP[A-Z]{0,2}\d{2,3}(?!\d)")
 # 沒有語言代碼的舊卡號，例如「DL2-050」「PE-30」「EX-R05」
 _OLD_NUMBER = re.compile(r"(?<![A-Z0-9\-])[A-Z0-9]{2,4}-[A-Z]?\d{2,3}(?![A-Z0-9])")
-# 卡號後面的省略寫法，例如「TT01-JPA09/B11/C04」「DUNE-JP058/059」
-_SHORTHAND_LETTER = re.compile(r"\s?([./、,&+\s])\s?([A-Z]\d{2})(?![A-Z0-9])")
-_SHORTHAND_DIGITS = re.compile(r"\s?([./、,&+])\s?(\d{3})(?![A-Z0-9元張枚入分%])")
+# 卡號後面的省略寫法，例如「TT01-JPA09/B11/C04」「TT01-JPA09.JPB11」「DUNE-JP058/059」
+_SHORTHAND_LETTER = re.compile(r"\s?([./、,&+\s])\s?(JP)?([A-Z]\d{2})(?![A-Z0-9])")
+_SHORTHAND_DIGITS = re.compile(
+    r"\s?([./、,&+]|\s(?=\s?JP))\s?(JP)?(\d{3})(?![A-Z0-9元張枚入分%])"
+)
+
+_COMPLETE_NUMBERS = re.compile(rf"{_NUMBER.pattern}(?:[\s./、,&+]+{_LOOSE_SERIAL.pattern})*")
 
 # 賣家用「搜:卡號」讓其他版本或周邊商品也能被搜到，標記之後的卡號不是商品本身
 _SEARCH_TAG = re.compile(r"(?:收尋|搜+(?:尋|索)?)(?:\s*:|\s*(?=[(A-Z0-9]))")
-_NUMBER_AHEAD = r"(?=[A-Z0-9]{2,5}-[A-Z]{2})"
+_NUMBER_AHEAD = r"(?=[A-Z0-9]{2,5}(?:-[A-Z]{2}|[^A-Z0-9]{0,8}JP[A-Z]{0,2}\d))"
 # 「非RC04-JP009」「非:RC04-JP009」「非正刻 RC04-JP009」：賣家明講不是這張。
 # 中間不能是任意文字，「非亞英 RC04-JP009」賣的就是 RC04-JP009
-_NEGATED_NUMBER = re.compile(r"(?:非|不是)\s*(?:[正副新舊]刻)?\s*:?\s*(?=[A-Z0-9]{2,5}-[A-Z0-9])")
+_NEGATED_NUMBER = re.compile(
+    rf"(?:非|不是)\s*(?:[正副新舊]刻)?\s*:?\s*(?:{_NUMBER_AHEAD}|(?=[A-Z0-9]{{2,5}}-[A-Z0-9]))"
+)
 # 「同人卡=PAC1-JP034」「BLMR-EN084=PHRA-JP045」：等號後面是對應的卡號，不一定是商品本身
 _REFERENCE_TAG = re.compile(rf"=\s*{_NUMBER_AHEAD}")
 
@@ -99,10 +107,15 @@ _ACCESSORY = re.compile(_ACCESSORY_WORDS)
 _ACCESSORY_INCLUDED = re.compile(r"[附送帶贈含無]\S{0,4}?" + _ACCESSORY_WORDS)
 _NOT_REAL_CARD = re.compile(r"同人|自製|自制|DIY|手工|代打|超大卡")
 
+_SEVERAL = r"(?:[2-9]|\d{2,}|[二兩三四五六七八九十])\s*張"
+# 「庫存3張」「可買3張」「3張免運」只是數量，不算整組。
+# 「三張一起！」後面沒接別的字就是一起賣，「3張一起寄」「3張一起出貨」不是
 _BUNDLE = re.compile(
-    r"[2-9二兩三四五六七八九十]\s*張\s*[一1]?\s*[組套份]|[一1整全]\s*套(?!牌)|套裝|整組"
+    rf"{_SEVERAL}\s*(?:[一1壹]?\s*[組套份標]|一起(?:[賣售]|出(?!貨)|(?![一-鿿]))|合[售賣])"
+    rf"|(?:[一1每]\s*[組標]|[一1]次[賣售出])\s*{_SEVERAL}"
+    r"|不(?:可|能)?[拆單]\s*[賣售]|[一1整全]\s*套(?!牌)|套裝|整組"
 )
-_SOLD_SINGLY = re.compile(r"單張|單買|單賣|單售|可拆")
+_SOLD_SINGLY = re.compile(r"單張|單買|(?<![不可能])單[賣售]|(?<!不)可(?:拆|單[賣售])")
 # 整副預組、整盒或整包的商品。標題常會列出裡面有哪些卡號
 # 宣傳卡的「含紙袋未拆」「含書未拆」是在說包裝，賣的仍是單卡
 _SEALED = re.compile(r"(?<!紙袋)(?<!書)(?<!雜誌)未(?:拆|開封)|原封|原盒")
@@ -117,6 +130,9 @@ _LUCKY_BAG = re.compile(r"福袋")
 # 「套牌拆出」「單卡」是從裡面拿出來單賣的
 _TAKEN_OUT = re.compile(r"單卡|散卡|(?<![未不])拆(?:出|卡|賣|售|下)")
 _MULTIPLE_COPIES = re.compile(r"(?<![A-Z0-9])[X×*]\s*[2-9](?!\d)")
+# 選項叫「半鑽三張」時，價格是三張的。寫在標題的張數多半是庫存，不能這樣判斷
+_COPIES_IN_OPTION = re.compile(rf"(?<!庫存)(?<!現貨)(?<!剩)(?<!剩下)(?<!可買)(?<!限購)(?<!限){_SEVERAL}")
+_ONE_OF_EACH = re.compile(r"各\s*[一1]\s*張")
 _RANDOM = re.compile(r"(?<!卡況)(?<!品相)隨機|各版本|不挑版本|版本不拘|不指定")
 
 _FOREIGN = re.compile(r"亞英|美英|歐英|英文|英版|簡中|簡體|国行|國行|繁中|韓文")
@@ -159,6 +175,52 @@ def _contains_number(number: str, text: str) -> bool:
     return re.search(rf"(?<![A-Z]){re.escape(number)}(?!\d)", text) is not None
 
 
+def _pair_loose_parts(text: str, known: set[str]) -> tuple[set[str], set[str]]:
+    """
+    處理系列碼和編號分開寫的卡號，例如「RC04 金亮 JP009」。只認 known 裡有的系列碼。
+
+    Returns:
+        （中間只隔罕貴度或空白的卡號, 對不起來時所有可能的卡號）
+    """
+    packs = {n.split("-")[0] for n in known if "-JP" in n}
+    if not packs:
+        return set(), set()
+    # 完整的卡號和它後面的省略寫法已經確定，不參與配對
+    text = _COMPLETE_NUMBERS.sub("#", text)
+    pack_pattern = "|".join(map(re.escape, sorted(packs)))
+    parts = sorted(
+        [
+            *re.finditer(rf"(?<![A-Z0-9\-])(?:{pack_pattern})(?![A-Z0-9])", text),
+            *_LOOSE_SERIAL.finditer(text),
+        ],
+        key=lambda m: m.start(),
+    )
+    # 同一個系列碼寫兩次，以靠近編號的為準
+    parts = [
+        m for i, m in enumerate(parts)
+        if i + 1 == len(parts) or m.group() != parts[i + 1].group()
+    ]
+    is_pack = [m.group() in packs for m in parts]
+    paired = set()
+    # 正常是一個系列碼接一個編號，依序出現
+    matched = is_pack == [True, False] * (len(parts) // 2)
+    if matched:
+        for pack, serial in zip(parts[::2], parts[1::2], strict=True):
+            between = _RARITY.sub("", text[pack.end():serial.start()])
+            if re.sub(r"2[05]TH|[\W_]", "", between):
+                matched = False
+                break
+            paired.add(f"{pack.group()}-{serial.group()}")
+    if matched:
+        return paired, set()
+    serials = {m.group() for m, pack in zip(parts, is_pack, strict=True) if not pack}
+    return set(), {
+        f"{m.group()}-{serial}"
+        for m, pack in zip(parts, is_pack, strict=True) if pack
+        for serial in serials
+    }
+
+
 def _find_numbers(text: str, known: set[str]) -> set[str]:
     """找出文字裡的所有卡號。known 用來認出「PE-30」這類沒有固定格式的舊卡號。"""
     found = {number for number in known if _contains_number(number, text)}
@@ -170,12 +232,13 @@ def _find_numbers(text: str, known: set[str]) -> set[str]:
             shorthand = _SHORTHAND_LETTER if serial[-3].isalpha() else _SHORTHAND_DIGITS
             position = match.end()
             while extra := shorthand.match(text, position):
-                separator, tail = extra.groups()
+                separator, prefix, tail = extra.groups()
                 full = f"{pack}-{serial[:-3]}{tail}"
                 # 只隔空白的可能是賣家自己的編號，確定是這張卡的卡號才算
-                if not separator.isspace() or full in known:
+                if prefix or not separator.isspace() or full in known:
                     found.add(full)
                 position = extra.end()
+    found |= _pair_loose_parts(text, known)[0]
     # 使用者手動輸入「SD5」這種不完整的卡號時，「SD5-JP001」就是它，不是另一個卡號
     return {n for n in found if not any(n.startswith(f"{part}-") for part in known)}
 
@@ -314,7 +377,7 @@ def _judge_uncertain_number(
         len({rarity_id for _, rarity_id in possible}) == 1
         and {number for number, _ in possible} == numbers
     )
-    if not (same_card and same_rarity):
+    if not (same_card and same_rarity) or _ONE_OF_EACH.search(title):
         return unclear
 
     assumes_original_art = False
@@ -390,6 +453,11 @@ def judge_listing(
     if all("-JP" in number for number in target_numbers):
         if judgement := _judge_language(option, text, bool(option_numbers)):
             return judgement
+    # 「RC04 SD47 金亮 JP009」：系列碼和編號分開寫，看不出怎麼配
+    complete = {"-".join(m.groups()) for m in _NUMBER.finditer(option if option_numbers else title)}
+    unpaired = _pair_loose_parts(option if option_numbers else title, recognizable)[1]
+    if unpaired & target_numbers and not complete & target_numbers:
+        return Judgement(UNCLEAR, "系列碼和編號分開寫，看不出是哪一個卡號")
     if not numbers & target_numbers:
         if not option_numbers and _find_numbers(" ".join(references), recognizable) & target_numbers:
             return Judgement(UNCLEAR, "目標卡號只出現在等號後面，不確定是不是商品本身")
@@ -413,7 +481,7 @@ def judge_listing(
     # 「青眼白龍 各版本 [SDK-001]」：選項寫了版本，就不是隨機出貨
     if _RANDOM.search(option if option_numbers or option_rarities else text):
         return Judgement(UNCLEAR, "版本隨機出貨")
-    if _MULTIPLE_COPIES.search(text):
+    if _MULTIPLE_COPIES.search(text) or _COPIES_IN_OPTION.search(option):
         return Judgement(UNCLEAR, "可能一次賣好幾張")
 
     art_text = option if _ALTERNATE_ART.search(option) or _ORIGINAL_ART.search(option) else title
