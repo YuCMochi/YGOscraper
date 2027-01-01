@@ -294,11 +294,27 @@ async def test_real_shortage_is_not_blamed_on_ruten(client, sites):
     }
 
 
+@pytest.mark.parametrize("numbers", [{"SD39-JP020": "三眼怪"}, {}], ids=["其他卡有卡號", "全部沒有卡號"])
+async def test_card_without_numbers_is_not_reported_as_out_of_stock(client, sites, tmp_dir, numbers):
+    _write_cart(tmp_dir, numbers)
+    cart_path = tmp_dir / "a" / "cart.json"
+    cart = json.loads(cart_path.read_text(encoding="utf-8"))
+    cart["shopping_cart"].append({"card_name_zh": "幻銃士", "required_amount": 2, "target_card_numbers": []})
+    cart_path.write_text(json.dumps(cart), encoding="utf-8")
+
+    run = await _run(client)
+    assert run["status"] == "completed", run["error"]
+    [missing] = (await _results(client))["missing_cards"]
+    assert (missing["card_name_zh"], missing["missing"]) == ("幻銃士", 2)
+    assert missing["no_card_numbers"] and not missing["search_failed"]
+
+
 async def test_nothing_on_sale_is_not_a_failure(client, sites):
     sites.failures = [("/search/", lambda data: {"TotalRows": 0, "Rows": []})]
     assert (await _run(client))["status"] == "completed"
     results = await _results(client)
     assert len(results["missing_cards"]) == 2 and results["problems"] == []
+    assert not any(card["no_card_numbers"] for card in results["missing_cards"])
 
 
 async def test_dead_ruten_stops_before_trying_every_card(client, sites, tmp_dir):

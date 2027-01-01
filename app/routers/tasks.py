@@ -72,7 +72,8 @@ async def get_results(project_name: str):
           "plan": [{ "seller": "ID", "store_name", "store_url", "subtotal": N, "shipping_cost": N,
                      "items": [{ "product_id", "name", "url", "card_name_zh", "price", "buy_count" }] }],
           "missing_cards": 同 plan.json（missing = out_of_stock 庫存不足 + below_min_purchase 未達最低消費的張數）。
-              search_failed 代表是露天查詢失敗，不一定真的缺貨,
+              search_failed 代表是露天查詢失敗，不一定真的缺貨。
+              no_card_numbers 代表購物車裡沒有填卡號，所以沒有搜尋,
           "problems": 這次計算時沒查到的資料，逐項說明,
           "calculated_at": 算出這份結果的時間（ISO 8601）,
           "searched_at": 商品資料是什麼時候搜尋到的（ISO 8601），舊的結果是 None,

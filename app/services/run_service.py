@@ -161,7 +161,9 @@ def _load_search(project_dir: str, cart_path: str) -> dict:
     return search
 
 
-def _add_search_info(plan_path: str, search: dict, version_failures: dict[str, str]) -> None:
+def _add_search_info(
+    plan_path: str, cart_path: str, search: dict, version_failures: dict[str, str]
+) -> None:
     """
     把搜尋時間和沒查到的資料寫進結果。
 
@@ -192,7 +194,9 @@ def _add_search_info(plan_path: str, search: dict, version_failures: dict[str, s
         plan = json.load(f)
     plan["searched_at"] = search["searched_at"]
     plan["problems"] = problems
+    cards_with_numbers = {name for name, _ in _get_numbers(cart_path)}
     for card in plan["missing_cards"]:
+        card["no_card_numbers"] = card["card_name_zh"] not in cards_with_numbers
         card["search_failed"] = card["card_name_zh"] in report.failed_numbers
     with open(plan_path, "w", encoding="utf-8") as f:
         json.dump(plan, f, ensure_ascii=False, indent=4)
@@ -221,7 +225,7 @@ async def _run_steps(run: Run, work_dir: str) -> None:
     version_failures = await asyncio.to_thread(DataCleaner().clean, raw, clean, cart)
     run.set_progress("solve")
     await asyncio.to_thread(PurchaseOptimizer().optimize, cart, clean, log, plan)
-    _add_search_info(plan, search, version_failures)
+    _add_search_info(plan, cart, search, version_failures)
 
     if not os.path.isdir(project_dir):
         raise RuntimeError("專案在執行途中被刪除了。")

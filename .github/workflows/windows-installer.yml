@@ -78,8 +78,9 @@ jobs:
             & $iscc /Qp "/DAppVersion=$version" installer/setup.iss
             return $version
           }
-          # 同一份程式改成較小的版本號，當作更新測試的舊版
-          (Get-Content server.py -Raw) -replace 'version="[^"]+"', 'version="0.0.1"' | Set-Content server.py -NoNewline
+          # 同一份程式改版本號，當作更新測試的舊版。故意用比較大的版本號，確認安裝程式不比較版本號，
+          # 這樣 1.0.0-rc.1 更新到 1.0.0 時不會因為字尾被當成舊版而略過
+          (Get-Content server.py -Raw) -replace 'version="[^"]+"', 'version="99.0.0"' | Set-Content server.py -NoNewline
           Build-Installer
           git checkout server.py
           $version = (Build-Installer)[-1]
@@ -89,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: old-version-for-update-test
-          path: dist/YGOscraper-0.0.1-setup.exe
+          path: dist/YGOscraper-99.0.0-setup.exe
           retention-days: 1
           compression-level: 0
       - uses: actions/upload-artifact@v4
@@ -127,7 +128,7 @@ jobs:
           MODE: ${{ (github.event_name == 'workflow_dispatch' || github.base_ref == 'main') && '--live' || '' }}
         run: |
           npm install --no-save --prefix installer playwright-core@1.66.1
-          node installer/e2e.mjs setup/YGOscraper-0.0.1-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }} $env:MODE
+          node installer/e2e.mjs setup/YGOscraper-99.0.0-setup.exe setup/YGOscraper-${{ needs.build.outputs.version }}-setup.exe ${{ needs.build.outputs.version }} $env:MODE
       - name: Show app log
         if: always()
         shell: pwsh

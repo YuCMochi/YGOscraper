@@ -12,6 +12,7 @@ import useRun from '../lib/useRun';
 /** 說明一張卡為什麼買不齊，可能同時有兩種原因 */
 const describeShortage = (card) => {
     const reasons = [];
+    if (card.no_card_numbers) return '沒有填卡號，所以沒有搜尋';
     if (card.search_failed) reasons.push('露天查詢失敗，不一定是缺貨');
     else if (!card.has_listing) reasons.push('沒有符合條件或取貨方式的商品');
     else if (card.out_of_stock > 0) reasons.push(`庫存少 ${card.out_of_stock} 張`);
@@ -204,6 +205,7 @@ const ResultsPage = () => {
                         {results.missing_cards.map((card) => (
                             <span key={card.card_name_zh} className="bg-rose-950 text-rose-300 border border-rose-800/50 px-3 py-1 rounded text-sm font-medium">
                                 {card.card_name_zh}：需要 {card.required} 張，缺 {card.missing} 張（{describeShortage(card)}）
+                                {card.no_card_numbers && <Link to={`/project/${projectId}`} className="underline ml-1">回專案補卡號</Link>}
                                 {card.unclear_listings > 0 && `，另有 ${card.unclear_listings} 件商品無法判斷版本，可以在下面確認`}
                                 {card.not_choice_listings > 0 && `，另有 ${card.not_choice_listings} 件可能符合的商品不是露天心選賣家，可以取消「只看露天心選賣家」再試`}
                                 {card.unknown_choice_listings > 0 && `，另有 ${card.unknown_choice_listings} 件商品查不到是不是露天心選賣家，沒有列入`}
