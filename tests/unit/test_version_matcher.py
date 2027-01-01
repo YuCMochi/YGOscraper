@@ -130,6 +130,12 @@ def test_number_written_in_parts(title, option, target, expected):
 @pytest.mark.parametrize("words, option, expected", [
     ("3張一起賣", "", "no"),
     ("三張一起售", "", "no"),
+    ("三張一起！實用魔法！", "", "no"),  # 取自露天商品
+    ("(隱普) 三張一起！", "", "no"),
+    ("三張一起", "", "no"),
+    ("三張一起 1201", "", "no"),
+    ("三張一起，現貨", "", "no"),
+    ("3張壹套", "", "no"),
     ("3張合售 不拆賣", "", "no"),
     ("3張一標", "", "no"),
     ("一標3張", "", "no"),
@@ -144,6 +150,8 @@ def test_number_written_in_parts(title, option, target, expected):
     ("可買3張", "", "match"),
     ("3張免運", "", "match"),
     ("3張一起寄", "", "match"),
+    ("3張一起出貨", "", "match"),
+    ("3張一起買免運", "", "match"),
     ("1張", "", "match"),
     ("3張一起賣 可單買", "", "match"),
     ("", "半鑽 庫存3張", "match"),
